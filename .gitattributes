@@ -11,3 +11,5 @@
 *.ucas binary
 *.ico binary
 *.png binary
+# Reference payloads must match the PAK fixtures byte for byte.
+third_party/repak/repak/tests/pack/** -text
