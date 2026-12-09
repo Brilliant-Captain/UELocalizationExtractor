@@ -1,0 +1,69 @@
+using System.IO;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Win32;
+namespace ExtractorGui;
+internal static class ProjectOperations {
+    internal static async Task<object> Run(string action,JsonElement settings,Action<string> log,CancellationToken token){
+        if(action.StartsWith("batch")){
+            var config=settings.Deserialize<BatchConfig>(ProjectFiles.Json)??new();
+            if(action=="batchExtract")return await TranslationExtraction.Run(config,log,token);
+            if(action=="batchInspect")return await BatchProject.Inspect(config,log,token);
+            if(action=="batchBuild")return await BatchProject.Build(config,log,token);
+        }
+        var fonts=settings.Deserialize<FontConfig>(ProjectFiles.Json)??new();
+        return action switch {
+            "fontCollect"=>await FontProject.Collect(fonts.Input,fonts.Output.Length>0?fonts.Output:fonts.Input.TrimEnd('\\','/')+".fonts",log,token),
+            "fontRead"=>FontProject.Read(fonts.Input),
+            "fontReplace"=>await FontProject.Replace(fonts,log,token),
+            _=>throw new ArgumentException("Unknown project operation")
+        };
+    }
+    internal static int Cli(string[] args){
+        Console.OutputEncoding=new UTF8Encoding(false);Console.SetError(new StreamWriter(Console.OpenStandardError(),new UTF8Encoding(false)){AutoFlush=true});
+        using var cancel=new CancellationTokenSource();Console.CancelKeyPress+=(_,e)=>{e.Cancel=true;cancel.Cancel();};
+        try{
+            if(args.Length!=3)throw new ArgumentException("Usage: --project ACTION SETTINGS.json (batchInspect/batchBuild/fontCollect/fontRead/fontReplace)");
+            using var doc=JsonDocument.Parse(File.ReadAllText(args[2]));
+            var result=Run(args[1],doc.RootElement,line=>Console.Error.WriteLine(line),cancel.Token).GetAwaiter().GetResult();
+            Console.WriteLine(JsonSerializer.Serialize(result,ProjectFiles.Json));
+            return result is BatchPreview preview&&!preview.Ready?2:0;
+        }catch(OperationCanceledException){Console.Error.WriteLine("Cancelled.");return 130;}
+        catch(Exception ex){Console.Error.WriteLine(ContainerUnpacker.Redact(ex.Message,""));return 1;}
+    }
+}
+public partial class MainWindow {
+    private readonly Dictionary<string,string> _projectOutputs=new();
+    private void PickProject(JsonElement message){
+        var kind=message.GetProperty("kind").GetString()??"";var field=message.GetProperty("field").GetString()??"";
+        if(kind is not ("batch" or "font")||field is not ("input" or "output" or "extractOutput" or "csv" or "container" or "replacement"))throw new ArgumentException("Unknown picker");
+        var current=message.TryGetProperty("current",out var value)?value.GetString()??"":"";
+        bool file=field is "csv" or "replacement";
+        var history=Path.Combine(Path.GetDirectoryName(_languagePath)!,"workflow-directories.json");Dictionary<string,string> dirs=new();
+        try{if(File.Exists(history))dirs=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(history))??new();}catch(IOException){}catch(JsonException){}
+        var key=kind+"."+field;var initial=Directory.Exists(current)?current:File.Exists(current)?Path.GetDirectoryName(current):dirs.GetValueOrDefault(key);
+        string? selected=null;
+        var id=new Guid(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes("Workbench."+key)));
+        if(file){
+            var picker=new OpenFileDialog{ClientGuid=id,CheckFileExists=true,InitialDirectory=initial??"",Title=field=="csv"?UiLanguage.Pick("选择已填写译文的 CSV","Choose translated CSV"):UiLanguage.Pick("选择替换字体","Choose replacement font"),Filter=field=="csv"?"CSV (*.csv)|*.csv":"Fonts (*.ttf;*.otf;*.ufont)|*.ttf;*.otf;*.ufont"};
+            if(picker.ShowDialog(this)==true)selected=picker.FileName;
+        }else{
+            var picker=new OpenFolderDialog{ClientGuid=id,InitialDirectory=initial??"",Title=UiLanguage.Pick("选择目录","Choose folder")};
+            if(picker.ShowDialog(this)==true)selected=picker.FolderName;
+        }
+        if(selected!=null){if(field is "output" or "extractOutput")selected=Path.Combine(selected,(kind=="batch"?"TranslationProject-":"FontOutput-")+DateTime.Now.ToString("yyyyMMdd-HHmmss"));dirs[key]=Directory.Exists(selected)?selected:Path.GetDirectoryName(selected)!;File.WriteAllText(history,JsonSerializer.Serialize(dirs));Send(new{type="projectPicked",kind,field,path=selected});}
+    }
+    private async Task RunProject(JsonElement message){
+        var action=message.GetProperty("action").GetString()??"";var kind=action.StartsWith("batch")?"batch":"font";var settings=message.GetProperty("config").Clone();
+        _running=true;_cancellation=new();var token=_cancellation.Token;Send(new{type="projectBusy",kind,action});
+        try{
+            var result=await Task.Run(()=>ProjectOperations.Run(action,settings,line=>Dispatcher.Invoke(()=>Send(new{type="projectLog",kind,text=line})),token),token);
+            using var parsed=JsonDocument.Parse(JsonSerializer.Serialize(result,ProjectFiles.Json));
+            if(parsed.RootElement.TryGetProperty("output",out var output))_projectOutputs[kind]=output.GetString()??"";
+            Send(new{type="projectComplete",kind,action,result});
+        }catch(OperationCanceledException){Send(new{type="projectCancelled",kind});}
+        catch(Exception ex){Send(new{type="projectError",kind,text=ContainerUnpacker.Redact(ex.Message,"")});}
+        finally{_running=false;_cancellation.Dispose();_cancellation=null;Send(new{type="projectIdle",kind});}
+    }
+}
+

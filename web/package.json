@@ -1,0 +1,34 @@
+{
+  "name": "ue-localization-extractor",
+  "private": true,
+  "version": "1.9.1",
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "*",
+    "@fontsource/ibm-plex-sans": "*",
+    "class-variance-authority": "*",
+    "clsx": "*",
+    "lucide-react": "*",
+    "radix-ui": "*",
+    "react": "*",
+    "react-dom": "*",
+    "tailwind-merge": "*"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "*",
+    "@tailwindcss/vite": "*",
+    "@types/node": "*",
+    "@types/react": "*",
+    "@types/react-dom": "*",
+    "@vitejs/plugin-react": "*",
+    "tailwindcss": "*",
+    "tw-animate-css": "*",
+    "typescript": "*",
+    "typescript-api": "npm:typescript@^5.9.3",
+    "vite": "*"
+  }
+}

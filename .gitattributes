@@ -1,0 +1,13 @@
+* text=auto
+*.cs text eol=lf
+*.tsx text eol=lf
+*.py text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.ps1 text eol=crlf
+*.dll binary
+*.pak binary
+*.utoc binary
+*.ucas binary
+*.ico binary
+*.png binary

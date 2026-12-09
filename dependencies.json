@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "downloads": [
+    {
+      "path": "lib/icuuc.lib",
+      "sha256": "595efd5d8b83f83d9c46a62e725ad18ffb7cdd189269f2b98e4e473fefe3793d",
+      "url": "https://raw.githubusercontent.com/VD42/UE4TextExtractor/37991af3c0ec824cac31ce0eba360931707fec8d/lib/icuuc.lib"
+    },
+    {
+      "path": "lib/icudt.lib",
+      "sha256": "5db50280c936a3690524636010fab761375c480f3187407dedcec5677587c0d5",
+      "url": "https://raw.githubusercontent.com/VD42/UE4TextExtractor/37991af3c0ec824cac31ce0eba360931707fec8d/lib/icudt.lib"
+    }
+  ]
+}

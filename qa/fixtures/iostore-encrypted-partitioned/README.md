@@ -1,0 +1,1 @@
+Synthetic IoStore v8 fixture: eight zero bytes encode an empty ScriptObjects table. AES-256 key is bytes(range(32)); GUID 010203...10. Directory index encrypted; data stored in global_s1.ucas with partition size 128. Built from retoc pack-raw and independently transformed with Python cryptography. No game data included.

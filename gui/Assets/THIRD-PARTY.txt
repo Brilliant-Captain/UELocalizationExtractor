@@ -1,0 +1,3 @@
+shadcn/ui: MIT, copyright 2023 shadcn. Components from https://ui.shadcn.com/r/styles/new-york-v4/ .
+Unreal Engine SVG source: https://github.com/devicons/devicon/blob/master/icons/unrealengine/unrealengine-original.svg . Unreal Engine is a trademark of Epic Games; this is an independent tool, not an Epic product.
+React and dependency notices: npm/. WebView2 SDK license: webview2/. WebView2 runtime is a system dependency.

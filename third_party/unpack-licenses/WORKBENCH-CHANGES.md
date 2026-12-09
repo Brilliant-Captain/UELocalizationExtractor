@@ -1,0 +1,18 @@
+# Workbench integration
+Local retoc 0.1.5 source with UE5.8 support, provenance hashes in WORKBENCH-SOURCE.json; not asserted to match a published upstream commit.
+- repak pinned local source from Cargo.lock git commit 71d0664.
+- oozextract 0.5.7 MIT: built-in Oodle decompression; no runtime download.
+- stdin AES input, fallback key for GUID-tagged containers.
+- PAK inspection and extraction, entry encryption discovery.
+- encrypted primary index SHA1 validation and bounded index range.
+- output path validation, explicit nonzero partial-conversion failure, machine-readable progress.
+- IoStore conversion runs with --no-compres-shaders (no Oodle compression DLL required).
+Original sources and licenses retained. Backend is an internal payload; public CLI is Workbench.
+- Workbench UCAS partition reader: fixed-size virtual offsets map to main and _sN files.
+- Encrypted directory bounds validation and fatal ContainerHeader parse errors.
+
+## Workbench 1.10.0
+- Added batch FString preflight/rebuild: supported Zen export maps and unversioned-property Legacy uasset/uexp layouts, offset/size reconstruction, source checks and reverse reconstruction.
+- Added verified ordinary PAK writing through repak.
+- Added Zen patch writing with original package IDs, dependencies, payload companions, and readback verification; unsupported container redirect/optional/soft metadata is rejected.
+- Frontend and C# support sibling font workspaces, SFNT/OTF and length-wrapped UE UFONT, batch font replacement and PAK creation.

@@ -1,0 +1,7 @@
+{
+  "package": "capstone",
+  "version": "5.0.7",
+  "source": "https://pypi.org/project/capstone/5.0.7/",
+  "usage": "Windows x64 instruction decoding; original license retained",
+  "sha256": "76958e18380023a68fd1714fa2e01c594cc6db1955a07ad6937b66e66dc5d6c3"
+}
