@@ -82,3 +82,35 @@ CLI: --project modInspect settings.json for preflight; --project modBuild settin
 For IoStore, use package iostore and the game's version, such as UE5_3. Patch names use letters, digits, underscores or hyphens and end in _P. UE4_25/UE4_26 use the compatible older PAK index format.
 
 If the replacement files folder starts directly with Content, enter the original game root. It is prepended to Content; the wrapper folder name files is never guessed as the game name.
+
+
+## Text workbench (1.9.5)
+
+Open `.locres`, `.uasset` or `.umap`, keeping companion `.uexp` files beside assets. Filter on the left, select in the paged table and edit in the inspector. Apply the edit (Ctrl+Enter), then Save as. Originals are preserved; asset sidecars are included and saved results are read back for verification. Partially parsed assets are view/export only.
+
+Includes case-sensitive and regex/inverted search, row-number selection, batch replace, 20-step undo/redo and Locres entry creation/deletion. CSV uses `id,namespace,key,source,translation,source_hash`; import validates identity and original text. Empty translations clear text. AI translation, credentials and previews are excluded.
+
+Merge tools append missing entries, replace differing text or sync hashes conditionally. Namespace hashes apply to the whole namespace. Cross-version merges regenerate identity hashes for the target version. Normal translation edits retain source hashes; recalculate all hashes only when source matching is intentionally changed.
+
+Send saved Locres files to Patch packaging. For text-only patches leave fonts empty and enter the game root. CSV-to-PO remains in Translation formats.
+
+Asset compatibility follows the integrated UE4LocalizationsTool parser. Newer UE5 versions and custom game layouts may fail to load. Supported resources are saved separately and verified by reading back.
+
+
+## Text workbench: export, paging and file drop (1.9.6)
+
+- Choose CSV, TXT (text only), TXT (with names) or JSON, then Export all. The whole document is exported with current edits, independently of filters and the visible page.
+- TXT follows the upstream line format. Named TXT starts with `[~NAMES-INCLUDED~]` and uses `name=text`. Newlines become `<cf>` (CRLF), `<cr>` (CR) or `<lf>` (LF). Use JSON to distinguish literal markers and preserve exact text, original line breaks, identities and all hashes.
+- Pages default to 150 rows. Enter a page and click Go / press Enter. Set Rows per page (1–5000) and click Apply / press Enter. Changing the filter or row count returns to the first page; opening another document keeps the selected row count.
+- Drop a single `.locres`, `.uasset` or `.umap` anywhere in the application to open Text workbench. Unsaved and unapplied edits require confirmation; loading failures preserve the current document. Keep companion Uexp files beside assets.
+
+
+## Range deletion, Locres synthesis and path dropping (1.9.7)
+
+Enter a range such as `1-20,25,30-40`, select the rows and use Delete selected rows beside the range field. Selection spans pages; confirmation shows the actual count and deletion can be undone. Entry deletion applies to Locres; asset editing preserves the resource structure.
+
+Translation formats → TXT / JSON to Locres saves a new file and verifies it by reading back. Plain TXT must match reference row count and order. Named TXT matches reference names. TXT uses the upstream `<cf>/<cr>/<lf>` markers; use JSON when literal markers must be preserved exactly. JSON exported from Text workbench can restore its version, identities and hashes directly. With a reference, reference identities/hashes are retained. Named TXT / JSON emit only supplied entries, retaining deletions; plain TXT needs the corresponding reference after deleting rows.
+
+Drop a file or folder onto any browseable path field. Folder fields accept folders or a file's parent. File fields accept matching files or a folder with exactly one match. Batch/font/MOD outputs generate new subdirectories; output-file fields suggest filenames when given folders. Text resources dropped outside fields open the editor; other paths use the current page's primary input.
+
+About and licenses includes clickable source-repository and Discord links.

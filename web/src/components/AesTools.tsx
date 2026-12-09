@@ -27,7 +27,7 @@ export function AesTools({containers,mode,disabled,onUse}:{containers:string;mod
  <p className="help">{t("本地扫描游戏 EXE/DLL，候选将与当前容器校验。扫描不会启动游戏或上传文件。")}</p>
  <fieldset disabled={disabled||busy} className="mt-3 border-0 p-0 min-w-0">
  <Label htmlFor="aes-program" className="text-xs">{t("游戏程序（Shipping.exe / DLL）")}</Label>
- <div className="field-row mt-2"><Input id="aes-program" value={path} onChange={e=>{setPath(e.target.value);setResult(null);setUsed(null)}} placeholder="Game-Win64-Shipping.exe"/><Button id="pick-aes-program" size="icon" variant="outline" title={t("选择 AES 扫描程序")} onClick={()=>send({type:"pickAesProgram",current:path})}><FolderOpen size={14}/></Button></div>
+ <div className="field-row mt-2"><Input data-path-drop="aes.program" id="aes-program" value={path} onChange={e=>{setPath(e.target.value);setResult(null);setUsed(null)}} placeholder="Game-Win64-Shipping.exe"/><Button id="pick-aes-program" size="icon" variant="outline" title={t("选择 AES 扫描程序")} onClick={()=>send({type:"pickAesProgram",current:path})}><FolderOpen size={14}/></Button></div>
  </fieldset>
  <div className="flex flex-wrap gap-2 mt-3"><Button id="scan-aes" size="sm" variant="outline" disabled={disabled||busy||!path.trim()} onClick={()=>send({type:"scanAes",path,containers,mode})}><Search size={13}/>{t("扫描本地 AES")}</Button><Button id="cancel-aes" size="sm" variant="outline" disabled={!busy} onClick={()=>send({type:"cancel"})}><Square size={11}/>{t("取消")}</Button></div>
  {busy&&<p id="aes-progress" className="help">{progress?.stage==="validating"?t("正在校验候选密钥"):t("正在扫描本地程序")} {progress&&<span className="mono">{progress.stage==="validating"?progress.completed+"/"+progress.total:Math.min(100,100*progress.completed/Math.max(1,progress.total)).toFixed(1)+"%"}</span>}</p>}

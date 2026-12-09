@@ -45,6 +45,8 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 
 ## 主要功能
 
+- 文本工作台：直接编辑 Locres / Uasset / Umap，支持查找替换、撤销重做、合并与哈希管理；另存校验后接入补丁打包。不包含 AI 翻译。
+
 - 补丁打包独立页：合并译文 locres 与替换字体，自动构造游戏目录，生成单 PAK 或 IoStore MOD。
 
 - 独立翻译格式页：CSV 转 PO、Unreal PO 上下文修正，免装 Python。

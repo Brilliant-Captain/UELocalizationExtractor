@@ -18,6 +18,7 @@ for f in crt.glob('*.dll'):
 for f in sorted((r / 'web/dist').rglob('*')):
     if f.is_file():
         files['web/' + f.relative_to(r / 'web/dist').as_posix()] = f
+files['licenses/UE4LocalizationsTool-MIT.txt']=r/'third_party/ue4-localizations/LICENSE'
 files['licenses/ICU-LICENSE.txt']=r/'lib/ICU-LICENSE.txt'
 files['licenses/UELocalizationExtractor-LICENSE.txt'] = r / 'LICENSE'
 files['licenses/shadcn-ui-MIT.txt'] = r / 'web/public/licenses/shadcn-ui.txt'

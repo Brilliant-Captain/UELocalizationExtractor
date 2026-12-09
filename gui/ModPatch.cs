@@ -17,7 +17,7 @@ public sealed class ModPatchPreview {
     public List<string> Errors {get;set;}=[];
     public int FontCount=>Files.Count(f=>f.Kind=="font");
     public long Bytes=>Files.Sum(f=>f.Bytes);
-    public bool Ready=>FontCount>0&&Files.Any(f=>f.Kind=="locres")&&Errors.Count==0;
+    public bool Ready=>Files.Any(f=>f.Kind=="locres")&&Errors.Count==0;
 }
 
 internal static class ModPatch {
@@ -50,9 +50,9 @@ internal static class ModPatch {
         if((config.Package=="iostore"||config.Version.Length>0)&&!Regex.IsMatch(config.Version,@"^(UE4_(25|26|27)|UE5_[0-8])$"))result.Errors.Add(L("请选择游戏对应的引擎版本。","Choose the game's engine version."));
         try {
             token.ThrowIfCancellationRequested();
-            var (root,prefix)=FontRoot(config.Fonts,config.GameRoot);result.FontRoot=root;
+            var (root,prefix)=string.IsNullOrWhiteSpace(config.Fonts)?("",""):FontRoot(config.Fonts,config.GameRoot);result.FontRoot=root;
             var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach(var file in ProjectFiles.Files(root).Order(StringComparer.OrdinalIgnoreCase)) {
+            foreach(var file in (root.Length==0?Enumerable.Empty<string>():ProjectFiles.Files(root)).Order(StringComparer.OrdinalIgnoreCase)) {
                 token.ThrowIfCancellationRequested();
                 if(!Path.GetExtension(file).Equals(".ufont",StringComparison.OrdinalIgnoreCase))continue;
                 var relative=ProjectFiles.Relative(prefix+Path.GetRelativePath(root,file).Replace('\\','/'));
@@ -64,7 +64,7 @@ internal static class ModPatch {
                 if(result.Files.Count>10000)throw new IOException(L("字体超过 10,000 个，请拆分目录。","More than 10,000 fonts. Split the directory."));
                 log(relative);
             }
-            if(result.FontCount==0)result.Errors.Add(L("所选目录中没有替换后的 .ufont 文件。","No replaced .ufont files found in the selected folder."));
+            if(root.Length>0&&result.FontCount==0)result.Errors.Add(L("所选目录中没有替换后的 .ufont 文件。","No replaced .ufont files found in the selected folder."));
             result.GameRoots=result.Files.Select(f=>f.Path.Split('/')[0]).Where(s=>!s.Equals("Engine",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
             if(!string.IsNullOrWhiteSpace(config.GameRoot))result.GameRoot=Segment(config.GameRoot,L("游戏顶层名","Game root"));
             else if(result.GameRoots.Count==1)result.GameRoot=result.GameRoots[0];

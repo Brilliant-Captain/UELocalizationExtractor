@@ -19,3 +19,6 @@
 .DS_Store
 
 /lib/*.lib
+
+/third_party/ue4-localizations/bin/
+/third_party/ue4-localizations/obj/

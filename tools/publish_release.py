@@ -3,8 +3,11 @@ from pathlib import Path
 import argparse,hashlib,json,os,subprocess,urllib.error,urllib.parse,urllib.request
 ROOT=Path(__file__).resolve().parents[1]
 def git(*args):return subprocess.check_output(["git",*args],cwd=ROOT,text=True).strip()
-def publish(directory):
+def publish(directory,notes_file=None):
  version=(ROOT/"VERSION").read_text().strip();tag="v"+version
+ notes_file=notes_file or ROOT/"docs/releases"/(tag+".md")
+ body=notes_file.read_text(encoding="utf-8")
+ if not body.strip():raise RuntimeError("Release notes are empty.")
  if git("status","--porcelain"):raise RuntimeError("Commit changes before publishing.")
  commit=git("rev-parse","HEAD")
  if git("rev-parse",tag+"^{commit}")!=commit:raise RuntimeError("The release tag must match HEAD.")
@@ -30,23 +33,7 @@ def publish(directory):
  try:release=api("/repos/"+repo+"/releases/tags/"+tag)
  except urllib.error.HTTPError as error:
   if error.code!=404:raise
-  release=api("/repos/"+repo+"/releases",{"tag_name":tag,"target_commitish":commit,"name":"UELocalizationExtractor "+version,"draft":True,"prerelease":False,"body":f"""## 下载 / Download
-下载 **UELocalizationExtractor-{version}-win-x64.zip**，完整解压后运行 EXE 或 启动.cmd。此 ZIP 包含可运行程序。
-Download the **win-x64.zip** asset, extract all files, then run the EXE or launcher.
-
-GitHub 的 Source code ZIP 是源码。此版本的源码启动器可下载并校验相同版本运行程序，首次使用需要联网。
-Source archives contain development code; their launcher can obtain and verify the matching runtime.
-
-## 修复 / Fixes
-- 清理使用文档中的内部工作描述，明确运行包与源码包下载方式。
-- 修复产品长名称在中英文侧栏、标题、页脚和缩放布局中的溢出。
-- 新增 Windows 运行 ZIP、SHA256 校验及源码包启动下载流程。
-- Clarifies public documentation and download choices.
-- Fixes long-title layout at narrow widths and zoom levels.
-- Adds portable packaging, checksums and verified source-archive startup.
-
-GUI requires Microsoft Edge WebView2 Runtime. 校验文件：SHA256SUMS.txt。
-"""})
+  release=api("/repos/"+repo+"/releases",{"tag_name":tag,"target_commitish":commit,"name":"UELocalizationExtractor "+version,"draft":True,"prerelease":False,"body":body})
  if not release["draft"]:raise RuntimeError("Release is already published; existing assets were preserved.")
  upload=release["upload_url"].split("{",1)[0]
  if urllib.parse.urlsplit(upload).hostname!="uploads.github.com":raise RuntimeError("Unexpected upload host.")
@@ -67,7 +54,7 @@ GUI requires Microsoft Edge WebView2 Runtime. 校验文件：SHA256SUMS.txt。
  print(result["html_url"],flush=True)
  return {"url":result["html_url"],"id":result["id"],"tag":tag,"commit":commit,"assets":[{"name":a["name"],"url":a["browser_download_url"],"bytes":a["size"],"digest":a.get("digest")} for a in result["assets"]]}
 if __name__=="__main__":
- parser=argparse.ArgumentParser();parser.add_argument("--directory",required=True,type=Path);parser.add_argument("--receipt",type=Path);args=parser.parse_args()
- result=publish(args.directory.resolve())
+ parser=argparse.ArgumentParser();parser.add_argument("--directory",required=True,type=Path);parser.add_argument("--notes-file",type=Path);parser.add_argument("--receipt",type=Path);args=parser.parse_args()
+ result=publish(args.directory.resolve(),args.notes_file.resolve() if args.notes_file else None)
  if args.receipt:args.receipt.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
 

@@ -28,6 +28,7 @@ public partial class MainWindow : Window {
         UiLanguage.Current=UiLanguage.Load(_languagePath);
         InitializeComponent();Title=UiLanguage.Pick("虚幻引擎本地化提取器","UELocalizationExtractor");Loading.Text=UiLanguage.Pick("正在加载本地工作台…","Loading local workbench…");
         if(_smoke){ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-12000;Top=-12000;}
+        Closing+=(_,e)=>{if(!_smoke&&(_workbench?.Dirty==true||_textDraftDirty)&&!ConfirmText("文本工作台有尚未另存的修改，仍要关闭？","Text workbench has unsaved changes. Close anyway?"))e.Cancel=true;};
         Loaded+=InitializeBrowser;Closing+=(_,_)=>_cancellation?.Cancel();Closed+=(_,_)=>Browser.Dispose();
     }
     private async void InitializeBrowser(object sender,RoutedEventArgs e){
@@ -60,6 +61,9 @@ public partial class MainWindow : Window {
             switch(type){
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
+                    if(_smoke&&_args[0]=="--smoke-paths"){await VerifyPathWorkflow();return;}
+                    if(_smoke&&_args[0]=="--smoke-text-ux"){await VerifyTextUsability();return;}
+                    if(_smoke&&_args[0]=="--smoke-text"){await VerifyTextWorkbench();return;}
                     if(_smoke&&_args[0]=="--smoke-translation"){await VerifyTranslationFormat();return;}
                     if(_smoke&&_args[0]=="--smoke-layout"){await VerifyTitleLayout();return;}
                     if(_smoke&&_args[0]=="--smoke-mod"){await VerifyModPatch();return;}
@@ -104,6 +108,10 @@ public partial class MainWindow : Window {
                 case "projectPick":if(!_running)PickProject(message);break;
                 case "projectRun":if(!_running)await RunProject(message);break;
                 case "projectOpen":if(_projectOutputs.TryGetValue(message.GetProperty("kind").GetString()??"",out var projectFolder)&&Directory.Exists(projectFolder))OpenFolder(projectFolder);break;
+                case "pathDrop": await HandlePathDrop(e,message); break;
+                case "textDrop": await HandleTextDrop(e); break;
+                case "textDraft": _textDraftDirty=message.GetProperty("dirty").GetBoolean(); break;
+                case "textWorkbench": await HandleTextWorkbench(message); break;
                 case "translationPick":
                     if(!_running){try{PickTranslationFormat(message);}catch(Exception ex){Send(new{type="translationError",text=ex.Message});}}break;
                 case "translationRun":if(!_running)await RunTranslationFormat(message);break;
@@ -111,6 +119,8 @@ public partial class MainWindow : Window {
                 case "cancel":_cancellation?.Cancel();break;
                 case "openOutput":if(_output!=null)OpenFolder(Path.GetDirectoryName(_output)!);break;
                 case "openLicenses":OpenFolder(Path.Combine(Bundle.Root,"licenses"));break;
+                case "openProjectGithub":Process.Start(new ProcessStartInfo("https://github.com/Brilliant-Captain/UELocalizationExtractor"){UseShellExecute=true})?.Dispose();break;
+                case "openDiscord":Process.Start(new ProcessStartInfo("https://discord.com/invite/2cWbAahVsn"){UseShellExecute=true})?.Dispose();break;
                 case "openTeamBilibili":Process.Start(new ProcessStartInfo(TeamBilibiliUrl){UseShellExecute=true})?.Dispose();break;
                 case "rendered":if(_smoke&&!_running&&!_args[0].StartsWith("--smoke-language"))await FinishSmoke();break;
             }

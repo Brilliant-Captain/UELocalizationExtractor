@@ -58,6 +58,10 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw 'Translation format regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_mod_patch.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'MOD packaging regression tests failed.' }
+    & python (Join-Path $repoRoot 'qa/test_text_workbench.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'Text workbench regression tests failed.' }
+    & python (Join-Path $repoRoot 'qa/test_locres_synthesis.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'Locres synthesis and path regressions failed.' }
     & python (Join-Path $repoRoot 'qa/test_distribution.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'Distribution regression tests failed.' }
 }

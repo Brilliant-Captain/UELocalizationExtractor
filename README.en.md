@@ -44,6 +44,8 @@ Keyed resource, configuration and native text remain in separate locres outputs.
 
 The single executable supports GUI/CLI, cancellation, source backups, visible AES candidates, bilingual UI and font replacement preserving paths and filenames. Static scanning does not guarantee discovery of runtime-generated text, images or unknown layouts. Ordinary-candidate limits are 20,000 per file and 1,000,000 overall; limits are reported explicitly.
 
+Text workbench: edit Locres / Uasset / Umap, find and replace, undo/redo, merge entries and manage hashes. Saved results are verified by reading back and can be sent to patch packaging. AI translation is excluded. Asset compatibility follows the integrated parser; newer or custom layouts may be unsupported.
+
 ## Documentation
 
 - [User guide](docs/guide.en.md) / [中文使用说明](docs/guide.zh-CN.md)

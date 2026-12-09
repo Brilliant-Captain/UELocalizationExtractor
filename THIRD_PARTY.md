@@ -12,3 +12,7 @@
 - AESDumpster: external website link only. No upstream source/signature/exclusion database is redistributed in this repository. Local scanning uses independently written C7 store decoding and container validation.
 
 QA fixtures are synthetic or supplied by repak's test suite.
+
+## UE4LocalizationsTool
+
+Asset parsing and hash code from UE4LocalizationsTool by Amr Shaheen (2022), with Chinese extension maintenance by Bistarso Localization Team. MIT; see `third_party/ue4-localizations/LICENSE`. Ported to a headless .NET 9 library; legacy windows and AI translation are excluded. The bounded Locres editor adapter is maintained in this project. The original MIT notice is included in the executable payload.

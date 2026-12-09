@@ -37,6 +37,7 @@ internal static class Program {
         bool gui=args.Length==0||args[0]=="--gui"||args[0].StartsWith("--smoke-",StringComparison.Ordinal);
         try {
             if(gui){var ids=new uint[2];if(GetConsoleProcessList(ids,2)==1)FreeConsole();}
+            if(!gui&&args[0]=="--text-workbench")return TextWorkbench.Cli(args);
             if(!gui&&args[0]=="--translation-format")return TranslationFormats.Cli(args);
             Bundle.Ensure();
             if(!gui&&args[0]=="--project")return ProjectOperations.Cli(args);

@@ -11,7 +11,7 @@ public partial class MainWindow {
                 Width=width;Height=800;Browser.ZoomFactor=zoom;await Task.Delay(150);
                 await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('#language-select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(language)+");n.dispatchEvent(new Event('change',{bubbles:true}));})()");
                 await Task.Delay(120);
-                foreach(var page in new[]{"extract","unpack","batch","translation","font","mod","report","guide"}){
+                foreach(var page in new[]{"extract","unpack","batch","text","translation","font","mod","report","guide"}){
                     var selector=page=="extract"?".nav":"#"+page+"-navigation";
                     await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(selector)+").click()");await Task.Delay(70);
                     var raw=await Browser.ExecuteScriptAsync("""

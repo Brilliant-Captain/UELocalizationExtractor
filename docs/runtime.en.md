@@ -15,3 +15,7 @@ Maintained by Bistarso Localization Team.
 Use the separate Translation formats page to convert UnrealLocres CSV to PO or normalize Unreal PO contexts. No Python installation is needed. See docs/guide.en.md for details.
 
 The Patch packaging page combines translated locres and batch-replaced fonts using the original game hierarchy, producing one PAK or an IoStore package set.
+
+The Text workbench edits and merges Locres / Uasset / Umap, with find/replace, undo/redo and hash tools. Save verified results and send them to Patch packaging. AI translation is excluded. See the guide for asset compatibility.
+
+1.9.6 adds CSV / two TXT variants / JSON export, editable page numbers and row counts (150 by default), and file dropping into Text workbench.

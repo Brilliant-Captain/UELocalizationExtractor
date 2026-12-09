@@ -94,6 +94,11 @@ class ModPatchTests(unittest.TestCase):
         p,r=self.project("modBuild");self.assertNotEqual(p.returncode,0);self.assertEqual(keep.read_bytes(),b"existing")
         for output in [str(self.fonts/"inside"),str(self.root),str(self.files)]:
             p,r=self.inspect(output=output);self.assertEqual(p.returncode,2)
+    def test_translation_only_patch(self):
+        p,r=self.inspect(fonts="",gameRoot="TextOnlyGame")
+        self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r["ready"]);self.assertEqual(r["fontCount"],0)
+        self.assertEqual(r["locresTarget"],"TextOnlyGame/Content/Localization/Game/en/Game.locres")
+
     def test_pak_combines_fonts_and_renamed_translation_with_readback(self):
         r=self.build();self.assertEqual(r["fontCount"],3);self.assertEqual(r["fileCount"],4);self.assertEqual(len(r["packages"]),1)
         self.assertEqual(Path(r["packages"][0]["path"]).name,"LocalizationFonts_P.pak");self.roundtrip(r)

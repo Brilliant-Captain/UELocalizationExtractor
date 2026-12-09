@@ -8,17 +8,19 @@ public partial class MainWindow {
     private void PickTranslationFormat(JsonElement message) {
         var field=message.GetProperty("field").GetString();
         var mode=message.GetProperty("mode").GetString()??"csvToPo";
-        if(field is not ("input" or "output")||mode is not ("csvToPo" or "normalizePo"))throw new ArgumentException("Invalid format picker");
+        if(field is not ("input" or "output" or "reference")||mode is not ("csvToPo" or "normalizePo" or "textToLocres"))throw new ArgumentException("Invalid format picker");
         var current=message.TryGetProperty("current",out var p)?p.GetString()??"":"";
         var input=message.TryGetProperty("input",out var source)?source.GetString()??"":"";
         string? selected=null;
         var initial=File.Exists(current)?Path.GetDirectoryName(Path.GetFullPath(current)):"";
-        if(field=="input"){
-            var picker=new OpenFileDialog{CheckFileExists=true,InitialDirectory=initial??"",Title=UiLanguage.Pick("选择待转换文件","Choose file to convert"),Filter=mode=="csvToPo"?"CSV (*.csv)|*.csv":"PO (*.po)|*.po"};
+        if(field is "input" or "reference"){
+            string filter=field=="reference"?"Locres (*.locres)|*.locres":mode=="textToLocres"?"TXT / JSON (*.txt;*.json)|*.txt;*.json":mode=="csvToPo"?"CSV (*.csv)|*.csv":"PO (*.po)|*.po";
+            var picker=new OpenFileDialog{CheckFileExists=true,InitialDirectory=initial??"",Title=UiLanguage.Pick("选择输入或参考文件","Choose input or reference file"),Filter=filter};
             if(picker.ShowDialog(this)==true)selected=picker.FileName;
         }else{
             var suggested=string.IsNullOrWhiteSpace(current)?TranslationFormats.SuggestOutput(input,mode):Path.GetFullPath(current);
-            var picker=new SaveFileDialog{Filter="PO (*.po)|*.po",DefaultExt=".po",AddExtension=true,OverwritePrompt=false,Title=UiLanguage.Pick("另存 PO 文件","Save PO as"),FileName=Path.GetFileName(suggested),InitialDirectory=Path.GetDirectoryName(suggested)??""};
+            string ext=mode=="textToLocres"?".locres":".po";
+            var picker=new SaveFileDialog{Filter=ext+" (*"+ext+")|*"+ext,DefaultExt=ext,AddExtension=true,OverwritePrompt=false,Title=UiLanguage.Pick("选择转换输出文件","Choose conversion output file"),FileName=Path.GetFileName(suggested),InitialDirectory=Path.GetDirectoryName(suggested)??""};
             if(picker.ShowDialog(this)==true)selected=picker.FileName;
         }
         if(selected!=null)Send(new{type="translationPicked",field,path=selected});
