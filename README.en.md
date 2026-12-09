@@ -1,38 +1,38 @@
 # UELocalizationExtractor
 
-[简体中文](README.md) · [English guide](docs/guide.en.md) · [中文说明](docs/guide.zh-CN.md)
+[简体中文](README.md) · [User guide](docs/guide.en.md) · [Download for Windows](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)
 
-Windows Unreal Engine localization tooling maintained by **Bistarso Localization Team**. Version **1.9.1** continues the requested 1.9 product line while retaining the previous experimental 1.10 functionality.
+Windows x64 tooling for Unreal Engine unpacking, localization extraction, batch translation and font replacement. Maintained by **Bistarso Localization Team**.
 
-## Automatic extraction to patch
+## Download and run
 
-1. Unpack PAK/IoStore containers after AES detection.
-2. On **Batch translation**, select resources and a worksheet output folder, then choose **Extract all text candidates**.
-3. Paths, FString offsets, source text, storage types and source SHA256 are generated automatically in Game.fixed-text.csv. Fill only the translation column.
-4. Preflight the translated CSV, then rebuild and package in bulk. Original copies are retained.
+1. Open [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest) and download **UELocalizationExtractor-VERSION-win-x64.zip**.
+2. Extract the entire ZIP into a folder.
+3. Double-click **UELocalizationExtractor.exe** or **启动.cmd**.
 
-Keyed resource/config/native text remains in separate locres outputs. Unkeyed FText and ordinary FString candidates go to CSV. Ordinary strings may be identifiers and require review. Runtime-generated text, image text and unknown formats are not guaranteed to be discoverable by static scanning.
+The runtime package includes the application. Python, Rust, Node and the .NET SDK are not required. The GUI needs [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-Features include partition-aware PAK/IoStore unpacking, visible AES candidates and validation, bilingual UI with a built-in guide, independent font workspaces preserving UFONT paths/names, uniform replacement fonts, verified packaging, and GUI/CLI in one EXE. WebView2 is a system GUI dependency; embedded payloads are cached locally.
+GitHub's automatically generated **Source code (zip/tar.gz)** files contain development sources, without a compiled EXE. Starting with 1.9.2, the source archive's launcher can download and verify the matching official runtime. This requires internet access the first time. For offline use, download the win-x64 runtime package.
 
-Build on Windows x64 with VS2022 C++, .NET 9, Node 22, stable Rust and Python 3:
+## Workflow
 
-~~~powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1
-~~~
+1. **Game unpacking:** select PAK or IoStore containers and detect AES requirements. Fonts are collected into a sibling .fonts workspace.
+2. **Batch translation → Extract all text candidates:** generate CSV worksheets with paths, offsets, source text and file hashes.
+3. **Translate:** fill the translation column and preserve other fields. Blank translations are skipped.
+4. **Preflight and generate:** rebuild assets into an independent project and package as PAK or IoStore.
 
-ICU release libraries are fetched using pinned SHA256 values. Cargo and npm lockfiles are retained. Release output: release/1.9.1/UELocalizationExtractor.exe. Generated files are ignored by Git.
+Keyed resource, configuration and native text remain in separate locres outputs. Unkeyed FText and ordinary FString candidates go to CSV. Review ordinary strings before translating: some are internal identifiers.
 
-Format-specific limits apply: inspected Zen exports and unversioned-property Legacy uasset/uexp are supported; tagged properties, bulk/cell payloads and customized container metadata may require an adapter. PAK output is V11. TTC collections need conversion to a single font face. No automatic game deployment.
+The single executable supports GUI/CLI, cancellation, source backups, visible AES candidates, bilingual UI and font replacement preserving paths and filenames. Static scanning does not guarantee discovery of runtime-generated text, images or unknown layouts. Ordinary-candidate limits are 20,000 per file and 1,000,000 overall; limits are reported explicitly.
 
-## Licensing
+## Documentation
 
-The extraction core derives from [VD42/UE4TextExtractor](https://github.com/VD42/UE4TextExtractor) and retains its [MIT NON-AI License](LICENSE). This includes AI-training use restrictions and is **not standard MIT or an OSI-approved open-source license**. This project is accurately described as source-available. Dependency notices are in [THIRD_PARTY.md](THIRD_PARTY.md).
+- [User guide](docs/guide.en.md) / [中文使用说明](docs/guide.zh-CN.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Build from source](docs/build.md)
+- [Contributing](CONTRIBUTING.md)
+- [License scope](docs/LICENSE-NOTES.md) / [Third-party components](THIRD_PARTY.md)
 
-The local AES scanner is an independently implemented x64 instruction-structure scanner; unlicensed AESDumpster source/signature data is excluded from the published tree. Website links remain available. No game assets, real keys, private translations or personal work records are included.
+The inherited [MIT NON-AI License](LICENSE) includes AI-training restrictions. It is not standard MIT or an OSI-approved license. Dependencies retain their own licenses.
 
 Bistarso Localization Team · QQ 1080203709 · https://space.bilibili.com/261836236
-
-GitHub publishing after login: python tools/publish_github.py (public repository named UELocalizationExtractor under the authenticated account; no force push).
-
-Offline builds may set UELE_DEPENDENCY_CACHE to a folder containing the pinned ICU .lib files; SHA256 is still verified.

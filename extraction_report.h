@@ -185,7 +185,7 @@ inline int extract(std::filesystem::path const& input, std::filesystem::path con
     }
     atomic_write(report,[&](auto const& temp) {
         std::ofstream out(temp,std::ios::binary); out.exceptions(std::ios::failbit|std::ios::badbit);
-        out << "{\"schema_version\":1,\"tool_version\":\"1.9.1\",\"status\":\"" << status << "\",\"input\":" << json(std::filesystem::absolute(input).wstring())
+        out << "{\"schema_version\":1,\"tool_version\":\"1.9.2\",\"status\":\"" << status << "\",\"input\":" << json(std::filesystem::absolute(input).wstring())
             << ",\"output\":" << json(std::filesystem::absolute(output).wstring()) << ",\"output_written\":" << (written?"true":"false")
             << ",\"elapsed_seconds\":" << elapsed_seconds() << ",\"files_total\":" << files_total
             << ",\"asset_output_scope\":\"assets_only\""

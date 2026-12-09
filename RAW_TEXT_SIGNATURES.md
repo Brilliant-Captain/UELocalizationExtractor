@@ -1,42 +1,17 @@
-# Custom raw text signatures
+# Extended asset signatures
 
-### What if I don't want to read or understand anything?
+The regular extraction UI supports an extended scan for recognized FText and string-table layouts. CLI users can enable it for all asset files:
 
-Use `-raw-text-signatures=all` modifier:
+~~~powershell
+.\UELocalizationExtractor.exe "D:\Exports" "D:\Tables\Game.locres" -raw-text-signatures=all -all-uexps
+~~~
 
-`UELocalizationExtractor.exe <path to folder with extracted from pak files> <path to texts.locres file> [-old] -raw-text-signatures=all`
-`UELocalizationExtractor.exe <path to folder with extracted from pak files> <path to texts.txt file> -raw-text-signatures=all`
+To limit this scan to assets containing particular byte strings, use a comma-separated signature list:
 
-But it's highly not recommended, and it's still better to read what's written below.
+~~~powershell
+.\UELocalizationExtractor.exe "D:\Exports" "D:\Tables\Game.locres" -raw-text-signatures=MyAssetType,AnotherType
+~~~
 
-### Why would I want to do that?
+Signatures select which assets receive extended identity-based parsing. They do not define translation text or invent namespace/key values. Broad signatures increase the scan scope; inspect the output report for sources and conflicts.
 
-If you have files that contain something very similar to localizable text:
-
-![raw_text_screenshot](https://github.com/VD42/UELocalizationExtractor/assets/1012077/692f7cb1-fb37-4a06-b88b-20c45607cbcc)
-
-(that is, in the form of three fields, where the first is the namespace (usually an empty string, and only it is currently supported), the key (usually a 32-character hexadecimal sequence, and only it is currently supported), and the text),
-
-but by default the program does not recognize these strings, you can use the option for custom raw text signatures.
-
-### How to use it?
-
-Use `-raw-text-signatures=<signature1>,<signature2>,...` modifier:
-
-`UELocalizationExtractor.exe <path to folder with extracted from pak files> <path to texts.locres file> [-old] -raw-text-signatures=<signature1>,<signature2>,...`
-`UELocalizationExtractor.exe <path to folder with extracted from pak files> <path to texts.txt file> -raw-text-signatures=<signature1>,<signature2>,...`
-
-For example:
-`UELocalizationExtractor.exe "C:\MyGame\Content\Paks\unpacked" "C:\MyGame\Content\Paks\texts.txt" -raw-text-signatures=SnowfallScriptAsset`
-
-### How does it work?
-
-When a specified sequence is encountered in a uasset- or umap-file (`SnowfallScriptAsset` for example, you can also specify multiple signatures separated by commas), localizable string processing is enabled for that file (or for the corresponding uexp-file), which is described above. You need to choose some sequence that will be present only in the files you want to further process. If you choose too general sequence, the program operation time will significantly increase, and the result will be worse. If you choose too narrow sequence, only one file will be processed.
-
-![raw_text_screenshot_uasset](https://github.com/VD42/UELocalizationExtractor/assets/1012077/74cbcbc3-db36-491b-9bb4-d3506d55a961)
-
-`SnowfallScriptAsset` is a good choice, as all files that contain assets of this type related to the Snowfall plugin will be processed. `Package` is a bad choice, as almost all game files will be processed, it will be long, and the result will probably be a lot of garbage. `PrivatePhotoshoot` is a bad choice, as only one file `PrivatePhotoshoot.uasset` will be processed.
-
-### What do I get?
-
-Even more lines to translate! Of course, if these strings are present and have the necessary format, and everything is configured correctly.
+For unkeyed and ordinary FString candidates, use **Batch translation → Extract all text candidates** or the separate --all-strings CLI option. Review ordinary strings before translating them.

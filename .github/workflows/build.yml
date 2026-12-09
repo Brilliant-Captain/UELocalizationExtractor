@@ -23,7 +23,7 @@ jobs:
         run: ./tools/build.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: UELocalizationExtractor-1.9.1
+          name: UELocalizationExtractor-Windows
           path: |
-            release/1.9.1/
+            release/
             artifacts/verification/**/results.json

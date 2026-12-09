@@ -1,50 +1,48 @@
-# UELocalizationExtractor
 # 虚幻引擎本地化提取器
+## UELocalizationExtractor
 
-[English](README.en.md) · [中文操作说明](docs/guide.zh-CN.md) · [English guide](docs/guide.en.md)
+[English](README.en.md) · [操作说明](docs/guide.zh-CN.md) · [下载 Windows 运行包](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)
 
-面向 Windows 的虚幻引擎本地化提取与工程工具，由 **毕星索汉化组 / Bistarso Localization Team** 维护。当前产品版本 **1.9.1**：按 1.9 系列重新整理，包含此前实验 1.10 的功能，不是从旧代码回退。
+适用于 Windows x64 的虚幻引擎本地化工具，支持资源解包、文本提取、批量回填打包和字体替换。维护：**毕星索汉化组 / Bistarso Localization Team**。
 
-## 自动提取 → 翻译 → 回填 → 打包
+## 下载与启动
 
-1. 在“游戏解包”选择 PAK 或 IoStore 容器，检测是否需要 AES 后解包。
-2. 在“批量回填”选择资源目录与待译表输出目录，点击 **自动提取全部文本候选**。
-3. 工具自动定位路径、FString 偏移、原文、存储类型和源文件 SHA256，生成 Game.fixed-text.csv；翻译 translation 列即可，无需逐个寻找资产或填写偏移。
-4. 选择已译 CSV，预检后批量回填并生成 PAK/IoStore。空译文跳过；原始资产备份保留。
+1. 打开 [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)，下载 **UELocalizationExtractor-版本号-win-x64.zip**。
+2. 将 ZIP 完整解压到一个文件夹。
+3. 双击 **UELocalizationExtractor.exe** 或 **启动.cmd**。
 
-有本地化身份的资源、配置、EXE/DLL 文本独立写入 locres；固定 FText、相邻 FString 和其他普通 FString 候选写入 CSV。普通字符串可能是内部标识，需确认用途。自动化的是定位与处理流程；静态扫描不等于证明游戏所有动态/图片文本都已覆盖。
+运行包已包含程序，日常使用无需安装 Python、Rust、Node 或 .NET SDK。图形界面需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
-## 功能
+GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没有预编译 EXE。1.9.2 起，源码包中的“启动.cmd”会获取并校验相同版本的官方运行程序；首次使用需要联网。离线使用请下载上面的 win-x64 运行包。
 
-- 明文显示 AES；两个外部 AES 网站入口由用户点击打开。
-- 普通字符串全量候选扫描显式启用；每文件 20,000、全局 1,000,000 候选预算，达到预算会在报告中列出。
-- 批量 CSV 回填，核对原文/位置/占位符/源哈希，重建受支持资产结构并验证。
-- 解包后在旁边创建 .fonts 工程，保持 .ufont 路径与原文件名；统一替换 TTF/OTF/UFONT 并生成字体 PAK。
-- 中文/English 即时切换并记住选择；程序内含“使用说明”页。
-- 同一个单 EXE 同时提供 GUI 和 CLI。GUI 使用系统 WebView2 Runtime；依赖释放到本机缓存。
+## 使用流程
 
-## 构建与验证
+1. **游戏解包**：选择 PAK 或 IoStore 容器，检测 AES 后解包；字体自动收集到同级 .fonts 工程。
+2. **批量回填 → 自动提取全部文本候选**：生成含路径、偏移、原文和文件哈希的 CSV。
+3. **翻译**：填写 CSV 的 translation 列，保留其他列；空译文会跳过。
+4. **预检并生成**：批量回填到独立工程，按所选格式输出 PAK 或 IoStore。
 
-需要 Windows x64、Visual Studio 2022 C++ 工具、.NET 9、Node 22、Rust stable、Python 3。
-构建会按 dependencies.json 下载并验证固定哈希的 ICU release 库，Rust/npm 使用锁文件。
+有本地化身份的资源、配置和 EXE/DLL 文本分别输出 locres。无键固定文本、相邻 FString 和普通字符串候选输出 CSV。普通字符串可能是内部标识，填写译文前请核对用途。
 
-~~~powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1
-~~~
+## 主要功能
 
+- PAK / UTOC / UCAS 解包、分卷检查、AES 检测和候选校验。
+- 自动定位可支持的静态文本，保留源文、身份、偏移、来源和校验值。
+- 批量 CSV 回填，验证占位符和原始数据，保存原文件备份。
+- .ufont 独立收集与统一替换，保留原路径和原文件名。
+- 中文 / English 即时切换、记住语言选择，内置双语使用说明。
+- 单 EXE 提供 GUI 和 CLI，支持取消与独立结果目录。
 
-## 兼容与边界
+静态提取不保证覆盖动态生成文字、图片文字或未知序列化结构。普通候选扫描每文件最多 20,000 条、全局最多 1,000,000 条，达到预算会在报告中注明。回填兼容范围和输出文件见 [操作说明](docs/guide.zh-CN.md)。
 
-回填按格式识别：支持已验证 Zen 导出布局、Legacy 无版本属性 uasset/uexp；tagged property、bulk/cell 或特殊容器元数据可能需要专用适配器。PAK 输出 V11。TTC 集合需先转为单字体。报告区分候选、校验通过和不支持；不自动部署游戏文件。
+## 文档
 
-## 源码许可和来源
+- [中文使用说明](docs/guide.zh-CN.md) / [English guide](docs/guide.en.md)
+- [更新记录](docs/CHANGELOG.md)
+- [从源码构建](docs/build.md)
+- [贡献指南](CONTRIBUTING.md)
+- [许可范围](docs/LICENSE-NOTES.md) / [第三方组件](THIRD_PARTY.md)
 
-原提取核心来自 [VD42/UE4TextExtractor](https://github.com/VD42/UE4TextExtractor)，本仓库保留原 [MIT NON-AI License](LICENSE)。该许可带 AI 训练用途限制，**不是标准 MIT 或 OSI 认可的开源许可**；此仓库准确地作为公开源码工程描述。依赖各自保留许可，见 [第三方说明](THIRD_PARTY.md)。
-
-AES 本地实现为本项目的 x64 指令结构扫描，没有复制发布未附许可的 AESDumpster 源码或特征数据库；在线工具仅作为链接保留。仓库不含游戏资产、真实 AES 密钥、用户译文或个人工作记录。
+本项目保留上游 [MIT NON-AI License](LICENSE)。该许可包含 AI 训练用途限制，不等同于标准 MIT 或 OSI 认可的许可；依赖组件使用各自许可。
 
 QQ 群：1080203709 · B站：https://space.bilibili.com/261836236
-
-GitHub publishing after login: python tools/publish_github.py (public repository named UELocalizationExtractor under the authenticated account; no force push).
-
-Offline builds may set UELE_DEPENDENCY_CACHE to a folder containing the pinned ICU .lib files; SHA256 is still verified.

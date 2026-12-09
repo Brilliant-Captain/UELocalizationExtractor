@@ -1,2 +1,9 @@
 @echo off
-start "" "%~dp0release\1.9.1\UELocalizationExtractor.exe" --gui
+setlocal
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\launch.ps1" %*
+if errorlevel 1 (
+  echo.
+  echo Startup failed. See the message above and the GitHub Releases page.
+  pause
+  exit /b 1
+)

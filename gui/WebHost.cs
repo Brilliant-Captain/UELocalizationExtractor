@@ -60,6 +60,7 @@ public partial class MainWindow : Window {
             switch(type){
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
+                    if(_smoke&&_args[0]=="--smoke-layout"){await VerifyTitleLayout();return;}
                     if(_smoke&&_args[0]=="--smoke-project"){await VerifyProject();return;}
                     if(_smoke&&_args[0].StartsWith("--smoke-aes",StringComparison.Ordinal)){await VerifyAes();return;}
                     if(_smoke&&_args[0].StartsWith("--smoke-unpack",StringComparison.Ordinal)){await VerifyUnpack();return;}

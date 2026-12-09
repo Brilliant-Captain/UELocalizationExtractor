@@ -2,11 +2,16 @@
 
 程序名称：虚幻引擎本地化提取器 / UELocalizationExtractor。
 
+## 下载与启动
+
+从 [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest) 下载 win-x64.zip，完整解压后运行 EXE 或 启动.cmd。Source code ZIP 是源码；1.9.2 起的源码启动脚本可联网获取并校验对应版本程序。运行包本身可离线启动。
+
 ## 语言切换
 左侧“界面语言”选择简体中文或 English，即时切换，重启后恢复上次选择。路径、源文本、键与第三方许可原文保持不变。左侧“使用说明”页同样双语。
 
 ## 自动生成待译表
 在“批量回填”选择已解包资源根目录，选择新的待译表目录，点击“自动提取全部文本候选”。本次输出：
+
 - Game.locres 和冲突分卷：有身份的资源文本。
 - Game.config.locres：配置 NSLOCTEXT。
 - Game.native-all.locres：输入中的 EXE/DLL 静态候选。
@@ -23,6 +28,7 @@
 支持 SFNT/OTF 和已验证的长度封装 UFONT；TTC 需先选单字体。原字体不覆盖。
 
 ## CLI
+
 ~~~powershell
 .\UELocalizationExtractor.exe --inspect-containers "D:\Game\Content\Paks"
 .\UELocalizationExtractor.exe --unpack "D:\Game\Content\Paks" "D:\Exports\Game"
@@ -31,5 +37,3 @@
 .\UELocalizationExtractor.exe --project batchBuild settings.json
 ~~~
 batchExtract 的 settings.json 只需 input 与 output（新的独立目录）；生成后翻译 csv，再将 csv 路径放进 batchInspect/batchBuild 配置。高级字段见 gui/BatchProject.cs 的 BatchConfig。直接 CLI 提取普通字符串使用 --all-strings；未提供此参数时原有保守提取行为保持一致。
-
-版本说明：1.9.1 是新名称下的版本线，继承此前实验版本全部功能。旧资料与已验证工程保存在本机归档，不属于公开仓库。

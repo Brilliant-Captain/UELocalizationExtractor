@@ -1,0 +1,13 @@
+# 虚幻引擎本地化提取器 — Windows 运行包
+
+将整个 ZIP 解压，再双击 UELocalizationExtractor.exe 或 启动.cmd。
+无需 Python、Rust、Node 或 .NET SDK。图形界面需要 Microsoft Edge WebView2 Runtime。
+
+- 语言切换：左侧“界面语言”选择简体中文 / English。
+- 操作流程：程序左侧“使用说明”，或 docs/guide.zh-CN.md。
+- 校验：Releases 页面提供 SHA256SUMS.txt。
+- 首次启动会向本机应用缓存释放运行组件。
+- 本包可离线运行；AES 网站链接与首次源码包下载需要联网。
+
+官方发布：https://github.com/Brilliant-Captain/UELocalizationExtractor/releases
+维护：毕星索汉化组 / Bistarso Localization Team
