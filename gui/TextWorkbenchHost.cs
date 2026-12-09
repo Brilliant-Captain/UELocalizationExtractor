@@ -9,6 +9,8 @@ public partial class MainWindow {
     private bool _textDraftDirty;
     private TextQuery _textQuery = new();
     private string? _textMerge;
+    private string? _textFilter;
+    private TextChangePlan? _textPlan;
     private bool ConfirmText(string zh, string en) => MessageBox.Show(this, UiLanguage.Pick(zh, en),
         UiLanguage.Pick("文本工作台", "Text workbench"), MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
     private string? PickTextFile(string filter, bool save = false, string name = "") {
@@ -38,7 +40,7 @@ public partial class MainWindow {
                 if ((_workbench?.Dirty == true || _textDraftDirty) && !ConfirmText("当前修改尚未另存，放弃修改并打开其他文件？", "Discard unsaved changes and open another file?")) return;
                 string? path = droppedPath ?? (_smoke && Str("path").Length > 0 ? Str("path") : PickTextFile("Unreal text (*.locres;*.uasset;*.umap)|*.locres;*.uasset;*.umap"));
                 if (path == null) return;
-                var doc = await Task.Run(() => TextWorkbench.Open(path)); _workbench = doc; _textQuery = new(PageSize: _textQuery.PageSize); _textMerge = null; _textDraftDirty = false;
+                var doc = await Task.Run(() => TextWorkbench.Open(path)); _workbench = doc; _textQuery = new(PageSize: _textQuery.PageSize); _textMerge = null; _textPlan=null; _textDraftDirty = false;
                 Send(new { type = "textOpened" });
             } else {
                 var doc = _workbench ?? throw new IOException("Open a document first.");
@@ -74,7 +76,30 @@ public partial class MainWindow {
                             await Task.Run(() => doc.Replace(_textQuery, Str("find"), Str("replacement"), true));
                         Send(new { type = "textNotice", text = count == 0 ? "没有匹配的修改" : "替换检查完成" }); break;
                     case "pickMerge":
-                        var merge = PickTextFile("Locres (*.locres)|*.locres"); if (merge != null) { _textMerge = merge; Send(new { type = "textMergeFile", path = merge }); } break;
+                        var merge = PickTextFile("Locres (*.locres)|*.locres"); if (merge != null) { _textMerge = merge; _textPlan=null; Send(new { type = "textMergeFile", path = merge }); } break;
+                    case "previewMerge":
+                        _textPlan=null;
+                        if(_textMerge==null)throw new IOException("Choose a reference Locres first.");
+                        _textPlan=await Task.Run(()=>doc.PlanMerge(_textMerge,Str("mode"),message.TryGetProperty("keepDifferences",out var keep)&&keep.GetBoolean(),Str("hashPolicy").Length==0?"all":Str("hashPolicy")));
+                        Send(new{type="textPlan",plan=_textPlan.Preview()});break;
+                    case "pickFilter":
+                        var filter=PickTextFile("Filter lists (*.locres;*.json;*.csv)|*.locres;*.json;*.csv");
+                        if(filter!=null){_textFilter=filter;_textPlan=null;Send(new{type="textFilterFile",path=filter});}break;
+                    case "previewFilter":
+                        _textPlan=null;
+                        if(_textFilter==null)throw new IOException("Choose a filter list first.");
+                        int limit=message.GetProperty("limit").GetInt32();
+                        _textPlan=await Task.Run(()=>doc.PlanFilter(_textFilter,limit,Str("column").Length==0?"auto":Str("column")));
+                        Send(new{type="textPlan",plan=_textPlan.Preview()});break;
+                    case "previewKeep":
+                        _textPlan=null;
+                        _textPlan=doc.PlanKeepDifferences();Send(new{type="textPlan",plan=_textPlan.Preview()});break;
+                    case "applyPlan":
+                        var plan=_textPlan??throw new IOException("Preview the operation first.");
+                        if(plan.Id!=Str("id")||plan.Revision!=doc.Revision)throw new IOException(UiLanguage.Pick("词表或预览已变化，请重新预览。","The document or preview changed. Preview again."));
+                        if(plan.Changed+plan.Removed>0&&ConfirmText($"修改 {plan.Changed} 条，删除 {plan.Removed} 条，最终保留 {plan.Rows.Count} 条。确认执行？可撤销。",$"Change {plan.Changed}, delete {plan.Removed}, keep {plan.Rows.Count} entries. Apply? This can be undone.")) {
+                            doc.ApplyPlan(plan);_textPlan=null;Send(new{type="textPlanApplied",changed=plan.Changed,removed=plan.Removed});Send(new{type="textSelection",ids=Array.Empty<int>()});
+                        }break;
                     case "merge":
                         if (_textMerge == null) throw new IOException("Choose a reference locres first.");
                         int changes = await Task.Run(() => doc.Merge(_textMerge, Str("mode"), false));

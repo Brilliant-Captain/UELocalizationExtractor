@@ -61,6 +61,7 @@ public partial class MainWindow : Window {
             switch(type){
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
+                    if(_smoke&&_args[0]=="--smoke-maintenance"){await VerifyTranslationMaintenance();return;}
                     if(_smoke&&_args[0]=="--smoke-paths"){await VerifyPathWorkflow();return;}
                     if(_smoke&&_args[0]=="--smoke-text-ux"){await VerifyTextUsability();return;}
                     if(_smoke&&_args[0]=="--smoke-text"){await VerifyTextWorkbench();return;}

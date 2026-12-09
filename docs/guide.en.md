@@ -114,3 +114,14 @@ Translation formats → TXT / JSON to Locres saves a new file and verifies it by
 Drop a file or folder onto any browseable path field. Folder fields accept folders or a file's parent. File fields accept matching files or a folder with exactly one match. Batch/font/MOD outputs generate new subdirectories; output-file fields suggest filenames when given folders. Text resources dropped outside fields open the editor; other paths use the current page's primary input.
 
 About and licenses includes clickable source-repository and Discord links.
+
+
+## Translation overwrite, cleanup and CSV reuse (1.9.8)
+
+Text workbench retains the existing text-only overwrite and adds an option to copy the old source hash with changed text. Namespace/key hashes stay current. Translation reuse matches exact identities and all three hashes by default; source-hash-only matching supports cross-version Locres reuse.
+
+Difference cleanup retains only text changed by the last effective overwrite, excluding earlier manual edits/additions. It can run with the overwrite or afterwards. No-match overwrites never empty a document. Undo/redo restores both rows and difference tracking.
+
+Filter lists accept Locres, JSON or CSV. Delete only exact identity/text matches in document order; 0 means all matches and positive limits cap deletions. CSV can use namespace/key/text or combined Namespace::Key; auto text selection prefers text, source, then Translation. Preview before applying; document changes invalidate previews.
+
+Translation formats → Reuse CSV translations follows the original standalone tool: exact key matches copy old source into new Translation. An optional old Translation source column is also available. Duplicate old keys use the last value; unmatched rows stay unchanged. Optional blank fill runs afterwards using the new source. Other columns and all rows are retained, common encodings/delimiters detected, and a new UTF-8 BOM CSV is saved without overwriting inputs.

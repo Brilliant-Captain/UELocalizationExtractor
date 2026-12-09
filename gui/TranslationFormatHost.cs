@@ -8,13 +8,16 @@ public partial class MainWindow {
     private void PickTranslationFormat(JsonElement message) {
         var field=message.GetProperty("field").GetString();
         var mode=message.GetProperty("mode").GetString()??"csvToPo";
-        if(field is not ("input" or "output" or "reference")||mode is not ("csvToPo" or "normalizePo" or "textToLocres"))throw new ArgumentException("Invalid format picker");
+        if(field is not ("input" or "output" or "reference")||mode is not ("csvToPo" or "normalizePo" or "textToLocres" or "csvReuse"))throw new ArgumentException("Invalid format picker");
         var current=message.TryGetProperty("current",out var p)?p.GetString()??"":"";
         var input=message.TryGetProperty("input",out var source)?source.GetString()??"":"";
         string? selected=null;
         var initial=File.Exists(current)?Path.GetDirectoryName(Path.GetFullPath(current)):"";
-        if(field is "input" or "reference"){
-            string filter=field=="reference"?"Locres (*.locres)|*.locres":mode=="textToLocres"?"TXT / JSON (*.txt;*.json)|*.txt;*.json":mode=="csvToPo"?"CSV (*.csv)|*.csv":"PO (*.po)|*.po";
+        if(mode=="csvReuse"&&field=="output"){
+            var folder=new OpenFolderDialog{Title=UiLanguage.Pick("选择 CSV 输出文件夹","Choose CSV output folder"),InitialDirectory=Directory.Exists(current)?current:""};
+            if(folder.ShowDialog(this)==true)selected=folder.FolderName;
+        }else if(field is "input" or "reference"){
+            string filter=mode=="csvReuse"?"CSV (*.csv)|*.csv":field=="reference"?"Locres (*.locres)|*.locres":mode=="textToLocres"?"TXT / JSON (*.txt;*.json)|*.txt;*.json":mode=="csvToPo"?"CSV (*.csv)|*.csv":"PO (*.po)|*.po";
             var picker=new OpenFileDialog{CheckFileExists=true,InitialDirectory=initial??"",Title=UiLanguage.Pick("选择输入或参考文件","Choose input or reference file"),Filter=filter};
             if(picker.ShowDialog(this)==true)selected=picker.FileName;
         }else{

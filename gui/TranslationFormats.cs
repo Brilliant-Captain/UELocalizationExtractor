@@ -5,8 +5,8 @@ using System.Text.RegularExpressions;
 
 namespace ExtractorGui;
 
-public record TranslationFormatConfig(string Mode="csvToPo", string Input="", string Output="", string Header="auto", bool Normalize=true, string CsvEncoding="utf-8", string Reference="", string TextFormat="auto");
-public record TranslationFormatResult(string Mode, string Input, string Output, int Entries, int Changed, int Translated, int Skipped, int Duplicates, bool HeaderDetected, bool Bom);
+public record TranslationFormatConfig(string Mode="csvToPo", string Input="", string Output="", string Header="auto", bool Normalize=true, string CsvEncoding="utf-8", string Reference="", string TextFormat="auto", bool FillEmpty=false, string ReuseSource="source");
+public record TranslationFormatResult(string Mode, string Input, string Output, int Entries, int Changed, int Translated, int Skipped, int Duplicates, bool HeaderDetected, bool Bom, int Filled=0);
 
 // Native implementation of the CSV -> PO / Unreal context workflow. No Python runtime.
 internal static class TranslationFormats {
@@ -34,6 +34,7 @@ internal static class TranslationFormats {
         return path;
     }
     internal static TranslationFormatResult Run(TranslationFormatConfig config, CancellationToken token) {
+        if(config.Mode=="csvReuse")return CsvReuse.Run(config,token);
         if(config.Mode=="textToLocres")return LocresSynthesis.Run(config,token);
         if(config.Mode is not ("csvToPo" or "normalizePo"))throw Error("请选择 CSV 转 PO 或 PO 上下文修正。","Choose CSV to PO or PO context normalization.");
         if(config.Header is not ("auto" or "present" or "absent"))throw Error("CSV 表头选项无效。","Invalid CSV header option.");

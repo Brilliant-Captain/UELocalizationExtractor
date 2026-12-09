@@ -30,7 +30,9 @@ internal static class PathDrops {
             case "scan.input":case "unpack.output":case "batch.input":case "batch.container":case "font.input":case "mod.fonts":return Folder();
             case "batch.output":case "batch.extractOutput":case "font.output":case "mod.output":
                 var parts=request.Target.Split('.');return ProjectOutput(Folder(),parts[0],parts[1]);
-            case "scan.baseline":case "text.reference":case "mod.locres":case "translation.reference":return FileOf(".locres");
+            case "scan.baseline":case "text.reference":case "mod.locres":return FileOf(".locres");
+            case "translation.reference":return FileOf(request.Mode=="csvReuse"?".csv":".locres");
+            case "text.filter":return FileOf(".locres",".json",".csv");
             case "scan.nativeFile":case "aes.program":return FileOf(".exe",".dll");
             case "batch.csv":return FileOf(".csv");
             case "font.replacement":return FileOf(".ttf",".otf",".ufont");
@@ -41,13 +43,14 @@ internal static class PathDrops {
                     container=Path.ChangeExtension(container,".utoc");if(!File.Exists(container))throw Error("UCAS 旁需要有同名 UTOC。","UCAS needs its matching UTOC beside it.");
                 }
                 return container;
-            case "translation.input":return request.Mode switch {"textToLocres"=>FileOf(".txt",".json"),"csvToPo"=>FileOf(".csv"),"normalizePo"=>FileOf(".po"),_=>throw new IOException("Invalid conversion mode.")};
+            case "translation.input":return request.Mode switch {"textToLocres"=>FileOf(".txt",".json"),"csvToPo" or "csvReuse"=>FileOf(".csv"),"normalizePo"=>FileOf(".po"),_=>throw new IOException("Invalid conversion mode.")};
             case "scan.output":
                 string ext=request.Format=="txt"?".txt":".locres";
                 if(!directory)return FileOf(ext);
                 string name=Path.GetExtension(request.Current).Equals(ext,StringComparison.OrdinalIgnoreCase)?Path.GetFileName(request.Current):"Game"+ext;
                 return Path.Combine(path,name);
             case "translation.output":
+                if(request.Mode=="csvReuse")return Folder();
                 if(request.Mode is not ("textToLocres" or "csvToPo" or "normalizePo"))throw new IOException("Invalid conversion mode.");
                 if(!directory)return FileOf(request.Mode=="textToLocres"?".locres":".po");
                 string source=string.IsNullOrWhiteSpace(request.Input)?"Translation.txt":Path.GetFileName(request.Input);
@@ -73,7 +76,8 @@ public partial class MainWindow {
             } else if(request.Target.StartsWith("unpack.")){string field=request.Target[7..];_directoryHistory.RememberUnpack(path,field=="output");Send(new{type="unpackPicked",field,path});}
             else if(request.Target=="aes.program"){_directoryHistory.RememberAes(path);Send(new{type="aesPicked",path});}
             else if(request.Target.StartsWith("translation."))Send(new{type="translationPicked",field=request.Target[12..],path});
-            else if(request.Target=="text.reference"){_textMerge=path;Send(new{type="textMergeFile",path});}
+            else if(request.Target=="text.reference"){_textMerge=path;_textPlan=null;Send(new{type="textMergeFile",path});}
+            else if(request.Target=="text.filter"){_textFilter=path;_textPlan=null;Send(new{type="textFilterFile",path});}
             else {var parts=request.Target.Split('.');Send(new{type="projectPicked",kind=parts[0],field=parts[1],path});}
             Send(new{type="pathDropComplete",target=request.Target,path});
         }catch(Exception ex){Send(new{type="textDropError",text=ex.Message});}

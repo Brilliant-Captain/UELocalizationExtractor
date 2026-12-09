@@ -9,7 +9,7 @@ using UE4localizationsTool.Core.Hash;
 namespace ExtractorGui;
 internal record TextQuery(string Search = "", string Column = "all", string Namespace = "", bool Regex = false,
     bool CaseSensitive = false, bool Invert = false, bool Changed = false, string Sort = "id", int Page = 0, int PageSize = 150);
-internal sealed class TextWorkbench {
+internal sealed partial class TextWorkbench {
     internal string Input { get; private set; } = "";
     internal string Output { get; private set; } = "";
     internal List<TextEntry> Entries { get; private set; } = [];
@@ -18,7 +18,12 @@ internal sealed class TextWorkbench {
     internal bool Dirty { get; private set; }
     private LocresDocument? _locres;
     private readonly Dictionary<string, string> _fingerprints = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<List<TextEntry>> _undo = [], _redo = [];
+    private sealed record RevisionState(List<TextEntry> Rows, HashSet<int> DifferenceIds, string DifferenceSource);
+    private readonly List<RevisionState> _undo = [], _redo = [];
+    private HashSet<int> _differenceIds = [];
+    private string _differenceSource = "";
+    internal long Revision { get; private set; }
+    private RevisionState Snapshot()=>new(Entries,_differenceIds,_differenceSource);
     private List<TextEntry> _saved = [];
     private static string Hash(string path) { using var stream = File.OpenRead(path); return Convert.ToHexString(SHA256.HashData(stream)); }
     internal static TextWorkbench Open(string path) {
@@ -54,14 +59,19 @@ internal sealed class TextWorkbench {
         var filtered = Filter(query).ToList(); int pageSize = Math.Clamp(query.PageSize, 1, 5000);
         int page = Math.Clamp(query.Page, 0, Math.Max(0, (filtered.Count - 1) / pageSize));
         return new { input = Input, output = Output, kind = IsLocres ? "locres" : "asset", version = _locres?.Version,
+            revision = Revision, differenceCount = _differenceIds.Count, differenceSource = _differenceSource,
             dirty = Dirty, canSave = CanSave, undo = _undo.Count > 0, redo = _redo.Count > 0,
             total = Entries.Count, changed = Entries.Count(e => e.Mark.Length > 0), matched = filtered.Count, page, pageSize,
             namespaces = Entries.Select(e => e.Namespace).Distinct().Order().ToArray(), rows = filtered.Skip(page * pageSize).Take(pageSize).ToArray() };
     }
-    private void Commit(List<TextEntry> next) {
+    private void Commit(List<TextEntry> next, HashSet<int>? differences = null, string? source = null) {
         Validate(next);
         if (Entries.SequenceEqual(next)) return;
-        _undo.Add(Entries); if (_undo.Count > 20) _undo.RemoveAt(0); _redo.Clear(); Entries = next;
+        _undo.Add(Snapshot()); if (_undo.Count > 20) _undo.RemoveAt(0); _redo.Clear();
+        var live=next.Select(e=>e.Id).ToHashSet();
+        _differenceIds=new HashSet<int>((differences??_differenceIds).Where(live.Contains));
+        if(source!=null)_differenceSource=source;
+        Entries=next;Revision++;
         Dirty = !Entries.SequenceEqual(_saved); Output = "";
     }
     private void Validate(List<TextEntry> rows) {
@@ -89,7 +99,7 @@ internal sealed class TextWorkbench {
     internal void Undo(bool redo = false) {
         var from = redo ? _redo : _undo; var to = redo ? _undo : _redo;
         if (from.Count == 0) return;
-        to.Add(Entries); Entries = from[^1]; from.RemoveAt(from.Count - 1); Dirty = !Entries.SequenceEqual(_saved); Output = "";
+        to.Add(Snapshot()); var state=from[^1]; Entries=state.Rows; _differenceIds=state.DifferenceIds; _differenceSource=state.DifferenceSource; from.RemoveAt(from.Count - 1); Revision++; Dirty = !Entries.SequenceEqual(_saved); Output = "";
     }
     internal int Replace(TextQuery query, string find, string replacement, bool apply) {
         if (find.Length == 0 || find.Length > 1000) throw new IOException("Enter replacement search text (1–1000 characters).");
@@ -101,17 +111,27 @@ internal sealed class TextWorkbench {
         return count;
     }
     private void RequireLocres() { if (!IsLocres) throw new IOException("This operation requires a locres document."); }
-    internal int Merge(string path, string mode, bool apply) {
+    internal TextChangePlan PlanMerge(string path, string mode, bool keepDifferences=false, string hashPolicy="all") {
         RequireLocres();
-        if (mode is not ("append" or "text" or "hashSame" or "hashDifferent" or "hashAll")) throw new IOException("Unknown merge mode.");
+        if (mode is not ("append" or "text" or "textAndHash" or "translation" or "hashSame" or "hashDifferent" or "hashAll")) throw new IOException("Unknown merge mode.");
+        if(hashPolicy is not ("all" or "source"))throw new IOException("Invalid hash matching policy.");
+        bool textMode=mode is "text" or "textAndHash" or "translation";
+        if(keepDifferences&&!textMode)throw new IOException("Difference cleanup requires a text overwrite operation.");
+        var differenceIds=new HashSet<int>();int matched=0,hashSkipped=0;
         var other = LocresDocument.Read(path); var old = other.Entries.ToDictionary(e => (e.Namespace, e.Key));
         var existing = Entries.Select(e => (e.Namespace, e.Key)).ToHashSet(); var next = new List<TextEntry>();
         var namespaceUpdates = new Dictionary<string, uint>(StringComparer.Ordinal);
         foreach (var e in Entries) {
             var updated = e;
             if (old.TryGetValue((e.Namespace, e.Key), out var found)) {
+                matched++;
                 bool same = e.Text == found.Text;
-                if (mode == "text" && !same) updated = e with { Text = found.Text, Mark = "text" };
+                bool hashesMatch=e.SourceHash==found.SourceHash&&(hashPolicy=="source"||e.NamespaceHash==found.NamespaceHash&&e.KeyHash==found.KeyHash);
+                if(mode=="translation"&&!hashesMatch)hashSkipped++;
+                if(textMode&&!same&&(mode!="translation"||hashesMatch)) {
+                    updated=e with{Text=found.Text,SourceHash=mode=="textAndHash"?found.SourceHash:e.SourceHash,Mark="text"};
+                    differenceIds.Add(e.Id);
+                }
                 if (mode == "hashAll" || mode == "hashSame" && same || mode == "hashDifferent" && !same) {
                     uint nh = _locres!.Version == other.Version ? found.NamespaceHash : _locres.IdentityHash(e.Namespace);
                     uint kh = _locres.Version == other.Version ? found.KeyHash : _locres.IdentityHash(e.Key);
@@ -131,7 +151,13 @@ internal sealed class TextWorkbench {
         }
         next = next.Select(e => namespaceUpdates.TryGetValue(e.Namespace, out uint h) && h != e.NamespaceHash ? e with { NamespaceHash = h, Mark = "hash" } : e).ToList();
         int changed = next.Where((e, i) => i >= Entries.Count || e != Entries[i]).Count();
-        if (apply) Commit(next); return changed;
+        int removed=0;
+        if(keepDifferences&&differenceIds.Count>0){removed=next.Count-differenceIds.Count;next=next.Where(e=>differenceIds.Contains(e.Id)).ToList();}
+        return new(this,Revision,next,changed,removed,matched,hashSkipped,textMode&&differenceIds.Count>0?differenceIds:null,path,mode);
+    }
+    internal int Merge(string path,string mode,bool apply,bool keepDifferences=false,string hashPolicy="all") {
+        var plan=PlanMerge(path,mode,keepDifferences,hashPolicy);if(apply)ApplyPlan(plan);return plan.Changed;
+
     }
     internal void Rehash(bool source) {
         RequireLocres();
@@ -250,7 +276,9 @@ internal sealed class TextWorkbench {
                 case "delete": doc.Delete(command.GetProperty("ids").EnumerateArray().Select(e => e.GetInt32()).ToHashSet()); break;
                 case "replace": doc.Replace(command.GetProperty("query").Deserialize<TextQuery>(options) ?? new(), command.GetProperty("find").GetString()!, command.GetProperty("replacement").GetString()!, true); break;
                 case "hashes": doc.SetHashes(command.GetProperty("id").GetInt32(),command.GetProperty("namespaceHash").GetUInt32(),command.GetProperty("keyHash").GetUInt32(),command.GetProperty("sourceHash").GetUInt32()); break;
-                case "merge": doc.Merge(command.GetProperty("path").GetString()!, command.GetProperty("mode").GetString()!, true); break;
+                case "merge": doc.Merge(command.GetProperty("path").GetString()!,command.GetProperty("mode").GetString()!,true,command.TryGetProperty("keepDifferences",out var keep)&&keep.GetBoolean(),command.TryGetProperty("hashPolicy",out var policy)?policy.GetString()??"all":"all"); break;
+                case "keepDifferences": doc.ApplyPlan(doc.PlanKeepDifferences()); break;
+                case "filterDelete": doc.ApplyPlan(doc.PlanFilter(command.GetProperty("path").GetString()!,command.TryGetProperty("limit",out var limit)?limit.GetInt32():0,command.TryGetProperty("column",out var column)?column.GetString()??"auto":"auto")); break;
                 default: throw new IOException("Unknown text command.");
             }
         }

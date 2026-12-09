@@ -2,12 +2,13 @@ import {useEffect,useRef,useState} from "react";
 import {ArrowRight,CheckCircle2,ChevronLeft,ChevronRight,FileText,FolderOpen,Plus,Redo2,Save,Search,Trash2,Undo2} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {TextMaintenanceView} from "./TextMaintenanceView";
 import {TextPagination} from "./TextPagination";
 import {useI18n} from "../i18n";
 const bridge=(window as any).chrome?.webview;
 const send=(op:string,data:object={})=>bridge?.postMessage({type:"textWorkbench",op,...data});
 type Entry={id:number;namespace:string;key:string;text:string;original:string;namespaceHash:number;keyHash:number;sourceHash:number;editable:boolean;mark:string};
-type State={input:string;output:string;kind:string;version:number;dirty:boolean;canSave:boolean;undo:boolean;redo:boolean;total:number;changed:number;matched:number;page:number;pageSize:number;namespaces:string[];rows:Entry[]};
+type State={revision:number;differenceCount:number;differenceSource:string;input:string;output:string;kind:string;version:number;dirty:boolean;canSave:boolean;undo:boolean;redo:boolean;total:number;changed:number;matched:number;page:number;pageSize:number;namespaces:string[];rows:Entry[]};
 const initialQuery={search:"",column:"all",namespace:"",regex:false,caseSensitive:false,invert:false,changed:false,sort:"id",page:0,pageSize:150};
 const hashText=(n:number)=>"0x"+n.toString(16).padStart(8,"0").toUpperCase();
 export function TextWorkbenchView({disabled,onPackage,onFormats}:{disabled:boolean;onPackage:(path:string)=>void;onFormats:()=>void}){
@@ -26,7 +27,7 @@ export function TextWorkbenchView({disabled,onPackage,onFormats}:{disabled:boole
  useEffect(()=>{bridge?.postMessage({type:"textDraft",dirty:draftDirty})},[draftDirty]);
  const run=(op:string,data:object={})=>{setError("");setNotice("");send(op,data)};
  useEffect(()=>{const listener=(event:any)=>{const m=event.data;
-  if(m.type==="textState")setState(m.state);
+  if(m.type==="textState"){setState(m.state);setError("")}
   if(m.type==="textBusy")setBusy(m.busy);
   if(m.type==="textError")setError(m.text);
   if(m.type==="textNotice")setNotice(m.text);
@@ -82,7 +83,7 @@ export function TextWorkbenchView({disabled,onPackage,onFormats}:{disabled:boole
     {adding&&<fieldset disabled={actionsLocked} className="text-add-form">{(['namespace','key','text'] as const).map((k,i)=><div key={k}><label htmlFor={'text-new-'+k}>{t(['命名空间','键','文本值'][i])}</label><Input id={'text-new-'+k} value={newEntry[k]} onChange={e=>setNewEntry(v=>({...v,[k]:e.target.value}))}/></div>)}<Button disabled={!newEntry.key} onClick={()=>run("add",newEntry)}>{t("添加到词表")}</Button></fieldset>}
     </aside>
    </div>
-   {state.kind==="locres"&&<details className="text-merge text-panel"><summary>{t("Locres 合并与哈希管理")}</summary><fieldset disabled={actionsLocked} className="text-merge-grid"><div><label>{t("参考 Locres")}</label><div className="field-row"><Input id="text-merge-file" data-path-drop="text.reference" readOnly value={reference} placeholder={t("选择旧版本或另一份词表")}/><Button variant="outline" onClick={()=>run("pickMerge")}><FolderOpen size={14}/>{t("选择文件")}</Button></div><label htmlFor="text-merge-mode">{t("处理方式")}</label><select id="text-merge-mode" value={mergeMode} onChange={e=>setMergeMode(e.target.value)}>{[['append','追加独有条目'],['text','覆盖差异文本（保留原文哈希）'],['hashSame','同步哈希：文本一致'],['hashDifferent','同步哈希：文本不同'],['hashAll','同步哈希：全部同名条目']].map(([v,k])=><option key={v} value={v}>{t(k)}</option>)}</select><Button variant="outline" disabled={!reference} onClick={()=>run("merge",{mode:mergeMode})}>{t("检查并合并")}</Button></div><div><label>{t("重算哈希")}</label><p className="help">{t("原文哈希用于游戏匹配；普通译文编辑应保留原值。")}</p><div className="text-hash-buttons"><Button variant="outline" onClick={()=>run("rehash",{scope:"identity"})}>{t("仅重算身份哈希")}</Button><Button variant="outline" onClick={()=>run("rehash",{scope:"all"})}>{t("重算全部哈希…")}</Button></div><p className="help">{t("跨版本合并按当前 Locres 版本生成身份哈希。")}</p></div></fieldset></details>}
+   {state.kind==="locres"&&<TextMaintenanceView disabled={actionsLocked} revision={state.revision} differenceCount={state.differenceCount} differenceSource={state.differenceSource}/>}
    {state.output&&<div id="text-output" className="text-output"><CheckCircle2 size={18}/><div><strong>{t("已保存并通过回读校验")}</strong><p className="mono">{state.output}</p></div><Button variant="outline" disabled={actionsLocked} onClick={()=>run("output")}>{t("打开输出目录")}</Button>{state.kind==="locres"&&<Button disabled={actionsLocked} onClick={()=>onPackage(state.output)}>{t("用于补丁打包")}<ArrowRight size={14}/></Button>}</div>}
   </>}
  </section>
