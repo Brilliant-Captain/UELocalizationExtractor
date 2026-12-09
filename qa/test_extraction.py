@@ -541,11 +541,11 @@ class ExtractionTests(unittest.TestCase):
 
     def test_all_strings_excludes_recognized_identity_and_keeps_plain_candidates(self):
         record=ftext('Namespace',K,'Keyed source')
-        (self.assets/'all.uexp').write_bytes(bytes(64)+record+bytes(20)+fstring('Region display name')+bytes(64))
+        (self.assets/'all.uexp').write_bytes(bytes(64)+record+bytes(20)+fstring('Region display name')+bytes(64)+fstring('Default__Object')+bytes(64)+fstring('Widget_123')+bytes(64))
         report=self.call('--all-strings')
         rows=list(csv.DictReader(Path(report['fixed_text_scan']['csv']).open(encoding='utf-8-sig',newline='')))
         sources={r['source'] for r in rows}
-        self.assertIn('Region display name',sources);self.assertNotIn('Namespace',sources);self.assertNotIn(K,sources);self.assertNotIn('Keyed source',sources)
+        self.assertNotIn('Default__Object',sources);self.assertNotIn('Widget_123',sources);self.assertIn('Region display name',sources);self.assertNotIn('Namespace',sources);self.assertNotIn(K,sources);self.assertNotIn('Keyed source',sources)
         self.assertTrue(report['fixed_text_scan']['all_strings_requested'])
 
 if __name__=='__main__':

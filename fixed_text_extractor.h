@@ -56,7 +56,8 @@ inline void ordinary(std::vector<char> const& buffer,std::wstring const& asset,s
     }
     std::map<size_t,size_t> reserved;
     for(auto const& span:consumed)reserved[span.first]=span.second;
-    for(auto const& e:entries)if(e.asset==asset){
+    for(size_t n=entries.size();n>0;--n){
+        auto const& e=entries[n-1];if(e.asset!=asset)break;
         if(auto v=read_string(buffer,e.offset))reserved[e.record_offset]=v->second;
     }
     size_t file_records=0;
@@ -68,11 +69,11 @@ inline void ordinary(std::vector<char> const& buffer,std::wstring const& asset,s
         if(!value)continue;
         auto const& text=value->first;
         size_t letters=0;for(auto ch:text)if(u_isalpha(ch))++letters;
-        bool technical=text.size()>=8192||letters<2||text.starts_with(L"/")||text.starts_with(L"\\\\")||text.find(L'\\\\')!=std::wstring::npos;
+        bool technical=text.size()>=8192||letters<2||text.starts_with(L"/")||text.find(static_cast<wchar_t>(92))!=std::wstring::npos;
         for(auto marker:{L"/Game/",L"/Script/",L"Default__",L"http://",L"https://"})if(text.find(marker)!=std::wstring::npos)technical=true;
         if(text.find(L'_')!=std::wstring::npos&&text.find(L' ')==std::wstring::npos&&text.find(L"__")==std::wstring::npos)technical=true;
         if(technical){at=value->second-1;continue;}
-        if(file_records>=20000||ordinary_records>=500000){limited_assets.push_back(asset);break;}
+        if(file_records>=20000||ordinary_records>=1000000){limited_assets.push_back(asset);break;}
         entries.push_back({value->first,asset,L"FString candidate (review)",L"",L"",L"",at,at});
         ++file_records;++ordinary_records;at=value->second-1;
     }
