@@ -5,6 +5,17 @@
 
 适用于 Windows x64 的虚幻引擎本地化工具，支持资源解包、文本提取、批量回填打包和字体替换。维护：**毕星索汉化组 / Bistarso Localization Team**。
 
+<!-- badges:start -->
+<p align="center">
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Release 累计下载量" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="最新发布版本" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows 构建状态" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=flat-square&amp;label=build" /></a>
+  <a href="LICENSE"><img alt="许可：MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="运行平台：Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=flat-square" /></a>
+</p>
+<!-- badges:end -->
+
 ## 下载与启动
 
 1. 打开 [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)，下载 **UELocalizationExtractor-版本号-win-x64.zip**。

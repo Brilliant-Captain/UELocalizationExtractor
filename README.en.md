@@ -4,6 +4,17 @@
 
 Windows x64 tooling for Unreal Engine unpacking, localization extraction, batch translation and font replacement. Maintained by **Bistarso Localization Team**.
 
+<!-- badges:start -->
+<p align="center">
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Total release downloads" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows build status" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=flat-square&amp;label=build" /></a>
+  <a href="LICENSE"><img alt="License: MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=flat-square" /></a>
+</p>
+<!-- badges:end -->
+
 ## Download and run
 
 1. Open [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest) and download **UELocalizationExtractor-VERSION-win-x64.zip**.
