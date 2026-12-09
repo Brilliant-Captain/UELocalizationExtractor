@@ -4,7 +4,8 @@
 <p align="center">
   <a href="README.en.md">English</a> ·
   <a href="docs/guide.zh-CN.md">操作说明</a> ·
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest">下载 Windows 运行包</a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest">下载 Windows 运行包</a> ·
+  <a href="https://discord.gg/2cWbAahVsn">Discord</a>
 </p>
 
 <p align="center">
@@ -15,7 +16,7 @@
 <!-- badges:start -->
 <p align="center">
   <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Release 累计下载量" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=plastic" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="最新发布版本" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="最新发布版本" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=plastic&amp;color=orange" /></a>
   <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=plastic" /></a>
   <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows 构建状态" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=plastic&amp;label=build" /></a>
   <a href="LICENSE"><img alt="许可：MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=plastic" /></a>
