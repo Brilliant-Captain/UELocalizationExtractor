@@ -54,6 +54,10 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw 'AES regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_workflow.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'Workflow regression tests failed.' }
+    & python (Join-Path $repoRoot 'qa/test_translation_formats.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'Translation format regression tests failed.' }
+    & python (Join-Path $repoRoot 'qa/test_mod_patch.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'MOD packaging regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_distribution.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'Distribution regression tests failed.' }
 }

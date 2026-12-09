@@ -37,3 +37,72 @@
 .\UELocalizationExtractor.exe --project batchBuild settings.json
 ~~~
 batchExtract 的 settings.json 只需 input 与 output（新的独立目录）；生成后翻译 csv，再将 csv 路径放进 batchInspect/batchBuild 配置。高级字段见 gui/BatchProject.cs 的 BatchConfig。直接 CLI 提取普通字符串使用 --all-strings；未提供此参数时原有保守提取行为保持一致。
+
+## 翻译格式转换
+
+左侧 **翻译格式** 是独立的 CSV / PO 工具页。内置格式转换，无需安装 Python 或 Translate Toolkit。
+
+1. 选择 **CSV 转 PO**，打开 UnrealLocres 导出的 CSV。无表头时三列依次为 Key、SourceString、TranslationString；有表头时自动识别列名，也支持 Context/Source/Target 和单独的 Namespace 列。
+2. 默认同时将裸 Key 修正为 ,Key，将 Namespace::Key 修正为 Namespace,Key；已有逗号格式保持原样。需要保留原上下文时取消勾选。
+3. 输出位置留空会自动另存到输入文件旁，避开已有文件名；也可指定一个新 .po 文件。生成 UTF-8 无 BOM 的标准 PO，支持中文、CSV 引号、多行原文和空译文。
+4. 已有 PO 可选择 **PO 上下文修正**。仅调整活动条目的 msgctxt，保留原 BOM、换行、注释、复数和译文。输出默认使用 .normalized.po。
+
+结果页显示输出条目、已修正上下文、已有译文、合并重复条目和跳过空原文，并可打开结果目录。CSV 中同 Key 且原文、译文完全一致的条目会合并；同 Key 内容冲突或 PO 修正导致身份碰撞时会报错。无有效原文、格式错误和无效编码会报错，不会留下部分输出。输入文件上限为 256 MiB，CSV 最多一百万条。
+
+此页面用于带 Unreal Key 的本地化词表；批量回填生成的偏移工作表仍在批量回填页处理。格式转换不会自动翻译文字，也不会直接生成 locres。
+
+命令行也可使用同一转换模块：
+
+~~~powershell
+.\UELocalizationExtractor.exe --translation-format settings.json
+~~~
+
+settings.json 示例：
+
+~~~json
+{
+  "mode": "csvToPo",
+  "input": "C:/Localization/Game.csv",
+  "output": "",
+  "header": "auto",
+  "normalize": true
+}
+~~~
+
+mode 可为 csvToPo 或 normalizePo；header 可为 auto、present、absent。输出以 JSON 报告返回，支持 Ctrl+C 取消。
+
+CSV 输入编码默认为 UTF-8；旧中文 CSV 可在页面选择 GB18030，命令行对应 csvEncoding: "gb18030"。PO 修正使用 UTF-8，转换输出统一为 UTF-8。
+
+## 译文与字体补丁打包
+
+左侧“补丁打包”页把翻译完成的 locres 与批量替换后的字体合并为一个 MOD 工程。
+
+1. 在“字体工程”完成批量替换后，点击 **用于补丁打包**；或在新页面选择替换输出目录、其中的 files 目录。
+2. 选择翻译完成的 locres 和一个新的独立输出目录。
+3. 默认识别字体目录中的游戏顶层名，排除 Engine。若有多个游戏顶层名或仅有 Engine 字体，手动填写原游戏顶层名；已有完整顶层名时，该字段控制译文目录，字体路径保持原样。
+4. 默认译文路径为 **游戏顶层名/Content/Localization/Game/en/Game.locres**。输入文件可使用其他名字；语言目录和目标文件名可按游戏原路径调整。
+5. 选择 **单 PAK** 或 **IoStore 三件套**。IoStore 必须选择游戏对应引擎版本。预览补丁内容，检查目标层级与字体清单，再生成。
+
+输出工程包含 files（合并后的游戏层级）、mod（可安装补丁）、patch.json（路径与 SHA256 清单）、INSTALL.txt。单 PAK 仅生成一个补丁 PAK；IoStore 生成同名 PAK、UTOC、UCAS，locres 和 ufont 作为普通文件存入配套 PAK，IoStore 容器携带所选版本的容器元数据。将 mod 目录中的全部补丁文件一起放入游戏的 Content/Paks/~mods；实际加载取决于游戏的 MOD 支持和原路径、语言、版本匹配。
+
+原译文与字体保持完整。生成时重新预检，复制及打包后核对文件，失败或取消时清理暂存工程。fonts.json 原字体工程需要先执行替换。
+
+CLI 使用 --project modInspect settings.json 预检，--project modBuild settings.json 打包：
+
+~~~json
+{
+  "fonts": "D:/Localization/FontOutput",
+  "locres": "D:/Localization/translated.locres",
+  "output": "D:/Localization/MyMod",
+  "package": "pak",
+  "version": "",
+  "name": "LocalizationFonts_P",
+  "gameRoot": "",
+  "culture": "en",
+  "locresName": "Game.locres"
+}
+~~~
+
+IoStore 设置 package 为 iostore、version 为游戏版本（例如 UE5_3）。补丁名使用字母、数字、下划线或横线，并以 _P 结尾。UE4_25/UE4_26 使用对应兼容的 PAK 索引格式。
+
+若替换结果的 files 中直接以 Content 开始，请填写原游戏顶层名；程序会在 Content 前补全该层，避免把 files 当作游戏名。

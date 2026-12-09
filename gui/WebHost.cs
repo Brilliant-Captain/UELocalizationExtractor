@@ -60,7 +60,9 @@ public partial class MainWindow : Window {
             switch(type){
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
+                    if(_smoke&&_args[0]=="--smoke-translation"){await VerifyTranslationFormat();return;}
                     if(_smoke&&_args[0]=="--smoke-layout"){await VerifyTitleLayout();return;}
+                    if(_smoke&&_args[0]=="--smoke-mod"){await VerifyModPatch();return;}
                     if(_smoke&&_args[0]=="--smoke-project"){await VerifyProject();return;}
                     if(_smoke&&_args[0].StartsWith("--smoke-aes",StringComparison.Ordinal)){await VerifyAes();return;}
                     if(_smoke&&_args[0].StartsWith("--smoke-unpack",StringComparison.Ordinal)){await VerifyUnpack();return;}
@@ -102,6 +104,10 @@ public partial class MainWindow : Window {
                 case "projectPick":if(!_running)PickProject(message);break;
                 case "projectRun":if(!_running)await RunProject(message);break;
                 case "projectOpen":if(_projectOutputs.TryGetValue(message.GetProperty("kind").GetString()??"",out var projectFolder)&&Directory.Exists(projectFolder))OpenFolder(projectFolder);break;
+                case "translationPick":
+                    if(!_running){try{PickTranslationFormat(message);}catch(Exception ex){Send(new{type="translationError",text=ex.Message});}}break;
+                case "translationRun":if(!_running)await RunTranslationFormat(message);break;
+                case "translationOpen":if(_translationOutput!=null&&File.Exists(_translationOutput))OpenFolder(Path.GetDirectoryName(_translationOutput)!);break;
                 case "cancel":_cancellation?.Cancel();break;
                 case "openOutput":if(_output!=null)OpenFolder(Path.GetDirectoryName(_output)!);break;
                 case "openLicenses":OpenFolder(Path.Combine(Bundle.Root,"licenses"));break;

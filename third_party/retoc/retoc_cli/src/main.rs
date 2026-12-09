@@ -685,11 +685,18 @@ fn action_to_legacy_inner(args: ActionToLegacy, config: Arc<Config>, file_writer
     if !args.no_shaders {
         action_to_legacy_shaders(&args, file_writer, &*iostore, log)?;
     }
+    // Loose-file MOD sets may contain only a versioned container header.
+    // Keep dependency validation for asset-bearing containers and still export
+    // standalone global script objects when their chunk is present.
     if !args.no_script_objects && iostore.container_file_version().is_some() && iostore.container_file_version().unwrap() > EIoStoreTocVersion::PerfectHash {
-        let script_objects = iostore.load_script_objects()?;
-        let mut script_objects_buffer: Vec<u8> = Vec::new();
-        script_objects.serialize_new(&mut Cursor::new(&mut script_objects_buffer))?;
-        file_writer.write_file(String::from("scriptobjects.bin"), false, script_objects_buffer)?;
+        let has_script_objects = iostore.has_chunk_id(FIoChunkId::create(0, 0, EIoChunkType::ScriptObjects));
+        let has_packages = iostore.packages().next().is_some();
+        if has_script_objects || has_packages {
+            let script_objects = iostore.load_script_objects()?;
+            let mut script_objects_buffer: Vec<u8> = Vec::new();
+            script_objects.serialize_new(&mut Cursor::new(&mut script_objects_buffer))?;
+            file_writer.write_file(String::from("scriptobjects.bin"), false, script_objects_buffer)?;
+        }
     }
     Ok(())
 }

@@ -26,6 +26,10 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 
 ## 主要功能
 
+- 补丁打包独立页：合并译文 locres 与替换字体，自动构造游戏目录，生成单 PAK 或 IoStore MOD。
+
+- 独立翻译格式页：CSV 转 PO、Unreal PO 上下文修正，免装 Python。
+
 - PAK / UTOC / UCAS 解包、分卷检查、AES 检测和候选校验。
 - 自动定位可支持的静态文本，保留源文、身份、偏移、来源和校验值。
 - 批量 CSV 回填，验证占位符和原始数据，保存原文件备份。

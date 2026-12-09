@@ -16,3 +16,4 @@ Original sources and licenses retained. Backend is an internal payload; public C
 - Added verified ordinary PAK writing through repak.
 - Added Zen patch writing with original package IDs, dependencies, payload companions, and readback verification; unsupported container redirect/optional/soft metadata is rejected.
 - Frontend and C# support sibling font workspaces, SFNT/OTF and length-wrapped UE UFONT, batch font replacement and PAK creation.
+- Combined locres/font MOD sets use a verified companion PAK with version-matched IoStore metadata. Unpacking a set without asset packages or a ScriptObjects chunk skips the optional script-object export; asset-bearing sets retain dependency validation.

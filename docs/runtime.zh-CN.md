@@ -11,3 +11,7 @@
 
 官方发布：https://github.com/Brilliant-Captain/UELocalizationExtractor/releases
 维护：毕星索汉化组 / Bistarso Localization Team
+
+左侧“翻译格式”页可将 UnrealLocres CSV 转为 PO，或修正已有 PO 的 Unreal 上下文，无需安装 Python。完整操作见 docs/guide.zh-CN.md。
+
+“补丁打包”页可合并翻译完成的 locres 和批量替换字体，自动保持游戏目录层级，输出单 PAK 或 IoStore 三件套。

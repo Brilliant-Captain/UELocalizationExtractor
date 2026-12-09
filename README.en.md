@@ -36,3 +36,7 @@ The single executable supports GUI/CLI, cancellation, source backups, visible AE
 The inherited [MIT NON-AI License](LICENSE) includes AI-training restrictions. It is not standard MIT or an OSI-approved license. Dependencies retain their own licenses.
 
 Bistarso Localization Team · QQ 1080203709 · https://space.bilibili.com/261836236
+
+Translation formats: a separate page converts UnrealLocres CSV to PO and normalizes Unreal PO contexts, without Python. See the [guide](docs/guide.en.md#translation-formats).
+
+- Separate MOD packaging page combines translated locres and replaced fonts with automatic game paths, as single PAK or IoStore.

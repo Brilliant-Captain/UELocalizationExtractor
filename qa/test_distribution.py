@@ -37,7 +37,7 @@ class DistributionTests(unittest.TestCase):
   output=self.root/"layout";p=subprocess.run([str(EXE),"--smoke-layout",str(self.root),str(output)],capture_output=True,timeout=80)
   error=Path(str(output)+".layout-error.txt")
   self.assertEqual(p.returncode,0,error.read_text(encoding="utf-8-sig") if error.exists() else p.stderr)
-  state=json.loads(Path(str(output)+".layout-test.json").read_text(encoding="utf-8-sig"));self.assertTrue(state["success"]);self.assertEqual(state["checks"],48)
+  state=json.loads(Path(str(output)+".layout-test.json").read_text(encoding="utf-8-sig"));self.assertTrue(state["success"]);self.assertEqual(state["checks"],64)
  def test_public_markdown_has_no_private_workflow_notes(self):
   files=[ROOT/"README.md",ROOT/"README.en.md",ROOT/"docs/CHANGELOG.md",ROOT/"docs/guide.zh-CN.md",ROOT/"docs/guide.en.md",ROOT/"third_party/retoc/WORKBENCH-CHANGES.md"]
   for file in files:
