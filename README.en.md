@@ -1,17 +1,24 @@
-# UELocalizationExtractor
+<h1 align="center">UELocalizationExtractor</h1>
 
-[简体中文](README.md) · [User guide](docs/guide.en.md) · [Download for Windows](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)
+<p align="center">
+  <a href="README.md">简体中文</a> ·
+  <a href="docs/guide.en.md">User guide</a> ·
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest">Download for Windows</a>
+</p>
 
-Windows x64 tooling for Unreal Engine unpacking, localization extraction, batch translation and font replacement. Maintained by **Bistarso Localization Team**.
+<p align="center">
+  Windows x64 tooling for Unreal Engine unpacking, localization extraction, batch translation and font replacement.<br />
+  Maintained by <strong>Bistarso Localization Team</strong>.
+</p>
 
 <!-- badges:start -->
 <p align="center">
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Total release downloads" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows build status" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=flat-square&amp;label=build" /></a>
-  <a href="LICENSE"><img alt="License: MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Total release downloads" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows build status" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=plastic&amp;label=build" /></a>
+  <a href="LICENSE"><img alt="License: MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=plastic" /></a>
 </p>
 <!-- badges:end -->
 

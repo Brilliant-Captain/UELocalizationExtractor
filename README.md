@@ -1,18 +1,25 @@
-# 虚幻引擎本地化提取器
-## UELocalizationExtractor
+<h1 align="center">虚幻引擎本地化提取器</h1>
+<h2 align="center">UELocalizationExtractor</h2>
 
-[English](README.en.md) · [操作说明](docs/guide.zh-CN.md) · [下载 Windows 运行包](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)
+<p align="center">
+  <a href="README.en.md">English</a> ·
+  <a href="docs/guide.zh-CN.md">操作说明</a> ·
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest">下载 Windows 运行包</a>
+</p>
 
-适用于 Windows x64 的虚幻引擎本地化工具，支持资源解包、文本提取、批量回填打包和字体替换。维护：**毕星索汉化组 / Bistarso Localization Team**。
+<p align="center">
+  适用于 Windows x64 的虚幻引擎本地化工具，支持资源解包、文本提取、批量回填打包和字体替换。<br />
+  维护：<strong>毕星索汉化组 / Bistarso Localization Team</strong>。
+</p>
 
 <!-- badges:start -->
 <p align="center">
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Release 累计下载量" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="最新发布版本" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows 构建状态" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=flat-square&amp;label=build" /></a>
-  <a href="LICENSE"><img alt="许可：MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=flat-square" /></a>
-  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="运行平台：Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=flat-square" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases"><img alt="Release 累计下载量" src="https://img.shields.io/github/downloads/Brilliant-Captain/UELocalizationExtractor/total?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="最新发布版本" src="https://img.shields.io/github/v/release/Brilliant-Captain/UELocalizationExtractor?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/stargazers"><img alt="GitHub Stars" src="https://img.shields.io/github/stars/Brilliant-Captain/UELocalizationExtractor?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/actions/workflows/build.yml"><img alt="Windows 构建状态" src="https://img.shields.io/github/actions/workflow/status/Brilliant-Captain/UELocalizationExtractor/build.yml?branch=main&amp;style=plastic&amp;label=build" /></a>
+  <a href="LICENSE"><img alt="许可：MIT NON-AI" src="https://img.shields.io/badge/license-MIT_NON--AI-yellow?style=plastic" /></a>
+  <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest"><img alt="运行平台：Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-0078D4?style=plastic" /></a>
 </p>
 <!-- badges:end -->
 
