@@ -1,5 +1,5 @@
 # Workbench integration
-Local retoc 0.1.5 source with UE5.8 support, provenance hashes in WORKBENCH-SOURCE.json; not asserted to match a published upstream commit.
+Local retoc 0.1.5 source with UE5.8 support, original snapshot preserved in the private development archive; not asserted to match a published upstream commit.
 - repak pinned local source from Cargo.lock git commit 71d0664.
 - oozextract 0.5.7 MIT: built-in Oodle decompression; no runtime download.
 - stdin AES input, fallback key for GUID-tagged containers.

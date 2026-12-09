@@ -46,3 +46,5 @@ AES 本地实现为本项目的 x64 指令结构扫描，没有复制发布未�
 QQ 群：1080203709 · B站：https://space.bilibili.com/261836236
 
 GitHub publishing after login: python tools/publish_github.py (public repository named UELocalizationExtractor under the authenticated account; no force push).
+
+Offline builds may set UELE_DEPENDENCY_CACHE to a folder containing the pinned ICU .lib files; SHA256 is still verified.

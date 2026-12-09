@@ -34,3 +34,5 @@ The local AES scanner is an independently implemented x64 instruction-structure 
 Bistarso Localization Team · QQ 1080203709 · https://space.bilibili.com/261836236
 
 GitHub publishing after login: python tools/publish_github.py (public repository named UELocalizationExtractor under the authenticated account; no force push).
+
+Offline builds may set UELE_DEPENDENCY_CACHE to a folder containing the pinned ICU .lib files; SHA256 is still verified.

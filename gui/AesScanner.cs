@@ -37,12 +37,12 @@ internal static class AesScanner {
         while(at<count&&at-begin<128&&words.Count<8){
             int origin=at;
             if(buffer[at]!=0xC7){
-                if(buffer[at] is 0xC3 or 0xC2 or 0xE8 or 0xE9 or 0xEB||++gaps>8)return null;
+                if(buffer[at] is 0xC3 or 0xC2 or 0xE8 or 0xE9 or 0xEB||++gaps>4)return null;
                 at++;continue;
             }
-            gaps=0;if(at+2>=count)return null;
+            if(at+2>=count)return null;
             int modrm=buffer[at+1],mod=modrm>>6,reg=(modrm>>3)&7,rm=modrm&7;
-            if(reg!=0||mod==3||mod==0&&rm==5)return null;
+            if(reg!=0||mod>=2||mod==0&&rm==5)return null;
             at+=2;int baseId=rm;
             if(rm==4){if(at>=count)return null;int sib=buffer[at++];if(((sib>>3)&7)!=4||mod==0&&(sib&7)==5)return null;baseId=sib&7;}
             if(baseRegister<0)baseRegister=baseId;if(baseRegister!=baseId)return null;
@@ -52,7 +52,21 @@ internal static class AesScanner {
             at+=4;
         }
         if(words.Count!=8)return null;
-        var positions=words.Keys.ToArray();for(int i=1;i<8;i++)if(positions[i]!=positions[0]+4*i)return null;
+        var positions=words.Keys.ToArray();
+        if(at+3<count&&buffer[at]==0xC7){
+            int m=buffer[at+1];
+            if((m&0x38)==0&&(m&7)==baseRegister&&(m>>6)==1){
+                int next=(sbyte)buffer[at+2];
+                if(next==positions[7]+4||next==positions[0]-4)return null;
+            }
+        }
+        if(begin>=7&&buffer[begin-7]==0xC7){
+            int m=buffer[begin-6];
+            if((m&0x38)==0&&(m&7)==baseRegister&&(m>>6)==1){
+                int previous=(sbyte)buffer[begin-5];
+                if(previous==positions[0]-4||previous==positions[7]+4)return null;
+            }
+        }for(int i=1;i<8;i++)if(positions[i]!=positions[0]+4*i)return null;
         var bytes=new byte[32];int index=0;foreach(var word in words.Values){BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(index,4),word);index+=4;}
         // SHA-256 initial state, derived from sqrt(first eight primes), is not an AES key.
         int[] primes=[2,3,5,7,11,13,17,19];var iv=new byte[32];
