@@ -1,4 +1,7 @@
 const zh:Record<string,string>={
+ 'Output budget exceeds the known model limit.':'输出预算超过已识别的模型限制，请调整后再运行。',
+ 'Model parameter limits updated':'模型能力与预算已更新','Invalid automatic parameter settings.':'自动参数设置超出范围，请检查保护上限、预留和手填限制。','Request budgets exceed the software protection limits.':'请求预算超过软件保护上限，请在高级设置中调整。','Locked output budget exceeds the model or software limit.':'锁定的输出预算超过当前模型窗口或保护上限，请减小输出或解除锁定。','The context window is too small for the reserved budget.':'当前上下文不足以容纳输出与预留，请调整预算。','Model capability metadata requires valid credentials.':'读取模型能力需要有效凭据，请检查密钥。','Model capability metadata exceeds 8 MiB.':'型号能力数据过大，请检查接口。',
+
  'format_probe':'输出格式检测','batch.probe':'兼容性检测','Provider profile deleted':'API 配置及保存的密钥已删除','Invalid output format mode.':'输出格式模式无效。','Requested output format is not supported.':'接口明确不支持当前输出格式。','Invalid output format probe result.':'格式检测返回的条目映射无效。','Output format support changed. Test the connection again.':'接口的输出格式支持已变化，请重新测试连接。','Format probe output was truncated. Increase the output limit and test again.':'格式检测输出被截断，请提高输出上限后重新测试。','No output format produced a valid ID mapping. Check the model or prompt before translating.':'各输出模式均未返回有效条目映射，请检查模型后再翻译。',
 
  'Prompt template saved':'提示词模板已全局保存','Prompt template deleted':'已从模板库删除；当前项目的提示词内容保留。','Provider profile saved':'平台与模型配置已保存','Invalid prompt template library.':'提示词模板库无效。','Invalid prompt template.':'请检查模板名称、内容和类别。','Unknown prompt template.':'提示词模板不存在，请刷新后重试。','Built-in templates are read-only. Save a copy.':'内置模板保留原样，请另存为自定义模板。','A prompt template with this name already exists.':'该类别中已有同名模板，请换个名称。','Prompt template library is full.':'模板库已达到 200 项上限，请删除不再使用的自定义模板。','Provider profile limit reached.':'已达到 30 组配置上限。','Unknown provider profile.':'平台配置不存在，请刷新后重试。',
@@ -11,7 +14,7 @@ const zh:Record<string,string>={
  'OpenAI compatible':'OpenAI 兼容接口','Connection succeeded':'连接成功','Settings saved':'设置已保存','Entry updated':'条目已更新','Term saved':'术语已保存','Candidates accepted':'已采用通过校验的候选','Change undone':'已撤销上次修改','Glossary imported':'术语已导入','Global glossary saved':'全局术语已保存',
  'Choose a model.':'请先选择或填写模型名称。','Choose an AI project folder.':'请选择 AI 项目文件夹。','Create or open an AI project first.':'请先创建或打开 AI 项目。','Project exists. Open it to continue.':'这个目录已有项目，请使用“打开项目”继续。','Invalid project.':'项目数据无效，请检查选择的目录。','Unsupported project schema.':'此项目格式暂不支持。','Invalid settings.':'设置内容无效。','Invalid project settings.':'项目设置不完整或超出支持范围。','Invalid application AI settings.':'软件的 AI 全局配置无效，请检查配置文件。','Invalid API key format.':'API 密钥格式有误，请清除换行符。','Invalid provider ID.':'提供商配置标识无效。',
  'Use HTTPS, or HTTP on localhost, without credentials in the URL.':'接口地址请使用 HTTPS；本机服务支持 HTTP。密钥请填写在 API 密钥框内。',
- 'Provider limits are outside the supported range.':'调用参数超出范围：每批 1–10000 条，输入预算 512–200000，输出上限 128–32768，每分钟 1–600 次，重试 0–4 次；价格和预算应为非负数。',
+ 'Provider limits are outside the supported range.':'调用参数超出范围：每批 1–10000 条，输入预算 512–4000000，输出上限 128–1000000，每分钟 1–600 次，重试 0–4 次；价格和预算应为非负数。',
  'Prompt exceeds input budget. Reduce the batch or context, or increase the budget.':'完整提示词超过输入预算。请缩小批次、精简背景或提高输入预算。',
  'Set both token prices before enabling a cost budget.':'启用费用预算前，请填写输入和输出单价。',
  'Task budget reached; no new request was sent.':'已达到本次任务的费用预算，后续请求已暂停。调整预算后可继续。',

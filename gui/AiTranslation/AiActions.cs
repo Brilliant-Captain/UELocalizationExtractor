@@ -77,6 +77,7 @@ internal static class AiActions {
         var p=File.Exists(Path.Combine(folder,"project.db"))?AiProject.Load(folder):AiProject.Create(folder,S(m,"input"),S(m,"background"),S(m,"rules"));
         var results=new List<object>();if(m.TryGetProperty("commands",out var commands))foreach(var cmd in commands.EnumerateArray()) {
             string op=S(cmd,"op");if(op=="run")new AiRunner(p).Run(N(cmd,"limit"),S(cmd,"scope"),B(cmd,"resume"),default).GetAwaiter().GetResult();
+            else if(op=="limits"){using var runner=new AiRunner(p);runner.RefreshParameters(default,true).GetAwaiter().GetResult();results.Add(p.Provider.Limits);}
             else if(op=="models"){using var runner=new AiRunner(p);results.Add(runner.Models(default).GetAwaiter().GetResult());p.Save();}
             else if(op=="extractTerms"){using var runner=new AiRunner(p);runner.ExtractTerms(default).GetAwaiter().GetResult();}
             else if(op=="preview"){var ids=cmd.TryGetProperty("ids",out var selection)?selection.EnumerateArray().Select(x=>x.GetInt32()).ToHashSet():null;using var runner=new AiRunner(p);results.Add(runner.Preview(ids==null?p.Rows.Take(3).ToList():p.Rows.Where(r=>ids.Contains(r.Entry.Id)).ToList()));}else results.Add(Apply(p,cmd));

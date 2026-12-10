@@ -8,7 +8,7 @@ internal sealed class AiAppSettings {
     internal const string ChineseReviewPrompt="检查已有译文的漏译、否定关系、术语和语气。准确的内容保持原样，仅修正有问题的表达。保留全部受保护标记，仅返回以请求 ID 为键、修订译文为值的 JSON 对象。";
     internal static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UE4TextWorkbench","ai","settings.json");
     public int Schema {get;set;}=1;
-    public List<AiProvider> Providers {get;set;}=[new(){OutputMode="auto"}];
+    public List<AiProvider> Providers {get;set;}=[new(){OutputMode="auto",ParameterMode="auto"}];
     public List<string> DeletedProviderIds {get;set;}=[];
     public string ProviderId {get;set;}="";
     public string LastProject {get;set;}="";
@@ -30,7 +30,7 @@ internal sealed class AiAppSettings {
         try{File.WriteAllText(temp,JsonSerializer.Serialize(this,AiProject.Json));File.Move(temp,path,true);}finally{if(File.Exists(temp))File.Delete(temp);}
     }
     internal void Import(AiProject p,bool includePrompts=true) {
-        Providers=CloneProviders(p.Providers.Where(v=>!DeletedProviderIds.Contains(v.Id)).ToList());if(Providers.Count==0)Providers.Add(new(){OutputMode="auto"});ProviderId=Providers.Any(v=>v.Id==p.ProviderId)?p.ProviderId:Providers[0].Id;
+        Providers=CloneProviders(p.Providers.Where(v=>!DeletedProviderIds.Contains(v.Id)).ToList());if(Providers.Count==0)Providers.Add(new(){OutputMode="auto",ParameterMode="auto"});ProviderId=Providers.Any(v=>v.Id==p.ProviderId)?p.ProviderId:Providers[0].Id;
         if(includePrompts){DefaultPrompt=p.Prompt;DefaultReviewPrompt=p.ReviewPrompt;DefaultTranslationTemplateId=PromptTemplates.Any(t=>t.Id==p.TranslationTemplateId)?p.TranslationTemplateId:"";DefaultReviewTemplateId=PromptTemplates.Any(t=>t.Id==p.ReviewTemplateId)?p.ReviewTemplateId:"";}
     }
     internal void Bind(AiProject p,bool newProject=false) {
@@ -44,15 +44,21 @@ internal sealed class AiAppSettings {
     internal AiProvider AddProvider(string sourceId="") {
         if(Providers.Count>=30)throw new IOException("Provider profile limit reached.");
         var source=sourceId.Length==0?null:Providers.FirstOrDefault(p=>p.Id==sourceId)??throw new IOException("Unknown provider profile.");
-        var provider=source==null?new AiProvider{OutputMode="auto"}:CloneProviders([source])[0];provider.Id=Guid.NewGuid().ToString("N");
+        var provider=source==null?new AiProvider{OutputMode="auto",ParameterMode="auto"}:CloneProviders([source])[0];provider.Id=Guid.NewGuid().ToString("N");
         string name=source==null?UiLanguage.Pick("新 API 配置","New API profile"):source.Name+UiLanguage.Pick(" 副本"," copy");string candidate=name;int suffix=2;while(Providers.Any(p=>p.Name==candidate))candidate=name+" "+suffix++;provider.Name=candidate;
         if(source!=null)AiCredentials.Set(provider,AiCredentials.Get(source));Providers.Add(provider);ProviderId=provider.Id;return provider;
     }
     internal void RemoveProvider(string id) {
         var provider=Providers.FirstOrDefault(p=>p.Id==id)??throw new IOException("Unknown provider profile.");
         AiCredentials.Delete(provider);Providers.Remove(provider);if(!DeletedProviderIds.Contains(id))DeletedProviderIds.Add(id);
-        if(Providers.Count==0)Providers.Add(new(){OutputMode="auto"});
+        if(Providers.Count==0)Providers.Add(new(){OutputMode="auto",ParameterMode="auto"});
         if(ProviderId==id||!Providers.Any(p=>p.Id==ProviderId))ProviderId=Providers[0].Id;
+    }
+    internal void SyncParameters(AiProject p) {
+        foreach(var source in p.Providers){var target=Providers.FirstOrDefault(v=>v.Id==source.Id);if(target==null||AiModelDiscovery.Key(target)!=AiModelDiscovery.Key(source))continue;
+            target.Limits=source.Limits;target.InputTokenScale=source.InputTokenScale;target.OutputTokenScale=source.OutputTokenScale;target.EffectiveContext=source.EffectiveContext;target.EffectiveInputBudget=source.EffectiveInputBudget;target.EffectiveMargin=source.EffectiveMargin;
+            if(target.ParameterMode=="auto"){if(!target.LockBatchSize)target.BatchSize=source.BatchSize;if(!target.LockInputBudget)target.InputBudget=source.InputBudget;if(!target.LockOutputBudget)target.OutputBudget=source.OutputBudget;}
+        }
     }
     internal void SyncDetection(AiProject p) {
         foreach(var source in p.Providers){var target=Providers.FirstOrDefault(v=>v.Id==source.Id);if(target==null||AiStructuredOutput.Key(target)!=AiStructuredOutput.Key(source))continue;target.DetectedOutputMode=source.DetectedOutputMode;target.OutputDetectionKey=source.OutputDetectionKey;target.OutputDetectionTime=source.OutputDetectionTime;target.OutputDetectionNote=source.OutputDetectionNote;}

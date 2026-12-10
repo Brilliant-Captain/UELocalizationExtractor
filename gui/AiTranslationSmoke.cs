@@ -8,7 +8,12 @@ public partial class MainWindow {
         _finishing=true;
         try {
             async Task Wait(string expression) {for(int i=0;i<350;i++){if(await Browser.ExecuteScriptAsync(expression)=="true")return;await Task.Delay(40);}throw new IOException("AI UI timed out: "+expression);}
-            async Task Click(string id){await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(id)+").click()");await Task.Delay(70);}
+            async Task Click(string id){await Wait("(()=>{const n=document.querySelector("+JsonSerializer.Serialize(id)+");return !!n&&!n.matches(':disabled');})()");await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(id)+").click()");await Task.Delay(70);}
+            foreach(var expected in new[]{("gpt-4.1",1047576,32768),("gpt-4o",128000,16384)}) {
+                var official=AiModelDiscovery.Official(new(){BaseUrl="https://api.openai.com/v1",Model=expected.Item1});
+                if(official?.Context!=expected.Item2||official.MaxOutput!=expected.Item3||official.VerifiedDate.Length==0)throw new IOException("Official model snapshot was not embedded correctly.");
+            }
+            if(AiModelDiscovery.Official(new(){BaseUrl="https://gateway.example/v1",Model="gpt-4.1"})!=null)throw new IOException("Official limits were applied to a third-party alias.");
             await Click("#ai-navigation");await Click("#ai-global-settings");await Wait("document.querySelector('#ai-api-key')?.type==='text'");
             using var settings=JsonDocument.Parse(File.ReadAllText(_args[1]));var c=settings.RootElement;
             _aiProject=AiProject.Create(_args[2]+".project",c.GetProperty("input").GetString()!,"Napoleonic Europe","Preserve all original formatting.");
@@ -114,6 +119,15 @@ public partial class MainWindow {
             AiCredentials.Set(secondProfile,"");AiCredentials.Set(copiedProfile,"");
             _aiProject.ProviderId=initialProvider;_aiProject.Prompt=initialPrompt;_aiProject.ReviewPrompt=initialReview;_aiProject.TranslationTemplateId="";_aiProject.ReviewTemplateId="";_aiProject.Provider.JsonMode=true;_aiProject.Provider.JsonSchema=true;_aiApp.Import(_aiProject);_aiApp.Save(AiSettingsPath);_aiProject.Save();SendAiLibrary();SendAi();await Click("#ai-tab-task");
             if(await Browser.ExecuteScriptAsync("document.querySelector('.sidebar-footer strong').textContent.includes("+JsonSerializer.Serialize(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version!.ToString(3))+")")!="true")throw new IOException("Visible version differs from executable version.");
+            await Click("#ai-tab-models");await Select("#ai-parameter-mode","auto");await Click("#ai-save");
+            await Wait("document.querySelector('#ai-number-inputBudget').readOnly&&document.querySelector('#ai-limit-summary').textContent.includes('8192')");
+            await Wait("!document.querySelector('#ai-detect-limits').disabled");
+            await Click("#ai-lock-batchSize");await Input("#ai-number-batchSize","9");await Click("#ai-save");
+            await Wait("!document.querySelector('#ai-detect-limits').disabled");await Click("#ai-detect-limits");await Wait("!document.querySelector('#ai-detect-limits').disabled");
+            if(_aiProject!.Provider.BatchSize!=9||!_aiProject.Provider.LockBatchSize)throw new IOException("Automatic detection changed a locked batch size.");
+            await Select("#ai-parameter-mode","manual");await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            if(await Browser.ExecuteScriptAsync("document.querySelector('#ai-number-inputBudget').readOnly")!="false")throw new IOException("Manual budget remained read-only.");
+            await Click("#ai-tab-task");
             int progressLayoutChecks=0;
             async Task CheckProgressLayout() {
                 var pending=new AiLog{Status="pending",Items=5,Time=DateTimeOffset.Now.ToString("O")};
@@ -152,7 +166,7 @@ public partial class MainWindow {
             using(var modelImage=File.Create(_args[2]+".ai-models.png"))await Browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,modelImage);
             await Click("#ai-tab-task");
             using(var image=File.Create(_args[2]+".ai-page.png"))await Browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
-            await File.WriteAllTextAsync(_args[2]+".ai-test.json",JsonSerializer.Serialize(new {success=true,layoutChecks=checks,progressLayoutChecks,translated=true,adopted=true,exported=true,workbenchApplied=true,workbenchUndo=true,crossPageBulkEntries=205,bulkUndo=true,fiveDecimalInput=true,batchSize500=true,footerCentered=true,globalSettingsRestored=true,globalPromptTemplates=true,templateDeletionConfirmedAndPersisted=true,templateDeletionCancelSafe=true,templateDeletionKeepsProjectText=true,providerPresets=true,projectProfileSelection=true,genericApiDefaults=true,untouchedProviderDraftDiscarded=true,providerDeletionPersisted=true,settingsGrouped=true,pricingCollapsedByDefault=true,promptProtocolIndependent=true,keyVisible=true,sidebarCompact=true,localized=true,originalsUnchanged=true}));
+            await File.WriteAllTextAsync(_args[2]+".ai-test.json",JsonSerializer.Serialize(new {success=true,layoutChecks=checks,progressLayoutChecks,translated=true,adopted=true,exported=true,workbenchApplied=true,workbenchUndo=true,crossPageBulkEntries=205,bulkUndo=true,fiveDecimalInput=true,batchSize500=true,footerCentered=true,globalSettingsRestored=true,globalPromptTemplates=true,templateDeletionConfirmedAndPersisted=true,templateDeletionCancelSafe=true,templateDeletionKeepsProjectText=true,providerPresets=true,projectProfileSelection=true,genericApiDefaults=true,untouchedProviderDraftDiscarded=true,providerDeletionPersisted=true,officialLimitCatalogVerified=true,automaticParameterControls=true,individualBudgetLock=true,settingsGrouped=true,pricingCollapsedByDefault=true,promptProtocolIndependent=true,keyVisible=true,sidebarCompact=true,localized=true,originalsUnchanged=true}));
             Application.Current.Shutdown(0);
         }catch(Exception e){await File.WriteAllTextAsync(_args[2]+".ai-error.txt",e.ToString());Application.Current.Shutdown(1);}
     }

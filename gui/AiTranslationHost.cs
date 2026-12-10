@@ -36,6 +36,13 @@ public partial class MainWindow {
             if(op=="query"){_aiSearch=AiActions.S(m,"search");_aiFilter=AiActions.S(m,"filter");_aiPage=AiActions.N(m,"page");SendAiLibrary();SendAi();return;}
             if(op=="pause"){_aiCancel?.Cancel();return;}
             if(_aiActive)throw new IOException("Pause the AI task before changing project data.");
+            if(op=="limits") {
+                var config=_aiProject!=null&&!AiActions.B(m,"globalOnly")?_aiProject:_aiApp!.Config();
+                if(config.Directory.Length==0)config.Directory=Path.Combine(Path.GetDirectoryName(AiSettingsPath)!,"capability-checks");
+                _aiActive=true;_aiCancel=new();SendAi();
+                try{using var runner=new AiRunner(config);await runner.RefreshParameters(_aiCancel.Token,true);_aiApp!.SyncParameters(config);_aiApp.Save(AiSettingsPath);Send(new{type="aiResult",op,result="Model parameter limits updated"});}
+                finally{_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
+            }
             if(op is "saveTemplate" or "deleteTemplate") {
                 object? templateResult;if(op=="saveTemplate")templateResult=AiPromptTemplates.Save(_aiApp!,m);else {var removed=_aiApp!.PromptTemplates.FirstOrDefault(t=>t.Id==AiActions.S(m,"id"))??throw new IOException("Unknown prompt template.");AiPromptTemplates.Delete(_aiApp,removed.Id);templateResult=new{id=removed.Id,kind=removed.Kind};}
                 _aiApp!.Save(AiSettingsPath);SendAiLibrary();Send(new{type="aiResult",op,result=templateResult});return;
@@ -80,7 +87,7 @@ public partial class MainWindow {
             if(_aiProject==null&&(op=="test"||op=="models")) {
                 var config=_aiApp!.Config();config.Directory=Path.Combine(Path.GetDirectoryName(AiSettingsPath)!,"connection-tests");_aiActive=true;_aiCancel=new();SendAi();
                 try{using var runner=new AiRunner(config);if(op=="models"){var names=await runner.Models(_aiCancel.Token);_aiApp!.Import(config,false);_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new{type="aiResult",op,result=names});}else{await runner.Test(_aiCancel.Token);Send(new{type="aiResult",op,result="Connection succeeded"});}}
-                finally{_aiApp!.SyncDetection(config);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
+                finally{_aiApp!.SyncDetection(config);_aiApp.SyncParameters(config);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
             }
             var p=_aiProject??throw new IOException("Create or open an AI project first.");
             if(op=="select"){var ids=AiActions.Apply(p,m);Send(new{type="aiSelection",ids,revision=p.Revision,project=p.Directory,search=AiActions.S(m,"search"),filter=AiActions.S(m,"filter")});return;}
@@ -91,7 +98,7 @@ public partial class MainWindow {
                     else if(op=="models"){var names=await runner.Models(_aiCancel.Token);p.Save();_aiApp!.Import(p,false);_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new {type="aiResult",op,result=names});}
                     else if(op=="test"){await runner.Test(_aiCancel.Token);Send(new {type="aiResult",op,result="Connection succeeded"});}
                     else await runner.ExtractTerms(_aiCancel.Token);
-                }finally{_aiApp!.SyncDetection(p);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
+                }finally{_aiApp!.SyncDetection(p);_aiApp.SyncParameters(p);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
             }
             if(op=="requestLog") {string id=AiActions.S(m,"id");if(!p.Logs.Any(l=>l.Id==id))throw new IOException("Unknown request.");Send(new{type="aiResult",op="preview",result=File.ReadAllText(Path.Combine(p.Directory,"requests",id+".json"))+(File.Exists(Path.Combine(p.Directory,"requests",id+".response.json"))?"\n\n"+File.ReadAllText(Path.Combine(p.Directory,"requests",id+".response.json")):"")});return;}
             if(op=="applyWorkbench") {if(_running||_textDraftDirty)throw new IOException("Finish the workbench edit first.");int count=(_workbench??throw new IOException("Open the source workbench first.")).ApplyAi(p);SendTextView();Send(new{type="textOpened"});Send(new{type="textNotice",text="AI: "+count});return;}

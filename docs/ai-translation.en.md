@@ -58,6 +58,18 @@ For ordinary UI strings, try disabled or low reasoning first. Use higher effort 
 
 Prompts keep stable rules/background prefixes and use compact JSON without empty fields or opaque hash keys. Cache availability is controlled by the provider. Batch results are applied after complete JSON parsing and validation, so display timing differs from a streaming chat interface.
 
+## Automatic parameter budgets
+
+New profiles default to automatic budgets; existing profiles retain their manual values. In Batch & cost, choose Automatic and save, or refresh model limits explicitly. Batch, input and output values can be locked separately.
+
+LM Studio v1/v0 and Ollama adapters read loaded context windows, not advertised training maxima. Compatible model catalogs supply context and separate input/output caps, including OpenRouter top-provider metadata. Missing metadata falls back to a dated official-host/model-ID catalog or an explicitly labeled conservative 8192-token estimate. Current official snapshots cover verified GPT-4.1/GPT-4o IDs and selected DeepSeek IDs; third-party aliases are not treated as official endpoints. Optional manual context/output overrides remain bounded by smaller reported limits.
+
+Local metadata is refreshed after five seconds during active work; cloud metadata is cached for 24 hours. Endpoint/model/reasoning changes invalidate it. Discovery uses metadata reads, not large generation probes.
+
+Output allowance follows the expected batch translation length plus reasoning/format reserves. Input is bounded by context minus output and margin. Generic token estimates include all prompt/context/schema content and are conservatively calibrated using reported usage; exact tokenization is not standardized across these interfaces. Automatic batches start at no more than eight entries and grow after successful batches. The default automatic batch ceiling is 100 and is adjustable.
+
+Software protection caps default to 1000000 input and 65536 output tokens, with engineering ceilings of 4000000 and 1000000 respectively. These are software controls, not model capability claims. Locked input values are preserved while the effective request input cap reflects the actual window; excessive locked output values require adjustment.
+
 ## Pause, resume and export
 
 Jobs save completed batches in SQLite. Pause cancels in-flight work and preserves committed results. Source/rule/term/model changes require a new task; batch sizes, output limits, retry counts and monetary budgets may be changed before resuming.

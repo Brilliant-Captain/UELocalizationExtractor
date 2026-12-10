@@ -1,0 +1,70 @@
+[
+  {
+    "host": "api.deepseek.com",
+    "model": "deepseek-flash",
+    "context": 1000000,
+    "maxOutput": 384000,
+    "sourceUrl": "https://api-docs.deepseek.com/quick_start/pricing",
+    "verifiedDate": "2026-12-11",
+    "note": "conservative_decimal_units"
+  },
+  {
+    "host": "api.deepseek.com",
+    "model": "deepseek-v4-pro",
+    "context": 1000000,
+    "maxOutput": 384000,
+    "sourceUrl": "https://api-docs.deepseek.com/quick_start/pricing",
+    "verifiedDate": "2026-12-11",
+    "note": "conservative_decimal_units"
+  },
+  {
+    "host": "api.deepseek.com",
+    "model": "deepseek-v4-flash",
+    "context": 1000000,
+    "maxOutput": 384000,
+    "sourceUrl": "https://api-docs.deepseek.com/quick_start/pricing",
+    "verifiedDate": "2026-12-11",
+    "note": "conservative_decimal_units"
+  },
+  {
+    "host": "api.deepseek.com",
+    "model": "deepseek-v4-flash-vision-exp",
+    "context": 1000000,
+    "maxOutput": 384000,
+    "sourceUrl": "https://api-docs.deepseek.com/quick_start/pricing",
+    "verifiedDate": "2026-12-11",
+    "note": "conservative_decimal_units"
+  },
+  {
+    "host": "api.openai.com",
+    "model": "gpt-4.1",
+    "context": 1047576,
+    "maxOutput": 32768,
+    "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-4.1.md",
+    "verifiedDate": "2026-12-11"
+  },
+  {
+    "host": "api.openai.com",
+    "model": "gpt-4.1-2025-04-14",
+    "context": 1047576,
+    "maxOutput": 32768,
+    "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-4.1.md",
+    "verifiedDate": "2026-12-11"
+  },
+  {
+    "host": "api.openai.com",
+    "model": "gpt-4o",
+    "context": 128000,
+    "maxOutput": 16384,
+    "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-4o.md",
+    "verifiedDate": "2026-12-11"
+  },
+  {
+    "host": "api.openai.com",
+    "model": "gpt-4o-2024-08-06",
+    "context": 128000,
+    "maxOutput": 16384,
+    "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-4o.md",
+    "verifiedDate": "2026-12-11"
+  }
+]

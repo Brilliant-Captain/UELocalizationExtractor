@@ -53,6 +53,23 @@ internal sealed class AiProvider {
     public int BatchSize { get; set; } = 12;
     public int InputBudget { get; set; } = 12000;
     public int OutputBudget { get; set; } = 4096;
+    public string ParameterMode {get;set;}="manual";
+    public bool LockBatchSize {get;set;}
+    public bool LockInputBudget {get;set;}
+    public bool LockOutputBudget {get;set;}
+    public int InputGuard {get;set;}=1_000_000;
+    public int OutputGuard {get;set;}=65536;
+    public int AutoBatchGuard {get;set;}=100;
+    public int ContextMargin {get;set;}=512;
+    public int ReasoningReserve {get;set;}=512;
+    public int ContextOverride {get;set;}
+    public int OutputOverride {get;set;}
+    public AiModelLimits Limits {get;set;}=new();
+    public double InputTokenScale {get;set;}=1;
+    public double OutputTokenScale {get;set;}=1;
+    public int EffectiveInputBudget {get;set;}
+    public int EffectiveContext {get;set;}
+    public int EffectiveMargin {get;set;}
     public int RequestsPerMinute { get; set; } = 20;
     public int Retries { get; set; } = 2;
     public decimal InputPrice { get; set; }
@@ -224,7 +241,7 @@ internal static class AiCredentials {
         if(!Guid.TryParseExact(id,"N",out _))throw new IOException("Invalid provider ID.");
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UE4TextWorkbench","ai-credentials",id+"-"+AiProject.Digest(AiRunner.Endpoint(provider).AbsoluteUri)[..16]+".bin");
     }
-    internal static void Set(AiProvider provider,string key) {string path=PathFor(provider);key=key.Trim();AiStructuredOutput.Reset(provider);if(key.Contains('\r')||key.Contains('\n'))throw new IOException("Invalid API key format.");if(key.Length==0){if(File.Exists(path))File.Delete(path);return;}Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,ProtectedData.Protect(Encoding.UTF8.GetBytes(key),null,DataProtectionScope.CurrentUser));}
+    internal static void Set(AiProvider provider,string key) {string path=PathFor(provider);key=key.Trim();AiStructuredOutput.Reset(provider);provider.Limits=new();provider.InputTokenScale=1;provider.OutputTokenScale=1;if(key.Contains('\r')||key.Contains('\n'))throw new IOException("Invalid API key format.");if(key.Length==0){if(File.Exists(path))File.Delete(path);return;}Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,ProtectedData.Protect(Encoding.UTF8.GetBytes(key),null,DataProtectionScope.CurrentUser));}
     internal static string Get(AiProvider provider) {string path=PathFor(provider);return File.Exists(path)?Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser)):"";}
     internal static void Delete(AiProvider provider) {
         string directory=Path.GetDirectoryName(PathFor(provider))!;
