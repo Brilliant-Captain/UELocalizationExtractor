@@ -13,6 +13,12 @@ class Provider(BaseHTTPRequestHandler):
   data={'data':[{'id':'fixture','reasoning':{'supported_efforts':['low','high'],'mandatory':True}},{'id':'plain'}]};raw=json.dumps(data).encode();self.send_response(200);self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw)
  def do_POST(self):
   body=json.loads(self.rfile.read(int(self.headers['Content-Length'])));Provider.calls.append((self.path,body));Provider.auth.append(self.headers.get('Authorization',''));mode=self.path.split('/')[1]
+  fmt=body.get('response_format',{}).get('type','prompt')
+  if mode in ['auto_object','auto_prompt','auto_context']:
+   rejected=mode=='auto_context' or mode=='auto_object' and fmt=='json_schema' or mode=='auto_prompt' and fmt!='prompt'
+   if rejected:
+    message='context_length exceeded' if mode=='auto_context' else 'response_format '+fmt+' is not supported'
+    raw=json.dumps({'error':{'message':message,'param':'max_tokens' if mode=='auto_context' else 'response_format'}}).encode();self.send_response(400);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(raw)));self.end_headers();self.wfile.write(raw);return
   if mode=='auth':self.send_response(401);self.end_headers();return
   if mode=='retry' and sum(p==self.path for p,b in Provider.calls)==1:self.send_response(429);self.send_header('Retry-After','0');self.end_headers();return
   data=json.loads(body['messages'][-1]['content']);reply={k:'译文 '+v['source'] for k,v in reversed(list(data.items()))}
@@ -21,6 +27,7 @@ class Provider(BaseHTTPRequestHandler):
   if mode=='extra':reply['99999']='Unexpected'
   if mode=='drop':reply={k:re.sub(r'⟦[^⟧]+⟧','',v) for k,v in reply.items()}
   content=json.dumps(reply,ensure_ascii=False)
+  if mode=='auto_invalid' or mode=='auto_split' and len(data)>1:content='not valid JSON'
   if mode=='fenced':content='```json\n'+content+'\n```'
   if mode=='duplicate':k=next(iter(reply));content='{"'+k+'":"a","'+k+'":"b"}'
   truncated=mode=='truncated' or mode=='split' and len(data)>1 or mode=='grow' and body['max_tokens']<8192 or mode=='reviewgrow' and 'Review the existing' in body['messages'][0]['content'] and body['max_tokens']<8192
@@ -40,6 +47,34 @@ class AiTests(unittest.TestCase):
  def configure(self,mode='ok',**options):
   cfg=copy.deepcopy(self.call()['project']);cfg.update(options);cfg['providers'][0].update(baseUrl=f'http://127.0.0.1:{SERVER.server_port}/{mode}',model='fixture',requestsPerMinute=600,retries=1,batchSize=10);self.state=self.call([{'op':'settings','config':cfg}])['project']
  def run_job(self,**kw):return self.call([dict(op='run',**kw)])['project']
+ def test_json_schema_exact_ids_and_string_values(self):
+  cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=True,jsonSchema=True);self.call([{'op':'settings','config':cfg}]);p=self.run_job();payload=Provider.calls[-1][1];fmt=payload['response_format'];schema=fmt['json_schema']['schema']
+  self.assertEqual(fmt['type'],'json_schema');self.assertTrue(fmt['json_schema']['strict']);self.assertEqual(set(schema['required']),{'0','1','2'});self.assertEqual(set(schema['properties']),{'0','1','2'});self.assertFalse(schema['additionalProperties']);self.assertTrue(all(v=={'type':'string'} for v in schema['properties'].values()));self.assertTrue(all(r['status']=='candidate' for r in p['rows']))
+ def test_legacy_json_object_mode_is_preserved(self):
+  cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=True);self.call([{'op':'settings','config':cfg}]);self.run_job();self.assertEqual(Provider.calls[-1][1]['response_format'],{'type':'json_object'})
+ def test_json_schema_applies_to_glossary_requests(self):
+  cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=True,jsonSchema=True);self.call([{'op':'settings','config':cfg}]);self.call([{'op':'extractTerms'}]);schema=Provider.calls[-1][1]['response_format']['json_schema']['schema'];self.assertEqual(set(schema['required']),{'0','1','2'});self.assertEqual(schema['properties']['0'],{'type':'string'})
+ def test_schema_setting_changes_resume_only_when_enabled(self):
+  self.run_job(limit=1);cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=False,jsonSchema=True);self.call([{'op':'settings','config':cfg}]);self.run_job(resume=True);cfg=self.call()['project'];cfg['providers'][0]['jsonMode']=True;self.call([{'op':'settings','config':cfg}]);self.call([{'op':'run','resume':True}],ok=False)
+ def set_auto(self,mode='ok'):
+  self.configure(mode);cfg=self.call()['project'];cfg['providers'][0]['outputMode']='auto';self.call([{'op':'settings','config':cfg}])
+ def test_auto_detects_schema_and_caches_across_runner_instances(self):
+  self.set_auto();p=self.run_job(limit=1);self.assertEqual(p['providers'][0]['detectedOutputMode'],'json_schema');self.assertEqual(sum(l['action']=='format_probe' for l in p['logs']),1);p=self.run_job();self.assertEqual(sum(l['action']=='format_probe' for l in p['logs']),1);self.assertTrue(all(r['status']=='candidate' for r in p['rows']))
+ def test_auto_falls_back_only_for_explicit_unsupported_format(self):
+  self.set_auto('auto_object');p=self.run_job();self.assertEqual(p['providers'][0]['detectedOutputMode'],'json_object');self.assertEqual([l['outputFormat'] for l in p['logs'] if l['action']=='format_probe'],['json_schema','json_object']);self.assertIn('unsupported',p['providers'][0]['outputDetectionNote'])
+ def test_auto_prompt_fallback_and_logged_probe_usage(self):
+  self.set_auto('auto_prompt');p=self.run_job();self.assertEqual(p['providers'][0]['detectedOutputMode'],'prompt');self.assertEqual(sum(l['action']=='format_probe' for l in p['logs']),3);self.assertNotIn('response_format',Provider.calls[-1][1]);self.assertTrue(all(r['status']=='candidate' for r in p['rows']))
+ def test_auto_auth_and_unrelated_400_do_not_fall_back(self):
+  for mode in ['auth','auto_context']:
+   self.set_auto(mode);before=len(Provider.calls);self.call([{'op':'run'}],ok=False);self.assertEqual(len(Provider.calls)-before,1);p=self.call()['project'];self.assertEqual(p['providers'][0]['detectedOutputMode'],'');self.assertTrue(all(r['status']=='pending' for r in p['rows']))
+ def test_auto_rejects_invalid_probe_output_without_translation(self):
+  self.set_auto('auto_invalid');self.call([{'op':'run'}],ok=False);p=self.call()['project'];self.assertEqual(len(p['logs']),3);self.assertTrue(all(l['action']=='format_probe' for l in p['logs']));self.assertEqual(p['providers'][0]['detectedOutputMode'],'')
+ def test_auto_invalid_batch_splits_without_guessing_ids(self):
+  self.set_auto('auto_split');p=self.run_job();self.assertTrue(all(r['status']=='candidate' for r in p['rows']));self.assertTrue(any(l['items']==1 and l['action']=='translate' for l in p['logs']))
+ def test_auto_redetects_after_model_change(self):
+  self.set_auto();p=self.run_job(limit=1);cfg=self.call()['project'];cfg['providers'][0]['model']='another-model';self.call([{'op':'settings','config':cfg}]);p=self.run_job();self.assertEqual(sum(l['action']=='format_probe' for l in p['logs']),2)
+ def test_manual_output_does_not_probe_or_fall_back(self):
+  self.configure('auto_object');cfg=self.call()['project'];cfg['providers'][0]['outputMode']='json_schema';self.call([{'op':'settings','config':cfg}]);before=len(Provider.calls);self.call([{'op':'run'}],ok=False);self.assertEqual(len(Provider.calls)-before,1)
  def test_request_context_id_order_and_hashes(self):
   self.configure(background='Napoleonic Europe',rules='Keep original tags');p=self.run_job();self.assertTrue(all(r['status']=='candidate' for r in p['rows']));self.assertTrue(p['rows'][0]['candidate'].startswith('译文 Health'));self.assertIn('Napoleonic Europe',Provider.calls[-1][1]['messages'][0]['content']);self.assertEqual(self.source.read_bytes(),self.original);self.assertTrue(p['logs'][-1]['estimated'] is False)
  def test_full_export_readback_and_terms_document(self):

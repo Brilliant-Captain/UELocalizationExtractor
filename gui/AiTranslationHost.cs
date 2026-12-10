@@ -18,13 +18,14 @@ public partial class MainWindow {
     private void BindAiProject(bool fresh=false) {
         EnsureAiSettings();var p=_aiProject!;
         if(!_aiApp!.Providers.Any(v=>v.Model.Length>0)&&p.Providers.Any(v=>v.Model.Length>0))_aiApp.Import(p);
-        _aiApp.Bind(p,fresh);_aiApp.LastProject=p.Directory;_aiApp.Save(AiSettingsPath);p.Save();
+        _aiApp.Bind(p,fresh);_aiApp.LastProject=p.Directory;_aiApp.Save(AiSettingsPath);p.Save();SendAiLibrary();
     }
+    private void SendAiLibrary(){EnsureAiSettings();Send(new{type="aiLibrary",promptTemplates=_aiApp!.PromptTemplates,config=_aiApp.Config()});}
     private void SendAi() {
         EnsureAiSettings();
         if(_aiProject==null){var config=_aiApp!.Config();Send(new {type="aiState",project=(object?)null,config,busy=_aiActive,hasKey=AiCredentials.Has(config.Provider),counts=new Dictionary<string,int>()});return;}
         var p=_aiProject;var rows=AiActions.FilterRows(p,_aiSearch,_aiFilter).ToList();int page=Math.Clamp(_aiPage,0,Math.Max(0,(rows.Count-1)/100));
-        var view=new {directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.Spacing,p.Review,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
+        var view=new {directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.TranslationTemplateId,p.ReviewTemplateId,p.Spacing,p.Review,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
         Send(new {type="aiState",project=view,busy=_aiActive,total=p.Rows.Count,matched=rows.Count,page,search=_aiSearch,filter=_aiFilter,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),hasKey=AiCredentials.Has(p.Provider),cost=p.Logs.Sum(l=>l.Cost)});
     }
     private async Task HandleAi(JsonElement m) {
@@ -32,9 +33,25 @@ public partial class MainWindow {
         try {
             EnsureAiSettings();
             if(op=="credential"){var provider=_aiApp!.Providers.FirstOrDefault(v=>v.Id==AiActions.S(m,"providerId"));string value=provider!=null&&provider.BaseUrl.TrimEnd('/')==AiActions.S(m,"baseUrl").TrimEnd('/')?AiCredentials.Get(provider):"";Send(new{type="aiCredential",providerId=AiActions.S(m,"providerId"),baseUrl=AiActions.S(m,"baseUrl"),value});return;}
-            if(op=="query"){_aiSearch=AiActions.S(m,"search");_aiFilter=AiActions.S(m,"filter");_aiPage=AiActions.N(m,"page");SendAi();return;}
+            if(op=="query"){_aiSearch=AiActions.S(m,"search");_aiFilter=AiActions.S(m,"filter");_aiPage=AiActions.N(m,"page");SendAiLibrary();SendAi();return;}
             if(op=="pause"){_aiCancel?.Cancel();return;}
             if(_aiActive)throw new IOException("Pause the AI task before changing project data.");
+            if(op is "saveTemplate" or "deleteTemplate") {
+                object? templateResult;if(op=="saveTemplate")templateResult=AiPromptTemplates.Save(_aiApp!,m);else {var removed=_aiApp!.PromptTemplates.FirstOrDefault(t=>t.Id==AiActions.S(m,"id"))??throw new IOException("Unknown prompt template.");AiPromptTemplates.Delete(_aiApp,removed.Id);templateResult=new{id=removed.Id,kind=removed.Kind};}
+                _aiApp!.Save(AiSettingsPath);SendAiLibrary();Send(new{type="aiResult",op,result=templateResult});return;
+            }
+            if(op=="providerDelete") {
+                if(_aiProject!=null&&m.TryGetProperty("revision",out var revision)&&revision.GetInt64()!=_aiProject.Revision)throw new IOException("Project changed. Refresh before applying this edit.");
+                _aiApp!.RemoveProvider(AiActions.S(m,"providerId"));_aiApp.Save(AiSettingsPath);
+                if(_aiProject!=null){_aiApp.Bind(_aiProject);_aiProject.Save();}
+                SendAiLibrary();Send(new{type="aiResult",op,result="Provider profile deleted"});SendAi();return;
+            }
+            if(op is "providerCreate" or "providerClone") {
+                if(_aiProject!=null&&!AiActions.B(m,"globalOnly")&&m.TryGetProperty("revision",out var revision)&&revision.GetInt64()!=_aiProject.Revision)throw new IOException("Project changed. Refresh before applying this edit.");
+                var provider=_aiApp!.AddProvider(op=="providerClone"?AiActions.S(m,"providerId"):"");
+                if(_aiProject!=null){_aiApp.Bind(_aiProject);if(!AiActions.B(m,"globalOnly"))_aiProject.ProviderId=provider.Id;_aiProject.Save();}
+                _aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new{type="aiResult",op,result="Provider profile saved"});SendAi();return;
+            }
             if(op=="pick") {
                 string field=AiActions.S(m,"field"),path="";
                 if(field is "project" or "open"){var dialog=new OpenFolderDialog {Title=UiLanguage.Pick("选择 AI 项目文件夹","Choose AI project folder")};if(dialog.ShowDialog(this)==true)path=dialog.FolderName;}
@@ -58,12 +75,12 @@ public partial class MainWindow {
                 var config=m.GetProperty("config").Deserialize<AiProject>(AiProject.Json)??throw new IOException("Invalid settings.");AiActions.ValidateSettings(config);
                 if(_aiProject!=null&&!AiActions.B(m,"globalOnly"))AiActions.Apply(_aiProject,m);
                 else if(m.TryGetProperty("apiKey",out var key)&&AiActions.B(m,"apiKeyChanged"))AiCredentials.Set(config.Provider,key.GetString()??"");
-                _aiApp!.Import(config);if(_aiProject!=null&&AiActions.B(m,"globalOnly")){_aiApp.Bind(_aiProject);_aiProject.Save();}_aiApp.Save(AiSettingsPath);Send(new{type="aiResult",op,result=new{success=true}});SendAi();return;
+                _aiApp!.Import(config);if(_aiProject!=null&&AiActions.B(m,"globalOnly")){_aiApp.Bind(_aiProject);_aiProject.Save();}_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new{type="aiResult",op,result=new{success=true}});SendAi();return;
             }
             if(_aiProject==null&&(op=="test"||op=="models")) {
                 var config=_aiApp!.Config();config.Directory=Path.Combine(Path.GetDirectoryName(AiSettingsPath)!,"connection-tests");_aiActive=true;_aiCancel=new();SendAi();
-                try{using var runner=new AiRunner(config);if(op=="models"){var names=await runner.Models(_aiCancel.Token);_aiApp!.Import(config);_aiApp.Save(AiSettingsPath);Send(new{type="aiResult",op,result=names});}else{await runner.Test(_aiCancel.Token);Send(new{type="aiResult",op,result="Connection succeeded"});}}
-                finally{_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAi();}return;
+                try{using var runner=new AiRunner(config);if(op=="models"){var names=await runner.Models(_aiCancel.Token);_aiApp!.Import(config,false);_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new{type="aiResult",op,result=names});}else{await runner.Test(_aiCancel.Token);Send(new{type="aiResult",op,result="Connection succeeded"});}}
+                finally{_aiApp!.SyncDetection(config);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
             }
             var p=_aiProject??throw new IOException("Create or open an AI project first.");
             if(op=="select"){var ids=AiActions.Apply(p,m);Send(new{type="aiSelection",ids,revision=p.Revision,project=p.Directory,search=AiActions.S(m,"search"),filter=AiActions.S(m,"filter")});return;}
@@ -71,10 +88,10 @@ public partial class MainWindow {
                 _aiActive=true;_aiCancel=new();SendAi();
                 try {using var runner=new AiRunner(p,SendAi);
                     if(op=="run")await runner.Run(AiActions.N(m,"limit"),AiActions.S(m,"scope"),AiActions.B(m,"resume"),_aiCancel.Token);
-                    else if(op=="models"){var names=await runner.Models(_aiCancel.Token);p.Save();_aiApp!.Import(p);_aiApp.Save(AiSettingsPath);Send(new {type="aiResult",op,result=names});}
+                    else if(op=="models"){var names=await runner.Models(_aiCancel.Token);p.Save();_aiApp!.Import(p,false);_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new {type="aiResult",op,result=names});}
                     else if(op=="test"){await runner.Test(_aiCancel.Token);Send(new {type="aiResult",op,result="Connection succeeded"});}
                     else await runner.ExtractTerms(_aiCancel.Token);
-                }finally{_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAi();}return;
+                }finally{_aiApp!.SyncDetection(p);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
             }
             if(op=="requestLog") {string id=AiActions.S(m,"id");if(!p.Logs.Any(l=>l.Id==id))throw new IOException("Unknown request.");Send(new{type="aiResult",op="preview",result=File.ReadAllText(Path.Combine(p.Directory,"requests",id+".json"))+(File.Exists(Path.Combine(p.Directory,"requests",id+".response.json"))?"\n\n"+File.ReadAllText(Path.Combine(p.Directory,"requests",id+".response.json")):"")});return;}
             if(op=="applyWorkbench") {if(_running||_textDraftDirty)throw new IOException("Finish the workbench edit first.");int count=(_workbench??throw new IOException("Open the source workbench first.")).ApplyAi(p);SendTextView();Send(new{type="textOpened"});Send(new{type="textNotice",text="AI: "+count});return;}

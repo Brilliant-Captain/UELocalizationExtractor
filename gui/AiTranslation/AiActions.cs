@@ -18,7 +18,7 @@ internal static class AiActions {
                 var c=m.GetProperty("config").Deserialize<AiProject>(AiProject.Json)??throw new IOException("Invalid settings.");
                 ValidateSettings(c);
                 if(c.Provider.BatchSize!=p.Provider.BatchSize||c.Provider.OutputBudget!=p.Provider.OutputBudget){p.AdaptiveBatchSize=0;p.StableBatches=0;}
-                p.Name=c.Name;p.SourceLanguage=c.SourceLanguage;p.TargetLanguage=c.TargetLanguage;p.Background=c.Background;p.Rules=c.Rules;p.Prompt=c.Prompt;p.ReviewPrompt=c.ReviewPrompt;p.Spacing=c.Spacing;p.Review=c.Review;p.Noise=c.Noise;p.Whitelist=c.Whitelist;p.Providers=c.Providers;p.ProviderId=c.ProviderId;
+                p.Name=c.Name;p.SourceLanguage=c.SourceLanguage;p.TargetLanguage=c.TargetLanguage;p.Background=c.Background;p.Rules=c.Rules;p.Prompt=c.Prompt;p.ReviewPrompt=c.ReviewPrompt;p.TranslationTemplateId=c.TranslationTemplateId;p.ReviewTemplateId=c.ReviewTemplateId;p.Spacing=c.Spacing;p.Review=c.Review;p.Noise=c.Noise;p.Whitelist=c.Whitelist;p.Providers=c.Providers;p.ProviderId=c.ProviderId;
                 if(m.TryGetProperty("apiKey",out var apiKey)&&apiKey.GetString() is string key&&(key.Length>0||B(m,"apiKeyChanged")))AiCredentials.Set(p.Provider,key);
                 p.Save();break;
             case "select":return FilterRows(p,S(m,"search"),S(m,"filter")).Select(r=>r.Entry.Id).ToArray();

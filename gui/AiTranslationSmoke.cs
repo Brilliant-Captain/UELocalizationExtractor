@@ -46,17 +46,99 @@ public partial class MainWindow {
             if(_aiProject.Rows.Any(r=>r.Locked))throw new IOException("Bulk requeue did not unlock entries.");
             await Click("#ai-tab-models");
             async Task Input(string selector,string value){await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector("+JsonSerializer.Serialize(selector)+");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(value)+");n.dispatchEvent(new Event('input',{bubbles:true}));})()");await Task.Delay(60);}
+            if(await Browser.ExecuteScriptAsync("document.querySelectorAll('.ai-settings-section').length===4&&!document.querySelector('#ai-cost-details').open")!="true")throw new IOException("Model settings sections or collapsed pricing differ.");
+            await Click("#ai-cost-details summary");
             foreach(string value in new[]{"0","0.","0.0","0.00","0.000","0.0000","0.00001"}){await Input("#ai-number-budget",value);await Wait("document.querySelector('#ai-number-budget').value==="+JsonSerializer.Serialize(value));}
+            await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('#ai-output-format');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,'json_schema');n.dispatchEvent(new Event('change',{bubbles:true}));})()");await Task.Delay(60);
             await Input("#ai-number-batchSize","500");await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            if(!_aiProject.Provider.JsonMode||!_aiProject.Provider.JsonSchema)throw new IOException("JSON Schema selection did not persist.");
             if(_aiProject.Provider.Budget!=0.00001m||_aiProject.Provider.BatchSize!=500||_aiProject.Rows.Count!=205)throw new IOException("Numeric settings did not persist exactly.");
             _aiProject.Provider.Budget=0;_aiProject.Provider.BatchSize=12;_aiApp!.Import(_aiProject);_aiApp.Save(AiSettingsPath);
             _aiProject=originalProject;BindAiProject();_aiPage=0;SendAi();await Click("#ai-tab-task");await Wait("document.querySelectorAll('#ai-entry-table tbody tr').length===3");
+            await Click("#ai-tab-models");
+            async Task Select(string selector,string value){await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector("+JsonSerializer.Serialize(selector)+");Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(value)+");n.dispatchEvent(new Event('change',{bubbles:true}));})()");await Task.Delay(70);}
+            async Task PromptText(string selector,string value){await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector("+JsonSerializer.Serialize(selector)+");Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(value)+");n.dispatchEvent(new Event('input',{bubbles:true}));})()");await Task.Delay(70);}
+            string initialPrompt=_aiProject.Prompt,initialReview=_aiProject.ReviewPrompt,initialProvider=_aiProject.ProviderId;
+            await Wait("document.querySelectorAll('#ai-template-translation-select option').length>=4");
+            await Select("#ai-output-format","prompt");await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            await Select("#ai-template-translation-select","builtin:translation-hymt");
+            await Wait("document.querySelector('#ai-translation-prompt').value==="+JsonSerializer.Serialize(AiPromptTemplates.HyMtPrompt));
+            await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            if(_aiProject.Provider.JsonMode)throw new IOException("Choosing a prompt changed the API output protocol.");
+            await PromptText("#ai-translation-prompt","Shared translation fixture. Return JSON.");await Input("#ai-template-translation-name","Shared translation");await Click("#ai-template-translation-copy");
+            await Wait("document.querySelector('#ai-template-translation-select').value.length===32");
+            string translationTemplate=_aiApp!.PromptTemplates.Single(t=>t.Name=="Shared translation").Id;
+            await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            await PromptText("#ai-review-prompt","Shared review fixture. Return JSON.");await Input("#ai-template-review-name","Shared review");await Click("#ai-template-review-copy");
+            await Wait("document.querySelector('#ai-template-review-select').value.length===32");
+            string reviewTemplate=_aiApp.PromptTemplates.Single(t=>t.Name=="Shared review").Id;
+            await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            await PromptText("#ai-translation-prompt","Updated shared translation. Return JSON.");await Click("#ai-template-translation-save");await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            if(AiAppSettings.Load(AiSettingsPath).PromptTemplates.Single(t=>t.Id==translationTemplate).Text!="Updated shared translation. Return JSON.")throw new IOException("Global template update was not persisted.");
+            var templateProject=AiProject.Create(_args[2]+".template-project",_aiProject.Input);_aiApp.Bind(templateProject,true);
+            if(templateProject.TranslationTemplateId!=translationTemplate||templateProject.ReviewTemplateId!=reviewTemplate)throw new IOException("New project did not reuse global prompt choices.");
+            _aiProject=templateProject;BindAiProject();SendAi();await Wait("document.querySelector('#ai-template-review-select').value==="+JsonSerializer.Serialize(reviewTemplate));
+            await PromptText("#ai-translation-prompt","Project-specific prompt.");await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            _aiProject=originalProject;BindAiProject();SendAi();await Wait("document.querySelector('#ai-translation-prompt').value==='Updated shared translation. Return JSON.'");
+            int savedProviderCount=_aiApp!.Providers.Count;
+            await Click("#ai-provider-new");await Wait("document.querySelector('#ai-provider-draft-note')!==null");
+            if(_aiApp.Providers.Count!=savedProviderCount||AiAppSettings.Load(AiSettingsPath).Providers.Count!=savedProviderCount)throw new IOException("Untouched provider draft was persisted.");
+            await Select("#ai-provider-select",initialProvider);await Wait("document.querySelector('#ai-provider-draft-note')===null");
+            if(await Browser.ExecuteScriptAsync("document.querySelector('#ai-provider-select').options.length")== (savedProviderCount+1).ToString())throw new IOException("Untouched draft survived profile switching.");
+            await Click("#ai-provider-new");await Wait("document.querySelector('#ai-model').value===''");
+            if(await Browser.ExecuteScriptAsync("document.querySelector('#ai-output-format').value==='auto'&&document.querySelector('#ai-base-url').value==='https://api.openai.com/v1'")!="true")throw new IOException("New API profile did not start as automatic draft.");
+            await Input("#ai-provider-name","Second API");await Input("#ai-base-url",c.GetProperty("endpoint").GetString()!);await Input("#ai-model","fixture");await Input("#ai-api-key","profile-fixture-key");await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+            var secondProfile=_aiProject.Provider;await Click("#ai-provider-copy");await Wait("document.querySelector('#ai-provider-select').value!=="+JsonSerializer.Serialize(secondProfile.Id));
+            var copiedProfile=_aiProject.Provider;if(copiedProfile.Model!="fixture"||AiCredentials.Get(copiedProfile)!="profile-fixture-key")throw new IOException("Duplicated profile lost parameters or its encrypted credential.");
+            _aiProject=templateProject;BindAiProject();SendAi();await Wait("document.querySelector('#ai-provider-select').value==="+JsonSerializer.Serialize(initialProvider));
+            _aiProject=originalProject;BindAiProject();SendAi();await Wait("document.querySelector('#ai-provider-select').value==="+JsonSerializer.Serialize(copiedProfile.Id));
+            if(Browser.CoreWebView2.Settings.AreDefaultScriptDialogsEnabled)throw new IOException("Deletion must be verified with native script dialogs disabled.");
+            foreach(string kind in new[]{"translation","review"}) {
+                string templateId=kind=="translation"?translationTemplate:reviewTemplate;
+                string retainedPrompt=kind=="translation"?_aiProject.Prompt:_aiProject.ReviewPrompt;
+                string prefix="#ai-template-"+kind;
+                await Click(prefix+"-delete");await Wait("document.querySelector("+JsonSerializer.Serialize(prefix+"-delete-dialog")+")!==null");
+                await Click(prefix+"-delete-cancel");await Wait("document.querySelector("+JsonSerializer.Serialize(prefix+"-delete-dialog")+")===null");
+                if(!_aiApp!.PromptTemplates.Any(t=>t.Id==templateId))throw new IOException("Cancel deleted a prompt template.");
+                await Click(prefix+"-delete");await Wait("document.querySelector("+JsonSerializer.Serialize(prefix+"-delete-confirm")+")!==null");await Click(prefix+"-delete-confirm");
+                await Wait("![...document.querySelector("+JsonSerializer.Serialize(prefix+"-select")+").options].some(o=>o.value==="+JsonSerializer.Serialize(templateId)+")");
+                await Click("#ai-save");await Wait("document.querySelector('#ai-save').disabled");
+                if((kind=="translation"?_aiProject.Prompt:_aiProject.ReviewPrompt)!=retainedPrompt)throw new IOException("Deleting a template changed project prompt text.");
+                if(AiAppSettings.Load(AiSettingsPath).PromptTemplates.Any(t=>t.Id==templateId))throw new IOException("Deleted prompt template returned after reload.");
+            }
+            await Click("#ai-provider-delete");await Wait("document.querySelector('#ai-provider-delete-dialog')!==null");await Click("#ai-provider-delete-cancel");await Wait("document.querySelector('#ai-provider-delete-dialog')===null");
+            if(!_aiApp!.Providers.Any(v=>v.Id==copiedProfile.Id))throw new IOException("Cancel deleted a provider profile.");
+            await Click("#ai-provider-delete");await Wait("document.querySelector('#ai-provider-delete-confirm')!==null");await Click("#ai-provider-delete-confirm");
+            await Wait("![...document.querySelector('#ai-provider-select').options].some(o=>o.value==="+JsonSerializer.Serialize(copiedProfile.Id)+")");
+            if(AiCredentials.Has(copiedProfile)||AiAppSettings.Load(AiSettingsPath).Providers.Any(v=>v.Id==copiedProfile.Id))throw new IOException("Profile deletion was not persisted or retained credentials.");
+            AiCredentials.Set(secondProfile,"");AiCredentials.Set(copiedProfile,"");
+            _aiProject.ProviderId=initialProvider;_aiProject.Prompt=initialPrompt;_aiProject.ReviewPrompt=initialReview;_aiProject.TranslationTemplateId="";_aiProject.ReviewTemplateId="";_aiProject.Provider.JsonMode=true;_aiProject.Provider.JsonSchema=true;_aiApp.Import(_aiProject);_aiApp.Save(AiSettingsPath);_aiProject.Save();SendAiLibrary();SendAi();await Click("#ai-tab-task");
+            if(await Browser.ExecuteScriptAsync("document.querySelector('.sidebar-footer strong').textContent.includes("+JsonSerializer.Serialize(System.Reflection.Assembly.GetExecutingAssembly().GetName().Version!.ToString(3))+")")!="true")throw new IOException("Visible version differs from executable version.");
+            int progressLayoutChecks=0;
+            async Task CheckProgressLayout() {
+                var pending=new AiLog{Status="pending",Items=5,Time=DateTimeOffset.Now.ToString("O")};
+                string candidate=_aiProject!.Rows[0].Candidate;
+                double[] bounds=[Left,Top,ActualWidth,ActualHeight];
+                _aiActive=true;_aiProject.Logs.Add(pending);SendAi();await Task.Delay(80);
+                await Browser.ExecuteScriptAsync("(()=>{const s=document.querySelector('.ai-table-scroll');s.scrollTop=40;window.__aiStable={top:document.querySelector('.ai-review').getBoundingClientRect().top,height:s.getBoundingClientRect().height,scroll:s.scrollTop};})()");
+                try {
+                    for(int phase=0;phase<6;phase++) {
+                        pending.Status=phase%2==0?"success":"pending";
+                        _aiProject.Rows[0].Candidate=phase%2==0?string.Concat(Enumerable.Repeat("Long translated line\n",25)):candidate;
+                        SendAi();await Task.Delay(60);
+                        if(await Browser.ExecuteScriptAsync("(()=>{const b=window.__aiStable,s=document.querySelector('.ai-table-scroll');return Math.abs(document.querySelector('.ai-review').getBoundingClientRect().top-b.top)<1.1&&Math.abs(s.getBoundingClientRect().height-b.height)<1.1&&Math.abs(s.scrollTop-b.scroll)<1.1;})()")!="true")throw new IOException("AI progress changed page geometry or scroll position.");
+                        if(Left!=bounds[0]||Top!=bounds[1]||ActualWidth!=bounds[2]||ActualHeight!=bounds[3])throw new IOException("AI progress moved the native window.");
+                        progressLayoutChecks++;
+                    }
+                }finally{_aiProject.Rows[0].Candidate=candidate;_aiProject.Logs.Remove(pending);_aiActive=false;SendAi();await Task.Delay(60);}
+            }
             int checks=0;
             foreach(double width in new[]{980d,1260d})foreach(double height in new[]{760d,900d})foreach(double zoom in new[]{1d,1.25d})foreach(string language in new[]{"zh-CN","en"}) {
                 Width=width;Height=height;Browser.ZoomFactor=zoom;
                 await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('#language-select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(language)+");n.dispatchEvent(new Event('change',{bubbles:true}));})()");await Task.Delay(100);
                 foreach(string tab in new[]{"task","terms","rules","memory","models","logs"}) {
                     await Click("#ai-tab-"+tab);
+                    if(tab=="task")await CheckProgressLayout();
                     if(await Browser.ExecuteScriptAsync("document.querySelector('.sidebar').scrollHeight<=document.querySelector('.sidebar').clientHeight+2")!="true")throw new IOException("Sidebar overflow at "+height+" / "+zoom);
                     if(await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('.sidebar-footer strong'),r=document.createRange();r.selectNodeContents(n);const a=r.getBoundingClientRect(),b=n.getBoundingClientRect();return Math.abs((a.left+a.right)-(b.left+b.right))<3})()")!="true")throw new IOException("Footer version is not centered.");
                     if(language=="zh-CN"&&tab=="task"&&await Browser.ExecuteScriptAsync("document.querySelector('#ai-run-state').textContent==='已完成'")!="true")throw new IOException("Run state not localized.");
@@ -66,8 +148,11 @@ public partial class MainWindow {
             }
             Width=1260;Height=900;Browser.ZoomFactor=1;
             await Browser.ExecuteScriptAsync("chrome.webview.postMessage({type:'setLanguage',language:'zh-CN'})");await Click("#ai-tab-task");await Click("#ai-entry-table tbody tr");await Task.Delay(200);
+            await Click("#ai-tab-models");await Task.Delay(150);
+            using(var modelImage=File.Create(_args[2]+".ai-models.png"))await Browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,modelImage);
+            await Click("#ai-tab-task");
             using(var image=File.Create(_args[2]+".ai-page.png"))await Browser.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
-            await File.WriteAllTextAsync(_args[2]+".ai-test.json",JsonSerializer.Serialize(new {success=true,layoutChecks=checks,translated=true,adopted=true,exported=true,workbenchApplied=true,workbenchUndo=true,crossPageBulkEntries=205,bulkUndo=true,fiveDecimalInput=true,batchSize500=true,footerCentered=true,globalSettingsRestored=true,keyVisible=true,sidebarCompact=true,localized=true,originalsUnchanged=true}));
+            await File.WriteAllTextAsync(_args[2]+".ai-test.json",JsonSerializer.Serialize(new {success=true,layoutChecks=checks,progressLayoutChecks,translated=true,adopted=true,exported=true,workbenchApplied=true,workbenchUndo=true,crossPageBulkEntries=205,bulkUndo=true,fiveDecimalInput=true,batchSize500=true,footerCentered=true,globalSettingsRestored=true,globalPromptTemplates=true,templateDeletionConfirmedAndPersisted=true,templateDeletionCancelSafe=true,templateDeletionKeepsProjectText=true,providerPresets=true,projectProfileSelection=true,genericApiDefaults=true,untouchedProviderDraftDiscarded=true,providerDeletionPersisted=true,settingsGrouped=true,pricingCollapsedByDefault=true,promptProtocolIndependent=true,keyVisible=true,sidebarCompact=true,localized=true,originalsUnchanged=true}));
             Application.Current.Shutdown(0);
         }catch(Exception e){await File.WriteAllTextAsync(_args[2]+".ai-error.txt",e.ToString());Application.Current.Shutdown(1);}
     }

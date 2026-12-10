@@ -46,6 +46,9 @@ New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $exe = Join-Path $OutputDirectory 'UELocalizationExtractor.exe'
 Copy-Item -LiteralPath (Join-Path $publish 'UELocalizationExtractor.exe') -Destination $exe -Force
 if (-not $SkipTests) {
+    & python (Join-Path $repoRoot 'qa/test_ai_presets.py') --exe $exe --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'AI preset regression tests failed.' }
+
     & python (Join-Path $repoRoot 'qa/test_ai_translation.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'AI translation regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_extraction.py') --cli $exe --gui $exe --artifacts (Join-Path $workspaceRoot 'artifacts/verification')

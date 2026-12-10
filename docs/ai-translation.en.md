@@ -12,6 +12,16 @@ AI Translation creates local projects for source Locres, game background, transl
 
 Saved keys are shown in the local input field by default and can be hidden temporarily. At rest they are protected for the current Windows user and bound to the provider profile and endpoint. Project exports and request logs exclude authorization headers. Re-enter credentials when moving to a different Windows account or endpoint.
 
+## Global profiles and prompt templates
+
+Endpoint/model profiles save connection settings, model choices, limits and protected credentials globally. **New API profile** starts as an unsaved draft in automatic output mode. Switching away discards an untouched draft; edited drafts must be saved or discarded. **Delete profile** removes its saved credentials and prevents old projects from reimporting it. **Duplicate profile** copies settings and the credential bound to the same endpoint. Projects remember their selected profile; new projects use the last saved default.
+
+Translation and review prompts have separate global libraries. Select a template and save settings to apply it to the project and use it as the default for new projects. **Save as template** creates a reusable entry. Custom templates can be updated, renamed or deleted; built-ins can be copied. Library changes do not silently replace prompt text already stored in projects.
+
+The built-in Hy-MT English-to-Simplified-Chinese prompt is a translation template, independent of the output protocol. Automatic output is the default for new API profiles. It sends up to three logged, budgeted probe requests, trying JSON Schema, JSON Object and prompt-only output. A valid mapping is cached for seven days per endpoint, model and reasoning configuration. Changing credentials clears detection; Test connection probes again. Explicit format rejection or invalid probe output permits fallback; authentication, network and unrelated parameter errors do not. A successful probe does not guarantee schema enforcement or translation quality. Invalid automatic batches are split while strict local validation remains enabled. Existing manual selections are preserved. JSON Object and JSON Schema require endpoint support; JSON Schema also requires a compatible model. This is a general structured-output capability, not a Hy-MT-specific switch. LM Studio has been verified with JSON Schema. Schema overhead is included in input budgeting, and local validation remains enabled.
+
+For short local translation batches, edit the model defaults in LM Studio: disable **Automatic Optimize Based on Hardware**, set **Context Length** to **8192** and **Max Concurrent Predictions** to **1**, then reload. Save each quantized model file separately. Context caches and concurrency consume memory beyond model weights; request budgets and model-load context are different settings.
+
 ## States and bulk editing
 
 Pending, candidate, accepted, review, failed, intentional blank and keep-source are distinct states. Manual edits and explicit blank/keep actions lock entries. A pending-review state preserves an initial translation while optional AI review is unfinished.

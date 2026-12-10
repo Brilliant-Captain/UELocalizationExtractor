@@ -1,5 +1,4 @@
 <h1 align="center">虚幻引擎本地化提取器</h1>
-<h2 align="center">UELocalizationExtractor</h2>
 
 <p align="center">
   <a href="README.en.md">English</a> ·

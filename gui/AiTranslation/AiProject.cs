@@ -63,6 +63,12 @@ internal sealed class AiProvider {
     public string ThinkingMode { get; set; } = "default";
     public decimal? CachedInputPrice { get; set; }
     public bool JsonMode { get; set; }
+    public bool JsonSchema { get; set; }
+    public string OutputMode {get;set;}="legacy";
+    public string DetectedOutputMode {get;set;}="";
+    public string OutputDetectionKey {get;set;}="";
+    public string OutputDetectionTime {get;set;}="";
+    public string OutputDetectionNote {get;set;}="";
 }
 internal sealed class AiLog {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
@@ -80,6 +86,7 @@ internal sealed class AiLog {
     public int RequestedItems { get; set; }
     public string BatchLimit { get; set; } = "";
     public string ThinkingMode { get; set; } = "default";
+    public string OutputFormat {get;set;}="";
     public string FinishReason { get; set; } = "";
     public long InputTokens { get; set; }
     public long OutputTokens { get; set; }
@@ -99,6 +106,8 @@ internal sealed class AiProject {
     public string Fingerprint { get; set; } = "";
     public string Background { get; set; } = "";
     public string Rules { get; set; } = "";
+    public string TranslationTemplateId {get;set;}="";
+    public string ReviewTemplateId {get;set;}="";
     public string Prompt { get; set; } = "Translate accurately for the game, preserving meaning, tone, numbers and all protected tokens. Apply the supplied project rules and terminology. Return only a JSON object mapping every requested ID to its translation.";
     public string ReviewPrompt { get; set; } = "Review the existing translation for omissions, negation, terminology and tone. Return an improved translation for every requested ID as a JSON object. Keep accurate wording unchanged.";
     public bool Spacing { get; set; }
@@ -125,7 +134,7 @@ internal sealed class AiProject {
     internal static string Hash(string path) { using var s=File.OpenRead(path);return Convert.ToHexString(SHA256.HashData(s)); }
     internal static string Digest(string value)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     internal string LegacySettingsHash(AiProvider? provider=null) {var v=provider??Provider;return Digest(JsonSerializer.Serialize(new {Background,Rules,Prompt,ReviewPrompt,Spacing,Review,TargetLanguage,SourceLanguage,Terms,Noise,Whitelist,provider=new {v.Id,v.Name,v.BaseUrl,v.Model,v.BatchSize,v.InputBudget,v.OutputBudget,v.RequestsPerMinute,v.Retries,v.InputPrice,v.OutputPrice,v.Budget,v.JsonMode}},Json));}
-    internal string SettingsHash(AiProvider? provider=null) {var v=provider??Provider;string original=Digest(JsonSerializer.Serialize(new {Background,Rules,Prompt,ReviewPrompt,Spacing,Review,TargetLanguage,SourceLanguage,Terms,Noise,Whitelist,provider=new{v.BaseUrl,v.Model,v.JsonMode}},Json));return v.ThinkingMode=="default"?original:Digest(original+"|thinking="+v.ThinkingMode+"|protocol="+AiReasoning.Resolve(v));}
+    internal string SettingsHash(AiProvider? provider=null) {var v=provider??Provider;string original=Digest(JsonSerializer.Serialize(new {Background,Rules,Prompt,ReviewPrompt,Spacing,Review,TargetLanguage,SourceLanguage,Terms,Noise,Whitelist,provider=new{v.BaseUrl,v.Model,v.JsonMode}},Json));if(v.OutputMode!="legacy")original=Digest(original+"|output="+v.OutputMode);else if(v.JsonMode&&v.JsonSchema)original=Digest(original+"|output=json_schema");return v.ThinkingMode=="default"?original:Digest(original+"|thinking="+v.ThinkingMode+"|protocol="+AiReasoning.Resolve(v));}
     internal bool UpgradeSnapshot() {
         if(SnapshotVersion!=0||Snapshot.Length==0)return false;
         AiProvider original=Provider;
@@ -215,7 +224,11 @@ internal static class AiCredentials {
         if(!Guid.TryParseExact(id,"N",out _))throw new IOException("Invalid provider ID.");
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UE4TextWorkbench","ai-credentials",id+"-"+AiProject.Digest(AiRunner.Endpoint(provider).AbsoluteUri)[..16]+".bin");
     }
-    internal static void Set(AiProvider provider,string key) {string path=PathFor(provider);key=key.Trim();if(key.Contains('\r')||key.Contains('\n'))throw new IOException("Invalid API key format.");if(key.Length==0){if(File.Exists(path))File.Delete(path);return;}Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,ProtectedData.Protect(Encoding.UTF8.GetBytes(key),null,DataProtectionScope.CurrentUser));}
+    internal static void Set(AiProvider provider,string key) {string path=PathFor(provider);key=key.Trim();AiStructuredOutput.Reset(provider);if(key.Contains('\r')||key.Contains('\n'))throw new IOException("Invalid API key format.");if(key.Length==0){if(File.Exists(path))File.Delete(path);return;}Directory.CreateDirectory(Path.GetDirectoryName(path)!);File.WriteAllBytes(path,ProtectedData.Protect(Encoding.UTF8.GetBytes(key),null,DataProtectionScope.CurrentUser));}
     internal static string Get(AiProvider provider) {string path=PathFor(provider);return File.Exists(path)?Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser)):"";}
+    internal static void Delete(AiProvider provider) {
+        string directory=Path.GetDirectoryName(PathFor(provider))!;
+        if(Directory.Exists(directory))foreach(string file in Directory.GetFiles(directory,provider.Id+"-*.bin"))File.Delete(file);
+    }
     internal static bool Has(AiProvider provider)=>File.Exists(PathFor(provider));
 }

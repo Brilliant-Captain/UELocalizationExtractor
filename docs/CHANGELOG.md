@@ -1,3 +1,30 @@
+# 2.0.2 — 2026-12-11
+
+- 新 API 配置默认自动验证输出格式：依次尝试 JSON Schema、JSON Object、提示词模式，记录探测用量与原因，并按接口、模型、推理设置缓存 7 天。
+- 认证、网络及无关参数错误直接报告；手动模式保持明确选择。自动模式遇到批量格式错误时拆批重试，继续严格校验条目 ID、数字和标记。
+- 重排模型设置为连接配置、输出与推理、批次与费用、提示词库四个区域，简化说明并默认折叠费用与高级选项。
+- 新增 API 配置删除及凭据清理；已删除配置不会从旧项目重新导入。
+- 新配置保存前是本地草稿，未编辑时切换配置会丢弃；已编辑草稿需先保存或丢弃。
+- 包含 2.0.0 的全局模板库、模型预设、稳定布局，以及 2.0.1 的模板删除修复。
+
+# 2.0.1 — 2026-12-10
+
+- 修复自定义提示词模板删除无响应：使用应用内确认框，兼容桌面宿主禁用浏览器原生弹窗的设置。
+- 删除后明确显示模板已从全局库移除，已有项目的提示词内容保留。
+
+# 2.0.0 — 2026-12-10
+
+- 新增全局翻译与审校提示词库：内置通用中英文模板和 Hy-MT 英译简中模板，支持选择、另存、更新及删除自定义模板。
+- 新增干净的 API 配置和配置复制；接口、模型、参数和加密凭据可跨项目复用，各项目记住自己的选择。
+- 新配置默认仅使用提示词约束；JSON Object、JSON Schema 明确标注为需要接口及模型支持的输出能力。
+- JSON Schema 按本批条目生成严格结构，并计入输入预算；保留数字、标签、占位符和换行校验。
+- 固定请求状态区、列表视口和预览行高度，修复快速连续批次带来的布局跳动。
+- 旧提示词设置迁移时保留备份；已有项目的实际提示词不随模板库更新而被静默替换。
+
+- Adds global translation/review prompt libraries, reusable endpoint/model profiles and per-project profile selection.
+- Adds explicit JSON Schema output, compatible API defaults, protected credential duplication and legacy-setting migration.
+- Stabilizes progress and table geometry during consecutive requests.
+
 # 1.9.9 — 2026-12-10
 
 - 新增 AI 翻译工作区：原文 Locres、简介、规则、术语库、旧译复用、翻译记忆、模型配置与请求日志。
