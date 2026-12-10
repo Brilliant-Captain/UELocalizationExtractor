@@ -52,3 +52,19 @@ input.path-drop-active{outline:3px solid #5b9a83!important;outline-offset:3px;ba
 .text-change-preview{margin-top:16px}.text-preview-counts{display:flex;gap:18px;flex-wrap:wrap;margin:14px 0}.text-preview-counts span{display:flex;flex-direction:column;gap:5px}.text-preview-counts small{font-size:11px;color:#738190}.text-preview-counts b{font-size:22px;font-weight:500}.text-maintenance .text-merge-grid{align-items:start}.text-maintenance .text-check{margin-top:16px!important}
 
 .text-maintenance .help{overflow-wrap:anywhere}
+
+/* Compact navigation: keep both title lines and language controls visible. */
+.sidebar{padding:16px 12px 10px;gap:0}
+.sidebar .brand{align-items:center;gap:9px;min-height:40px;flex-shrink:0}
+.sidebar .brand strong span{display:block;white-space:nowrap;line-height:1.4}
+.sidebar .nav-label{font-size:9px;line-height:12px;letter-spacing:1px;margin:16px 9px 5px;flex-shrink:0}
+.sidebar .nav{min-height:34px;line-height:20px;padding:7px 10px;margin:0;gap:9px;flex-shrink:0}
+.sidebar-language{margin-top:auto;padding:12px 2px 10px;flex-shrink:0}
+.sidebar-language label{margin-bottom:5px}
+.sidebar-language select{min-height:32px;padding:6px 9px}
+.sidebar .sidebar-footer{padding:8px 2px 0;line-height:1.4;flex-shrink:0}
+.sidebar .sidebar-footer strong{font-size:10px;letter-spacing:-.15px;line-height:1.4}
+@media(max-height:700px){.sidebar{padding-top:10px;padding-bottom:8px}.sidebar .brand{min-height:34px}.sidebar .nav{min-height:28px;padding:4px 9px}.sidebar .nav-label{margin-top:10px;margin-bottom:4px}.sidebar-language{padding:8px 2px}.sidebar .sidebar-footer{padding-top:6px}}
+@media(max-height:600px){.sidebar{padding-top:7px;padding-bottom:6px}.sidebar .brand{min-height:32px}.sidebar .nav{min-height:25px;line-height:19px;padding:3px 9px}.sidebar .nav-label{margin-top:6px;margin-bottom:3px}.sidebar-language{padding:6px 2px}.sidebar-language label{margin-bottom:3px}.sidebar-language select{min-height:29px;padding:4px 8px}.sidebar .sidebar-footer{padding-top:5px}}
+
+.sidebar .sidebar-footer{text-align:center}

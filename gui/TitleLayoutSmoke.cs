@@ -11,18 +11,18 @@ public partial class MainWindow {
                 Width=width;Height=800;Browser.ZoomFactor=zoom;await Task.Delay(150);
                 await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('#language-select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(language)+");n.dispatchEvent(new Event('change',{bubbles:true}));})()");
                 await Task.Delay(120);
-                foreach(var page in new[]{"extract","unpack","batch","text","translation","font","mod","report","guide"}){
+                foreach(var page in new[]{"extract","unpack","batch","text","translation","font","mod","report","guide","ai"}){
                     var selector=page=="extract"?".nav":"#"+page+"-navigation";
                     await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(selector)+").click()");await Task.Delay(70);
                     var raw=await Browser.ExecuteScriptAsync("""
                         JSON.stringify((()=>{
                           const sidebar=document.querySelector('.sidebar').getBoundingClientRect();
-                          const selectors=['.brand strong','.brand small','.sidebar-footer strong','.page-title','.bottomline'];
+                          const selectors=['.brand strong span:first-child','.brand strong span:last-child','.sidebar-footer strong','.page-title','.bottomline'];
                           const elements=selectors.map(selector=>{
                             const n=document.querySelector(selector),r=n.getBoundingClientRect();
                             return {selector,text:n.textContent,width:r.width,scroll:n.scrollWidth,client:n.clientWidth,right:r.right,left:r.left,insideSidebar:!selector.startsWith('.brand')&&!selector.startsWith('.sidebar-footer')||(r.left>=sidebar.left&&r.right<=sidebar.right+1)};
                           });
-                          return {language:document.documentElement.lang,viewport:innerWidth,pageWidth:document.documentElement.scrollWidth,elements};
+                          return {language:document.documentElement.lang,viewport:innerWidth,pageWidth:document.documentElement.scrollWidth,elements,sidebarScroll:document.querySelector('.sidebar').scrollHeight,sidebarHeight:document.querySelector('.sidebar').clientHeight,brandLines:document.querySelectorAll('.brand strong span').length};
                         })())
                         """);
                     using var doc=JsonDocument.Parse(JsonSerializer.Deserialize<string>(raw)??"{}");var snapshot=doc.RootElement;
@@ -31,6 +31,7 @@ public partial class MainWindow {
                     foreach(var e in snapshot.GetProperty("elements").EnumerateArray()){
                         if(e.GetProperty("scroll").GetDouble()>e.GetProperty("client").GetDouble()+2||!e.GetProperty("insideSidebar").GetBoolean())throw new IOException("Title overflow: "+snapshot.GetRawText());
                     }
+                    if(snapshot.GetProperty("sidebarScroll").GetDouble()>snapshot.GetProperty("sidebarHeight").GetDouble()+2||snapshot.GetProperty("brandLines").GetInt32()!=2)throw new IOException("Sidebar is not compact: "+snapshot.GetRawText());
                     snapshots.Add(snapshot.Clone());
                 }
             }

@@ -12,6 +12,8 @@ files = {'engine/UELocalizationExtractor.Core.exe': engine, 'engine/capstone.dll
 files['unpack/retoc.exe']=Path(a.unpack)
 for f in (r/'third_party/unpack-licenses').rglob('*'):
     if f.is_file(): files['licenses/unpack/'+f.relative_to(r/'third_party/unpack-licenses').as_posix()]=f
+for f in (r/'third_party/ai-licenses').glob('*'):
+    if f.is_file(): files['licenses/ai/'+f.name]=f
 for f in crt.glob('*.dll'):
     files['engine/' + f.name] = f
     files['unpack/' + f.name] = f

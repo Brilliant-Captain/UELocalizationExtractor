@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  Windows x64 tooling for Unreal Engine unpacking, localization extraction, batch translation and font replacement.<br />
+  Windows x64 tooling for Unreal Engine unpacking, localization extraction, AI translation, batch rebuilding and font replacement.<br />
   Maintained by <strong>Bistarso Localization Team</strong>.
 </p>
 
@@ -37,18 +37,25 @@ GitHub's automatically generated **Source code (zip/tar.gz)** files contain deve
 
 1. **Game unpacking:** select PAK or IoStore containers and detect AES requirements. Fonts are collected into a sibling .fonts workspace.
 2. **Batch translation → Extract all text candidates:** generate CSV worksheets with paths, offsets, source text and file hashes.
-3. **Translate:** fill the translation column and preserve other fields. Blank translations are skipped.
+3. **Translate:** fill the CSV translation column and preserve other fields, or open source Locres in **AI Translation** with game context, rules, a glossary and an optional previous translation.
 4. **Preflight and generate:** rebuild assets into an independent project and package as PAK or IoStore.
 
 Keyed resource, configuration and native text remain in separate locres outputs. Unkeyed FText and ordinary FString candidates go to CSV. Review ordinary strings before translating: some are internal identifiers.
 
 The single executable supports GUI/CLI, cancellation, source backups, visible AES candidates, bilingual UI and font replacement preserving paths and filenames. Static scanning does not guarantee discovery of runtime-generated text, images or unknown layouts. Ordinary-candidate limits are 20,000 per file and 1,000,000 overall; limits are reported explicitly.
 
-Text workbench: edit Locres / Uasset / Umap, find and replace, undo/redo, merge entries and manage hashes. Saved results are verified by reading back and can be sent to patch packaging. AI translation is excluded. Asset compatibility follows the integrated parser; newer or custom layouts may be unsupported.
+Text workbench: edit Locres / Uasset / Umap, find and replace, undo/redo, merge entries and manage hashes. Saved results are verified by reading back and can be sent to patch packaging. Asset compatibility follows the integrated parser; newer or custom layouts may be unsupported.
+
+## AI translation
+
+Local projects keep source strings, rules, terminology, candidates and resumable jobs together. Providers, model selections, credentials and request limits are application settings shared across projects. The workspace includes bulk actions, explicit intentional blanks, reasoning adapters, cache usage, request logs and verified exports.
+
+Online translation uses your configured API and its billing. Existing local OpenAI-compatible services are supported. Native provider protocols and reasoning capabilities vary by endpoint and model.
 
 ## Documentation
 
 - [User guide](docs/guide.en.md) / [中文使用说明](docs/guide.zh-CN.md)
+- [AI translation guide](docs/ai-translation.en.md) / [AI 翻译说明](docs/ai-translation.zh-CN.md)
 - [Changelog](docs/CHANGELOG.md)
 - [Build from source](docs/build.md)
 - [Contributing](CONTRIBUTING.md)

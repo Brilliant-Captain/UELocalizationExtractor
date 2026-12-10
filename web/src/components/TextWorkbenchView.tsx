@@ -41,7 +41,7 @@ export function TextWorkbenchView({disabled,onPackage,onFormats}:{disabled:boole
  const toggle=(id:number)=>setSelected(s=>{const next=new Set(s);next.has(id)?next.delete(id):next.add(id);return next});
  const hashSave=()=>{const values=hashes.map(v=>/^(0x[\da-f]+|\d+)$/i.test(v.trim())?Number(v):NaN);if(values.some(v=>!Number.isInteger(v)||v<0||v>0xffffffff)){setError("请输入 0 到 0xFFFFFFFF 之间的哈希值");return}run("hashes",{id:entry!.id,namespaceHash:values[0],keyHash:values[1],sourceHash:values[2]})};
  return <section id="text-workbench" className="text-workbench">
-  <div className="text-toolbar">
+  <div className="text-toolbar"><Button id="text-ai" variant="outline" disabled={actionsLocked||state?.kind!=="locres"} onClick={()=>bridge?.postMessage({type:"ai",op:"fromWorkbench",ids:[...selected]})}>{t("AI 翻译")}</Button>
    <Button id="text-open" disabled={actionsLocked} onClick={()=>run("open")}><FolderOpen size={15}/>{t("打开文本资源")}</Button>
    <Button id="text-save" variant="outline" disabled={actionsLocked||!state?.canSave} onClick={()=>run("save")}><Save size={15}/>{t("另存结果")}</Button>
    <div className="text-toolbar-group"><Button id="text-undo" variant="ghost" size="icon" title={t("撤销")} aria-label={t("撤销")} disabled={actionsLocked||!state?.undo} onClick={()=>run("undo")}><Undo2 size={16}/></Button><Button id="text-redo" variant="ghost" size="icon" title={t("重做")} aria-label={t("重做")} disabled={actionsLocked||!state?.redo} onClick={()=>run("redo")}><Redo2 size={16}/></Button></div>

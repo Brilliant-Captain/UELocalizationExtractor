@@ -1,3 +1,17 @@
+# 1.9.9 — 2026-12-10
+
+- 新增 AI 翻译工作区：原文 Locres、简介、规则、术语库、旧译复用、翻译记忆、模型配置与请求日志。
+- 模型、接口、密钥和调用参数作为软件级设置保存，恢复上次项目；密钥可显示或隐藏。
+- 新增跨页全选与批量明确留空、保留原文、重新待译，一次操作可撤销；批次上限支持 1–10000，金额支持五位小数。
+- 批次按输入/输出预算安排，截断自动拆批；暂停恢复保留已完成翻译与审校阶段，关闭审校时保留已有候选。
+- 按接口适配 DeepSeek、OpenAI 兼容与 OpenRouter 推理参数，读取可用型号能力；新增缓存命中、推理用量、耗时和实际批次数量。
+- 独立校验标签、占位符、数字与换行，保留原始身份和哈希；导出 Locres、双语表、术语与报告，并衔接工作台和补丁打包。
+- 压缩侧栏间距，使用两行标题与居中版本，补齐 AI 中文提示。
+
+- Adds local AI translation projects, app-wide provider settings, glossary/memory workflows, bulk actions and verified exports.
+- Adds adaptive batches, resumable translation/review checkpoints, five-decimal budgets, reasoning adapters and detailed usage logs.
+- Improves bilingual diagnostics and compact navigation.
+
 # 1.9.8 — 2026-12-10
 
 - 保留原有「覆盖差异文本（保留原文哈希）」，增加「同时覆盖原文哈希」选项。

@@ -29,7 +29,7 @@ public partial class MainWindow : Window {
         InitializeComponent();Title=UiLanguage.Pick("虚幻引擎本地化提取器","UELocalizationExtractor");Loading.Text=UiLanguage.Pick("正在加载本地工作台…","Loading local workbench…");
         if(_smoke){ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-12000;Top=-12000;}
         Closing+=(_,e)=>{if(!_smoke&&(_workbench?.Dirty==true||_textDraftDirty)&&!ConfirmText("文本工作台有尚未另存的修改，仍要关闭？","Text workbench has unsaved changes. Close anyway?"))e.Cancel=true;};
-        Loaded+=InitializeBrowser;Closing+=(_,_)=>_cancellation?.Cancel();Closed+=(_,_)=>Browser.Dispose();
+        Loaded+=InitializeBrowser;Closing+=(_,_)=>_cancellation?.Cancel();Closed+=(_,_)=>{_aiCancel?.Cancel();Browser.Dispose();};
     }
     private async void InitializeBrowser(object sender,RoutedEventArgs e){
         try{
@@ -59,8 +59,10 @@ public partial class MainWindow : Window {
         try{
             using var document=JsonDocument.Parse(e.WebMessageAsJson);var message=document.RootElement;var type=message.GetProperty("type").GetString();
             switch(type){
+                case "ai": await HandleAi(message); break;
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
+                    if(_smoke&&_args[0]=="--smoke-ai"){await VerifyAiTranslation();return;}
                     if(_smoke&&_args[0]=="--smoke-maintenance"){await VerifyTranslationMaintenance();return;}
                     if(_smoke&&_args[0]=="--smoke-paths"){await VerifyPathWorkflow();return;}
                     if(_smoke&&_args[0]=="--smoke-text-ux"){await VerifyTextUsability();return;}

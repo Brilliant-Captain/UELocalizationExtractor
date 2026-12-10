@@ -555,5 +555,11 @@
   "空白回填": "Blanks filled",
   "重复旧 key（末条优先）": "Duplicate old keys (last wins)",
   "已保留新文件所有行及其他列，原文件保持完整。": "All new-file rows and other columns retained; originals preserved.",
-  "选择输出文件夹": "Choose output folder"
+  "选择输出文件夹": "Choose output folder",
+  "AI 翻译": "AI Translation",
+  "让背景、规则与术语贯穿每次翻译。": "Keep context, rules and terminology in every translation.",
+  "虚幻引擎": "Unreal Engine",
+  "本地化提取": "Localization",
+  "提取": "EXTRACT",
+  "编辑": "REVIEW"
 }

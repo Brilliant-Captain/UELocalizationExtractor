@@ -16,3 +16,8 @@ QA fixtures are synthetic or supplied by repak's test suite.
 ## UE4LocalizationsTool
 
 Asset parsing and hash code from UE4LocalizationsTool by Amr Shaheen (2022), with Chinese extension maintenance by Bistarso Localization Team. MIT; see `third_party/ue4-localizations/LICENSE`. Ported to a headless .NET 9 library; legacy windows and AI translation are excluded. The bounded Locres editor adapter is maintained in this project. The original MIT notice is included in the executable payload.
+
+
+## AI translation persistence (1.9.9)
+
+Microsoft.Data.Sqlite 9.0.0 / Microsoft.Data.Sqlite.Core 9.0.0 and System.Security.Cryptography.ProtectedData 9.0.0 are provided under the MIT license by the .NET Foundation and contributors. SQLitePCLRaw (transitive dependency) uses the Apache-2.0 license; the bundled SQLite engine is in the public domain. Package-specific notices accompany the dependency license archive used by the distribution.

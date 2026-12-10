@@ -151,3 +151,8 @@ IoStore 设置 package 为 iostore、version 为游戏版本（例如 UE5_3）�
 过滤清单支持 Locres、JSON 及 CSV，只有名称和当前文本完全一致才会删除；0 表示全部匹配，正数限制删除条数，按词表原始顺序执行。CSV 可带 namespace/key/text 列，或用 key=Namespace::Key；自动文本列优先 text、source，再 Translation，也可手动选择。先预览数量，再确认执行；词表变化后需重新预览。
 
 「翻译格式 → CSV 翻译复用」选择旧 CSV、新 CSV 和输出文件夹。默认沿用独立工具规则：按 key 精确匹配，将旧 source 写到新 Translation；可改选旧 Translation 列。旧 key 重复时末条优先，未匹配的行保持原值。勾选空白回填后，再用新 source 填补空白 Translation。保留新文件所有行及其他列；自动识别 UTF-8、GB18030、UTF-16 和常见分隔符，另存 UTF-8 BOM CSV。
+
+
+## AI 翻译
+
+1.9.9 新增 AI 翻译页面，支持原文 locres、简介、翻译规则、术语库、旧译复用、暂停恢复与校验导出。完整操作见 [AI 翻译说明](ai-translation.zh-CN.md)。

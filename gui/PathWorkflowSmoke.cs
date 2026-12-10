@@ -37,8 +37,8 @@ public partial class MainWindow {
             File.Copy(_args[1],Path.Combine(single,"Game.locres"),true);
             var original=TextWorkbench.Open(_args[1]);original.Export(text,"txt");
             await Task.Delay(200);
-            string navigation=JsonSerializer.Deserialize<string>(await Browser.ExecuteScriptAsync("JSON.stringify([...document.querySelectorAll('.sidebar .nav')].slice(0,8).map(n=>n.textContent.trim()))"))??"";
-            if(navigation!=JsonSerializer.Serialize(new[]{"资源提取","游戏解包","字体工程","批量回填","补丁打包","翻译格式","文本工作台","结果与冲突"},new JsonSerializerOptions{Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping}))throw new IOException("Navigation order mismatch: "+navigation);
+            string navigation=JsonSerializer.Deserialize<string>(await Browser.ExecuteScriptAsync("JSON.stringify([...document.querySelectorAll('.sidebar .nav')].slice(0,9).map(n=>n.textContent.trim()))"))??"";
+            if(navigation!=JsonSerializer.Serialize(new[]{"资源提取","游戏解包","字体工程","批量回填","补丁打包","翻译格式","AI 翻译","文本工作台","结果与冲突"},new JsonSerializerOptions{Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping}))throw new IOException("Navigation order mismatch: "+navigation);
             await CheckPath("#input",folder,folder);await CheckPath("#input",program,folder);
             await CheckPath("#output",output,Path.Combine(output,"Game.locres"));await CheckPath("#native-file",program,program);await CheckPath("#baseline",single,Path.Combine(single,"Game.locres"));
             await Page("unpack");await CheckPath("#unpack-input",folder,folder);await CheckPath("#unpack-input",pak,pak);await CheckPath("#unpack-output",output,output);

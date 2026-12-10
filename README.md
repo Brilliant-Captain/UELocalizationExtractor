@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  适用于 Windows x64 的虚幻引擎本地化工具，支持资源解包、文本提取、批量回填打包和字体替换。<br />
+  适用于 Windows x64 的虚幻引擎本地化工具，支持资源解包、文本提取、AI 翻译、批量回填打包和字体替换。<br />
   维护：<strong>毕星索汉化组 / Bistarso Localization Team</strong>。
 </p>
 
@@ -38,14 +38,17 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 
 1. **游戏解包**：选择 PAK 或 IoStore 容器，检测 AES 后解包；字体自动收集到同级 .fonts 工程。
 2. **批量回填 → 自动提取全部文本候选**：生成含路径、偏移、原文和文件哈希的 CSV。
-3. **翻译**：填写 CSV 的 translation 列，保留其他列；空译文会跳过。
+3. **翻译**：填写 CSV 的 translation 列，保留其他列；或在 **AI 翻译** 页载入原文 Locres、简介和规则，使用术语库、旧译文和模型服务完成翻译。
 4. **预检并生成**：批量回填到独立工程，按所选格式输出 PAK 或 IoStore。
 
 有本地化身份的资源、配置和 EXE/DLL 文本分别输出 locres。无键固定文本、相邻 FString 和普通字符串候选输出 CSV。普通字符串可能是内部标识，填写译文前请核对用途。
 
 ## 主要功能
 
-- 文本工作台：直接编辑 Locres / Uasset / Umap，支持查找替换、撤销重做、合并与哈希管理；另存校验后接入补丁打包。不包含 AI 翻译。
+- **AI 翻译**：本地项目、简介与规则、术语库、旧译复用、暂停恢复、批量留空/保留原文/重新待译，以及回读验证的 Locres / CSV / 术语报告导出。
+- **软件级模型配置**：模型、接口、密钥和调用参数跨项目恢复；支持推理协议适配、缓存用量、请求日志、五位小数预算与动态批次。详见 [AI 翻译说明](docs/ai-translation.zh-CN.md)。
+
+- 文本工作台：直接编辑 Locres / Uasset / Umap，支持查找替换、撤销重做、合并与哈希管理；另存校验后接入补丁打包。
 
 - 补丁打包独立页：合并译文 locres 与替换字体，自动构造游戏目录，生成单 PAK 或 IoStore MOD。
 
@@ -63,6 +66,7 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 ## 文档
 
 - [中文使用说明](docs/guide.zh-CN.md) / [English guide](docs/guide.en.md)
+- [AI 翻译说明](docs/ai-translation.zh-CN.md) / [AI translation guide](docs/ai-translation.en.md)
 - [更新记录](docs/CHANGELOG.md)
 - [从源码构建](docs/build.md)
 - [贡献指南](CONTRIBUTING.md)

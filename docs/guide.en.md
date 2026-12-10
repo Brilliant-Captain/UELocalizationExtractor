@@ -88,7 +88,7 @@ If the replacement files folder starts directly with Content, enter the original
 
 Open `.locres`, `.uasset` or `.umap`, keeping companion `.uexp` files beside assets. Filter on the left, select in the paged table and edit in the inspector. Apply the edit (Ctrl+Enter), then Save as. Originals are preserved; asset sidecars are included and saved results are read back for verification. Partially parsed assets are view/export only.
 
-Includes case-sensitive and regex/inverted search, row-number selection, batch replace, 20-step undo/redo and Locres entry creation/deletion. CSV uses `id,namespace,key,source,translation,source_hash`; import validates identity and original text. Empty translations clear text. AI translation, credentials and previews are excluded.
+Includes case-sensitive and regex/inverted search, row-number selection, batch replace, 20-step undo/redo and Locres entry creation/deletion. CSV uses `id,namespace,key,source,translation,source_hash`; import validates identity and original text. Empty translations clear text. AI projects, provider settings and request previews are available in the separate AI Translation page.
 
 Merge tools append missing entries, replace differing text or sync hashes conditionally. Namespace hashes apply to the whole namespace. Cross-version merges regenerate identity hashes for the target version. Normal translation edits retain source hashes; recalculate all hashes only when source matching is intentionally changed.
 
@@ -125,3 +125,8 @@ Difference cleanup retains only text changed by the last effective overwrite, ex
 Filter lists accept Locres, JSON or CSV. Delete only exact identity/text matches in document order; 0 means all matches and positive limits cap deletions. CSV can use namespace/key/text or combined Namespace::Key; auto text selection prefers text, source, then Translation. Preview before applying; document changes invalidate previews.
 
 Translation formats → Reuse CSV translations follows the original standalone tool: exact key matches copy old source into new Translation. An optional old Translation source column is also available. Duplicate old keys use the last value; unmatched rows stay unchanged. Optional blank fill runs afterwards using the new source. Other columns and all rows are retained, common encodings/delimiters detected, and a new UTF-8 BOM CSV is saved without overwriting inputs.
+
+
+## AI translation
+
+Use the separate AI Translation workspace for source Locres, game background, rules, terminology, previous translations and model requests. See the [AI translation guide](ai-translation.en.md) for setup, bulk actions, request limits, reasoning controls and exports.
