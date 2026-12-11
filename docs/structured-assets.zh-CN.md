@@ -26,7 +26,7 @@
 
 原来的 64 项是深层嵌套表达式的实现保护阈值，并非 Unreal 上限。2.0.6 使用分组 SelectString/BooleanOR 表达式，嵌套深度随条目数近似按对数增长。固定 64 项限制已移除，改为按生成指令实际大小检查：单转换点 1 MiB、单资产合计 4 MiB；超出时提示按控件分组。此预算属于工具保护值。运行时仍有字符串比较开销，建议选择必要的控件与标签。
 
-映射只应用于纯变量/属性读取的 Conv_StringToText 入口，保留原始逻辑标识。复杂调用、尚未适配的相对跳转结构仍需专项处理。扫描与重建成功不代表所有运行时文字已覆盖。
+映射应用于纯变量、属性及结构体成员读取的 Conv_StringToText 入口，保留原始逻辑标识。复杂调用、尚未适配的相对跳转结构仍需专项处理。扫描与重建成功不代表所有运行时文字已覆盖。
 
 字体和贴图仍在字体工程/外部图像编辑流程中处理。分别生成的补丁应避免覆盖同一资产；如需合包，将最终资产按原路径汇入同一 staging 目录。资源回读通过不代表字体、布局和实际加载已通过游戏验证。
 
@@ -35,3 +35,5 @@
 ```powershell
 python qa/test_structured_assets.py --exe release/2.0.4/UELocalizationExtractor.exe --assets 'PATH/SampleProject' --artifacts artifacts/verification --gui
 ```
+
+2.0.8 补齐书籍控件的结构体成员读取：UI_StructReader 的 FullTitle 与 Text1/Text2/Text3 字段可被自动发现并应用映射。表行查询已经在原流程中完成，适配只复制字段读取；带函数调用的结构表达式继续保持未适配提示。

@@ -7,9 +7,10 @@ using UAssetAPI.UnrealTypes;
 namespace ExtractorGui;
 
 internal static class BlueprintDisplayMap {
-    // Only repeat side-effect-free reads. Calls and computed expressions are excluded.
+    // Only repeat side-effect-free reads, including fields of already-evaluated row structures. Calls remain excluded.
     private static bool Pure(KismetExpression node)=>node is EX_LocalVariable or EX_InstanceVariable or EX_DefaultVariable or EX_StringConst or EX_UnicodeStringConst
-        ||node is EX_Context c&&Pure(c.ObjectExpression)&&Pure(c.ContextExpression);
+        ||node is EX_Context c&&Pure(c.ObjectExpression)&&Pure(c.ContextExpression)
+        ||node is EX_StructMemberContext member&&Pure(member.StructExpression);
     internal static List<EX_FinalFunction> Sites(UAsset asset)=>asset.Exports.OfType<FunctionExport>()
         .SelectMany(f=>BlueprintRelocation.Locate(asset,f).Nodes).Select(n=>n.Node).OfType<EX_FinalFunction>()
         .Where(n=>n.StackNode.Index<0&&asset.Imports[-n.StackNode.Index-1].ObjectName.ToString()=="Conv_StringToText"&&n.Parameters.Length==1&&Pure(n.Parameters[0])).ToList();
@@ -17,6 +18,7 @@ internal static class BlueprintDisplayMap {
         EX_LocalVariable n=>new EX_LocalVariable{Variable=n.Variable},
         EX_InstanceVariable n=>new EX_InstanceVariable{Variable=n.Variable},
         EX_DefaultVariable n=>new EX_DefaultVariable{Variable=n.Variable},
+        EX_StructMemberContext n=>new EX_StructMemberContext{StructMemberExpression=n.StructMemberExpression,StructExpression=Clone(n.StructExpression)},
         EX_UnicodeStringConst n=>new EX_UnicodeStringConst{Value=n.Value},
         EX_StringConst n=>new EX_StringConst{Value=n.Value},
         EX_Context n=>new EX_Context{ObjectExpression=Clone(n.ObjectExpression),Offset=n.Offset,PropertyType=n.PropertyType,RValuePointer=n.RValuePointer,ContextExpression=Clone(n.ContextExpression)},

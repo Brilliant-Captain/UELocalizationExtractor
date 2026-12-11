@@ -1,3 +1,8 @@
+# 2.0.8 — 2026-12-11
+
+- Recognize and clone side-effect-free struct-member reads at Blueprint display conversion sites, including all four title/body reads in the Sample Project book widget.
+- Publish the structured extraction, automatic menu discovery, variable-length rebuilding and AI CSV workflow developed since 2.0.3.
+
 
 - Bind ordinary offset-based FString candidates to unique tagged properties before structural rebuilding. Verify offsets, source hashes and serialized-value uniqueness; ambiguous rows continue to use the structural worksheet.
 

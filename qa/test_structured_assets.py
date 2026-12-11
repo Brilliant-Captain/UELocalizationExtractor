@@ -6,6 +6,7 @@ EXE=Path(A.exe).resolve();ASSETS=Path(A.assets).resolve();BASE=Path(A.artifacts)
 SCENE='SampleProject/Content/SourceControl/LocalizationFramework/Scenes/DialogueTable.uasset'
 WIDGET='SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_TextPanel.uasset'
 MENU='SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/SmallWidgets/UI_DisplayLabel.uasset'
+BOOK='SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_StructReader.uasset'
 def rows(path):
  with Path(path).open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
 def save(path,data):
@@ -14,7 +15,7 @@ def hashes(root):return {p.relative_to(root).as_posix():hashlib.sha256(p.read_by
 class StructuredTests(unittest.TestCase):
  def setUp(self):
   self.root=RUN/self._testMethodName;self.root.mkdir();self.input=self.root/'input';self.n=0
-  for name in [SCENE,WIDGET,MENU,'SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_MainPanel.uasset']:
+  for name in [SCENE,WIDGET,MENU,BOOK,'SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_MainPanel.uasset']:
    for ext in ['.uasset','.uexp']:
     src=(ASSETS/name).with_suffix(ext);dst=(self.input/name).with_suffix(ext);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
   self.config=dict(input=str(self.input),output=str(self.root/'extract'),textMode='structured',version='UE4_25',assetFilter='Scenes/',package='none',name='Structured_P')
@@ -94,6 +95,11 @@ class StructuredTests(unittest.TestCase):
   c,row=self.ordinary();row['offset']=str(int(row['offset'])+1);save(c['csv'],[row]);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_ordinary_duplicate_offset_rejected(self):
   c,row=self.ordinary();save(c['csv'],[row,dict(row)]);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
+ def test_book_struct_fields_discovered(self):
+  p,r=self.runop('batchExtract',{**self.config,'textMode':'display-map','assetFilter':'Widgets/UI_StructReader'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['unsupportedTargets'],[]);self.assertEqual(r['failedAssets'],[]);self.assertEqual(len(r['targetAssets']),1);target=r['targetAssets'][0];self.assertEqual(target['asset'],BOOK);self.assertEqual(target['sites'],4);self.assertEqual(set(target['functions']),{'GetText_0','GetText_2'})
+ def test_book_struct_field_mapping_rebuild_and_pack(self):
+  c=self.mapconfig();c.update(assetFilter='',targetAssets=[BOOK],package='pak');p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['reverseVerified']);self.assertEqual([f['asset'] for f in r['files']],[BOOK]);dest=self.root/'book-unpacked';p=subprocess.run([str(EXE),'--unpack',r['package'],str(dest)],capture_output=True,text=True,encoding='utf-8',timeout=120);self.assertEqual(p.returncode,0,p.stderr)
+  for suffix in ['.uasset','.uexp']:self.assertEqual((Path(c['output'])/'assets'/BOOK).with_suffix(suffix).read_bytes(),(dest/BOOK).with_suffix(suffix).read_bytes())
  def test_display_map_duplicates_rejected(self):
   c=self.mapconfig();data=rows(c['csv']);data.append(dict(data[0]));save(c['csv'],data);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_ai_csv_export_keeps_structural_columns_and_rebuilds(self):
