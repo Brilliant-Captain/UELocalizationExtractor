@@ -93,7 +93,7 @@ internal static class ContainerUnpacker {
             for(var at=0;at+44<=length;++at) {
                 if(BinaryPrimitives.ReadUInt32LittleEndian(tail.AsSpan(at))!=0x5A6F12E1)continue;
                 var version=BinaryPrimitives.ReadInt32LittleEndian(tail.AsSpan(at+4));
-                if(version is <1 or >11)continue;
+                if(version is <1 or >12)continue;
                 var extra=version>=8?160:0;
                 if(length-at!=44+extra+(version==9?1:0)&&!(version==8&&length-at==44+128))continue;
                 var prefix=(version>=7?16:0)+(version>=4?1:0);

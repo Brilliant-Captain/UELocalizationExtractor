@@ -1,3 +1,8 @@
+# 2.0.9 — 2026-12-11
+
+- Support PAK v12 detection and extraction, including UTF-8 directory names and existing compression/encryption combinations.
+- Preserve UTF-8 directory names when writing v12 PAKs; reject unknown future versions explicitly.
+
 # 2.0.8 — 2026-12-11
 
 - Add structured asset extraction, automatic display-target discovery and variable-length resource rebuilding.

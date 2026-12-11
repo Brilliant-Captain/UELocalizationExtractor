@@ -608,7 +608,7 @@ impl Pak {
 
             let mut fdi_buf = vec![];
             let mut fdi_writer = io::Cursor::new(&mut fdi_buf);
-            generate_full_directory_index(&mut fdi_writer, &self.index.entries, &offsets)?;
+            generate_full_directory_index(&mut fdi_writer, &self.index.entries, &offsets, self.version)?;
 
             index_writer.write_u32::<LE>(1)?; // we have path hash index
             index_writer.write_u64::<LE>(path_hash_index_offset)?;
@@ -718,6 +718,7 @@ fn generate_full_directory_index<W: Write>(
     writer: &mut W,
     entries: &BTreeMap<String, super::entry::Entry>,
     offsets: &Vec<u32>,
+    version: Version,
 ) -> Result<(), super::Error> {
     let mut fdi: BTreeMap<&str, BTreeMap<&str, u32>> = Default::default();
     for (path, offset) in entries.keys().zip(offsets) {
@@ -734,14 +735,27 @@ fn generate_full_directory_index<W: Write>(
 
     writer.write_u32::<LE>(fdi.len() as u32)?;
     for (directory, files) in &fdi {
-        writer.write_string(directory)?;
+        write_directory_string(writer, directory, version)?;
         writer.write_u32::<LE>(files.len() as u32)?;
         for (filename, offset) in files {
-            writer.write_string(filename)?;
+            write_directory_string(writer, filename, version)?;
             writer.write_u32::<LE>(*offset)?;
         }
     }
 
+    Ok(())
+}
+
+fn write_directory_string<W: Write>(writer: &mut W, value: &str, version: Version) -> Result<(), Error> {
+    if version < Version::V12 {
+        return writer.write_string(value);
+    }
+    // v12 stores even non-ASCII directory components as length-prefixed UTF-8.
+    let length = u32::try_from(value.len() + 1)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "PAK directory name too long"))?;
+    writer.write_u32::<LE>(length)?;
+    writer.write_all(value.as_bytes())?;
+    writer.write_u8(0)?;
     Ok(())
 }
 

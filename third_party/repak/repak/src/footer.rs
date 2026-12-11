@@ -28,8 +28,13 @@ impl Footer {
         let encrypted =
             version.version_major() >= VersionMajor::IndexEncryption && reader.read_bool()?;
         let magic = reader.read_u32::<LE>()?;
-        let version_major =
-            VersionMajor::from_repr(reader.read_u32::<LE>()?).unwrap_or(version.version_major());
+        let raw_version = reader.read_u32::<LE>()?;
+        let version_major = VersionMajor::from_repr(raw_version).ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("unsupported PAK version: {raw_version}"),
+            )
+        })?;
         let index_offset = reader.read_u64::<LE>()?;
         let index_size = reader.read_u64::<LE>()?;
         let hash = Hash(reader.read_guid()?);
