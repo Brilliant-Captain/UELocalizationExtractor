@@ -85,6 +85,15 @@ class StructuredTests(unittest.TestCase):
   c=self.mapconfig();c['targetAssets']=[];p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_display_discovery_no_compatible_target_reported(self):
   p,r=self.runop('batchExtract',{**self.config,'assetFilter':'Scenes/','textMode':'display-map'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['status'],'no_display_targets');self.assertEqual(r['targetAssets'],[])
+ def ordinary(self):
+  self.extract();candidate=self.data[0];file=(self.input/SCENE).with_suffix('.uexp');text=candidate['source'];raw=text.encode('utf-8')+b'\0';import struct
+  needle=struct.pack('<i',len(raw))+raw;offset=file.read_bytes().index(needle);row=dict(asset=str(Path(SCENE).with_suffix('.uexp')).replace('\\','/'),offset=str(offset),source=text,translation='普通候选变长中文验证。',storage='FString candidate (review)',source_sha256=hashlib.sha256(file.read_bytes()).hexdigest());p=self.root/'ordinary.csv';save(p,[row]);return {**self.config,'csv':str(p),'reviewed':True,'textMode':'strings'},row
+ def test_ordinary_tagged_candidate_rebuild(self):
+  c,row=self.ordinary();p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['reverseVerified']);self.assertTrue((Path(c['output'])/'ordinary-input.csv').is_file())
+ def test_ordinary_wrong_offset_rejected(self):
+  c,row=self.ordinary();row['offset']=str(int(row['offset'])+1);save(c['csv'],[row]);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
+ def test_ordinary_duplicate_offset_rejected(self):
+  c,row=self.ordinary();save(c['csv'],[row,dict(row)]);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_display_map_duplicates_rejected(self):
   c=self.mapconfig();data=rows(c['csv']);data.append(dict(data[0]));save(c['csv'],data);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_ai_csv_export_keeps_structural_columns_and_rebuilds(self):

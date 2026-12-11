@@ -55,6 +55,7 @@ internal static class BatchProject {
     }
     internal static async Task<BatchPreview> Inspect(BatchConfig config,Action<string> log,CancellationToken token){
         if(config.TextMode=="display-map"||StructuredAssets.IsCsv(config.Csv))return await StructuredAssets.Inspect(config,log,token);
+        if(OrdinaryTaggedAdapter.Needs(config)){try{return (BatchPreview)await OrdinaryTaggedAdapter.Run(config,false,log,token);}catch(Exception ex)when(ex is not OperationCanceledException){var failed=new BatchPreview();failed.Errors.Add(ex.Message);return failed;}}
         var preview=new BatchPreview();List<BatchRow> rows;
         try{var loaded=Load(config);rows=loaded.Rows;preview.Rows=rows.Count;preview.Skipped=loaded.Skipped;}
         catch(Exception ex){preview.Errors.Add(ex.Message);return preview;}
@@ -87,6 +88,7 @@ internal static class BatchProject {
     }
     internal static async Task<object> Build(BatchConfig config,Action<string> log,CancellationToken token){
         if(config.TextMode=="display-map"||StructuredAssets.IsCsv(config.Csv))return await StructuredAssets.Build(config,log,token);
+        if(OrdinaryTaggedAdapter.Needs(config))return await OrdinaryTaggedAdapter.Run(config,true,log,token);
         var output=ProjectFiles.NewOutput(config.Output,config.Input,File.Exists(config.Container)?Path.GetDirectoryName(config.Container)!:config.Container);
         var csvHash=ProjectFiles.Hash(config.Csv);
         var preview=await Inspect(config,log,token);if(!preview.Ready)throw new IOException(string.Join("\n",preview.Errors));

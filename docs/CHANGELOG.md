@@ -1,4 +1,7 @@
 
+- Bind ordinary offset-based FString candidates to unique tagged properties before structural rebuilding. Verify offsets, source hashes and serialized-value uniqueness; ambiguous rows continue to use the structural worksheet.
+
+
 - Discover menu label candidates and compatible display widgets without knowing asset paths; export source evidence and allow target selection.
 - Replace the fixed 64-label guard with balanced expressions and generated-code size budgets; preserve exact matching and unmatched text.
 - Report unsupported display sites and static-discovery limits explicitly.
