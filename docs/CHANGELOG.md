@@ -1,3 +1,10 @@
+
+- Add structural DataTable/property/Blueprint display-text extraction with table, row, field and speaker context, punctuation dialogue and separate review/control candidates.
+- Rebuild variable-length FString/FText and Blueprint literals; relocate control-flow offsets, validate original package companions and verify output through a second parse.
+- Add scoped, exact dynamic-menu display mappings at pure string-to-text conversion sites.
+- Preserve normal CSV batch processing; structured CSVs carry stable keys for the existing AI translation workflow.
+- Original game assets remain unchanged. Game runtime rendering needs its own acceptance test.
+
 # 2.0.3 — 2026-12-11
 
 - 新增参数自动推荐及逐项手动锁定，按实际上下文安排输入、输出与批次；旧配置保留手动数值。

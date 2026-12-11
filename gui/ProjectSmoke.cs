@@ -17,7 +17,9 @@ public partial class MainWindow {
                 await Wait("!!document.querySelector('#batch-result') && document.querySelector('#batch-cancel').disabled");
                 var csv=await Text("document.querySelector('#batch-csv').value");
                 var records=CsvRecords.Read(csv).ToList();var source=Array.IndexOf(records[0],"source");var translation=Array.IndexOf(records[0],"translation");
-                foreach(var row in records.Skip(1))if(row[source]=="Automatic title")row[translation]="自动标题";
+                bool structured=settings.RootElement.TryGetProperty("structured",out var structuredFlag)&&structuredFlag.GetBoolean();
+                if(structured){Check(records[0].Contains("locator")&&records[0].Contains("key"),"Structured CSV metadata");Check((await Text("document.querySelector('#batch-text-mode').value"))=="structured","Structured mode selected");records[1][translation]="自动界面回归测试中文句子。";}
+                else foreach(var row in records.Skip(1))if(row[source]=="Automatic title")row[translation]="自动标题";
                 await File.WriteAllTextAsync(csv,string.Join("\r\n",records.Select(row=>string.Join(",",row.Select(v=>"\""+v.Replace("\"","\"\"")+"\""))))+"\r\n",new System.Text.UTF8Encoding(true));
             }
             var inspect=kind=="batch"?"batch-inspect":"font-read";var build=kind=="batch"?"batch-build":"font-replace";

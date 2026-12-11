@@ -10,13 +10,16 @@ internal static class AiExport {
         if(!draft&&p.Rows.Any(r=>r.Status is not ("accepted" or "blank_intentional" or "keep_original")))throw new IOException("Unresolved entries remain. Review them or export a draft snapshot.");
         string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6];string parent=Path.Combine(p.Directory,"exports"),stage=Path.Combine(parent,".tmp-"+id),output=Path.Combine(parent,(draft?"draft-":"")+id);Directory.CreateDirectory(stage);
         try {
-            var doc=LocresDocument.Read(p.Input);var entries=p.Rows.Select(r=>r.Entry with {Text=r.Status=="blank_intentional"?"":r.Status=="accepted"?r.Translation:r.Entry.Original}).ToList();
+            var doc=AiStructuredCsv.Read(p.Input);var entries=p.Rows.Select(r=>r.Entry with {Text=r.Status=="blank_intentional"?"":r.Status=="accepted"?r.Translation:r.Entry.Original}).ToList();
+            if(!AiStructuredCsv.IsSource(p.Input)){
             string file=Path.Combine(stage,"Game."+string.Concat(p.TargetLanguage.Where(c=>char.IsAsciiLetterOrDigit(c)||c=='-'))+".locres");doc.Write(file,entries);var back=LocresDocument.Read(file).Entries.ToDictionary(e=>(e.Namespace,e.Key));
             if(back.Count!=entries.Count||entries.Any(e=>!back.TryGetValue((e.Namespace,e.Key),out var a)||a.Text!=e.Text||a.SourceHash!=e.SourceHash||a.NamespaceHash!=e.NamespaceHash||a.KeyHash!=e.KeyHash))throw new IOException("Locres readback failed.");
+            }
             static string Cell(string s)=>"\""+s.Replace("\"","\"\"")+"\"";
             var csv=new StringBuilder("namespace,key,source,translation,source_hash,status,blank_reason,locked,origin\r\n");
             foreach(var r in p.Rows)csv.AppendLine(string.Join(",",new[]{r.Entry.Namespace,r.Entry.Key,r.Entry.Original,r.Status=="blank_intentional"?"":r.Translation,r.Entry.SourceHash.ToString(),r.Status,r.Note,r.Locked.ToString(),r.Origin}.Select(Cell)));
-            File.WriteAllText(Path.Combine(stage,"translations.csv"),csv.ToString(),new UTF8Encoding(true));
+            if(AiStructuredCsv.IsSource(p.Input))AiStructuredCsv.Write(p,Path.Combine(stage,"translations.csv"));
+            else File.WriteAllText(Path.Combine(stage,"translations.csv"),csv.ToString(),new UTF8Encoding(true));
             File.WriteAllText(Path.Combine(stage,"glossary.json"),JsonSerializer.Serialize(p.Terms,AiProject.Json));
             var terms=new StringBuilder("# "+p.Name+" · 术语表 / Glossary\n\n| Source | Target | Status | Context |\n|---|---|---|---|\n");
             static string Md(string s)=>s.Replace("|","\\|").Replace("\r","").Replace("\n","<br>");

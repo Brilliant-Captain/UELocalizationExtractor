@@ -17,3 +17,4 @@ VERSION defines the package version. The build uses pinned dependency hashes and
 Output / 输出：release/<VERSION>/UELocalizationExtractor.exe、UELocalizationExtractor-<VERSION>-win-x64.zip、SHA256SUMS.txt。
 
 Debug ICU libraries are not included by the release dependency bootstrap. Use the Release build configuration for the documented build.
+

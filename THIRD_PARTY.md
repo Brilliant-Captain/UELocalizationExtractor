@@ -21,3 +21,7 @@ Asset parsing and hash code from UE4LocalizationsTool by Amr Shaheen (2022), wit
 ## AI translation persistence (1.9.9)
 
 Microsoft.Data.Sqlite 9.0.0 / Microsoft.Data.Sqlite.Core 9.0.0 and System.Security.Cryptography.ProtectedData 9.0.0 are provided under the MIT license by the .NET Foundation and contributors. SQLitePCLRaw (transitive dependency) uses the Apache-2.0 license; the bundled SQLite engine is in the public domain. Package-specific notices accompany the dependency license archive used by the distribution.
+
+## Structured asset support
+
+UAssetAPI 1.1.0 (MIT, atenfyr), Newtonsoft.Json 13.0.3 (MIT, James Newton-King), and ZstdSharp.Port 0.8.1 (MIT, Oleg Stepanischev) are pinned NuGet dependencies. Notices are stored in `third_party/structured-licenses` and embedded in the runtime payload. ZstdSharp upstream commit: f8ec37192fa4037b6580a80ce83c5a7664a322f7.

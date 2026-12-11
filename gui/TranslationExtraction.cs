@@ -5,6 +5,7 @@ using System.Text.Json;
 namespace ExtractorGui;
 internal static class TranslationExtraction {
     internal static async Task<object> Run(BatchConfig config,Action<string> log,CancellationToken token){
+        if(config.TextMode=="structured")return await StructuredAssets.Extract(config,log,token);
         var input=Path.GetFullPath(config.Input);if(!Directory.Exists(input))throw new DirectoryNotFoundException(input);
         var output=ProjectFiles.NewOutput(config.Output,input);var parent=Path.GetDirectoryName(output)!;Directory.CreateDirectory(parent);
         var stage=Path.Combine(parent,".extract-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);

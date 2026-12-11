@@ -9,6 +9,7 @@ namespace ExtractorGui;
 internal sealed class AiRow {
     public TextEntry Entry { get; set; } = new(0,"","","","");
     public string Translation { get; set; } = "";
+    public string SourceContext { get; set; } = "";
     public string PreviousTranslation { get; set; } = "";
     public string Candidate { get; set; } = "";
     public string Status { get; set; } = "pending";
@@ -170,9 +171,9 @@ internal sealed class AiProject {
     internal static AiProject Create(string folder,string input,string background="",string rules="") {
         folder=Path.GetFullPath(folder);input=Path.GetFullPath(input);
         if(File.Exists(Path.Combine(folder,"project.db")))throw new IOException("Project exists. Open it to continue.");
-        string fingerprint=Hash(input);var doc=LocresDocument.Read(input);if(Hash(input)!=fingerprint)throw new IOException("Source changed during import.");
+        string fingerprint=Hash(input);var doc=AiStructuredCsv.Read(input);if(Hash(input)!=fingerprint)throw new IOException("Source changed during import.");
         var p=new AiProject {Directory=folder,Name=Path.GetFileNameWithoutExtension(input),Input=input,Fingerprint=fingerprint,Background=background,Rules=rules,Rows=doc.Entries.Select(e=>new AiRow {Entry=e}).ToList()};
-        p.ProviderId=p.Provider.Id;
+        AiStructuredCsv.AddContext(p);p.ProviderId=p.Provider.Id;
         if(UiLanguage.Current!="en"){p.Prompt=AiAppSettings.ChinesePrompt;p.ReviewPrompt=AiAppSettings.ChineseReviewPrompt;}p.Save();return p;
     }
     private SqliteConnection Connect() {
@@ -200,7 +201,7 @@ internal sealed class AiProject {
         cmd.CommandText="DELETE FROM history WHERE id=(SELECT MAX(id) FROM history)";cmd.ExecuteNonQuery();tx.Commit();Save();
     }
     internal int UpdateSource(string path) {
-        path=Path.GetFullPath(path);string fingerprint=Hash(path);var document=LocresDocument.Read(path);if(Hash(path)!=fingerprint)throw new IOException("Source changed during import.");
+        path=Path.GetFullPath(path);string fingerprint=Hash(path);var document=AiStructuredCsv.Read(path);if(Hash(path)!=fingerprint)throw new IOException("Source changed during import.");
         var old=Rows.ToDictionary(r=>(r.Entry.Namespace,r.Entry.Key));int reused=0;
         string versions=Path.Combine(Directory,"versions");System.IO.Directory.CreateDirectory(versions);
         File.WriteAllText(Path.Combine(versions,DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6]+".json"),JsonSerializer.Serialize(this,Json));
@@ -213,7 +214,7 @@ internal sealed class AiProject {
                 next.Add(new(){Entry=entry,PreviousTranslation=prior.Translation.Length>0?prior.Translation:prior.Candidate,Note="Source changed",Origin="previous version"});
             }else next.Add(new(){Entry=entry});
         }
-        Rows=next;Input=path;Fingerprint=fingerprint;Queue=[];TermsExtracted=[];RunState="idle";Run="";Snapshot="";SnapshotVersion=1;AdaptiveBatchSize=0;LastMessage="";WorkbenchInput="";WorkbenchRevision=0;Save(clearHistory:true);return reused;
+        Rows=next;Input=path;AiStructuredCsv.AddContext(this);Fingerprint=fingerprint;Queue=[];TermsExtracted=[];RunState="idle";Run="";Snapshot="";SnapshotVersion=1;AdaptiveBatchSize=0;LastMessage="";WorkbenchInput="";WorkbenchRevision=0;Save(clearHistory:true);return reused;
     }
     internal int Reuse(string path) {
         var updates=new Dictionary<(string,string), (string Text,uint? Hash,string? Source,string Status)>();

@@ -1,0 +1,77 @@
+using System.IO;
+using UAssetAPI;
+using UAssetAPI.ExportTypes;
+using UAssetAPI.Kismet.Bytecode;
+using UAssetAPI.Kismet.Bytecode.Expressions;
+using UAssetAPI.UnrealTypes;
+namespace ExtractorGui;
+
+internal static class BlueprintDisplayMap {
+    // Only repeat side-effect-free reads. Calls and computed expressions are excluded.
+    private static bool Pure(KismetExpression node)=>node is EX_LocalVariable or EX_InstanceVariable or EX_DefaultVariable or EX_StringConst or EX_UnicodeStringConst
+        ||node is EX_Context c&&Pure(c.ObjectExpression)&&Pure(c.ContextExpression);
+    internal static List<EX_FinalFunction> Sites(UAsset asset)=>asset.Exports.OfType<FunctionExport>()
+        .SelectMany(f=>BlueprintRelocation.Locate(asset,f).Nodes).Select(n=>n.Node).OfType<EX_FinalFunction>()
+        .Where(n=>n.StackNode.Index<0&&asset.Imports[-n.StackNode.Index-1].ObjectName.ToString()=="Conv_StringToText"&&n.Parameters.Length==1&&Pure(n.Parameters[0])).ToList();
+    private static KismetExpression Clone(KismetExpression node)=>node switch {
+        EX_LocalVariable n=>new EX_LocalVariable{Variable=n.Variable},
+        EX_InstanceVariable n=>new EX_InstanceVariable{Variable=n.Variable},
+        EX_DefaultVariable n=>new EX_DefaultVariable{Variable=n.Variable},
+        EX_UnicodeStringConst n=>new EX_UnicodeStringConst{Value=n.Value},
+        EX_StringConst n=>new EX_StringConst{Value=n.Value},
+        EX_Context n=>new EX_Context{ObjectExpression=Clone(n.ObjectExpression),Offset=n.Offset,PropertyType=n.PropertyType,RValuePointer=n.RValuePointer,ContextExpression=Clone(n.ContextExpression)},
+        _=>throw new IOException("Display mapping requires a pure string read")
+    };
+    private static FPackageIndex Import(UAsset asset,string name,string kind,FPackageIndex outer){
+        int found=asset.Imports.FindIndex(i=>i.ObjectName.ToString()==name&&i.ClassName.ToString()==kind&&i.OuterIndex.Index==outer.Index);
+        if(found>=0)return new FPackageIndex(-found-1);
+        asset.Imports.Add(new Import("/Script/CoreUObject",kind,outer,name,false,asset));return new FPackageIndex(-asset.Imports.Count);
+    }
+    internal static int Apply(UAsset asset,IReadOnlyList<(string Source,string Translation)> mappings){
+        var sites=Sites(asset);if(sites.Count==0)return 0;
+        var engine=Import(asset,"/Script/Engine","Package",new FPackageIndex(0));
+        var math=Import(asset,"KismetMathLibrary","Class",engine);var strings=Import(asset,"KismetStringLibrary","Class",engine);
+        var select=Import(asset,"SelectString","Function",math);var equal=Import(asset,"EqualEqual_StrStr","Function",strings);
+        // Capture virtual layouts before inserting expressions. The relocator accepts retained-node maps.
+        var layouts=asset.Exports.OfType<FunctionExport>().ToDictionary(f=>f, f=>BlueprintRelocation.Locate(asset,f));
+        var replacements=new Dictionary<KismetExpression,KismetExpression>();
+        foreach(var site in sites){
+            var original=site.Parameters[0];KismetExpression result=original;
+            foreach(var (source,translation) in mappings){
+                result=new EX_CallMath{StackNode=select,Parameters=[new EX_UnicodeStringConst{Value=translation},result,
+                    new EX_CallMath{StackNode=equal,Parameters=[Clone(original),new EX_UnicodeStringConst{Value=source}]}]};
+            }
+            site.Parameters[0]=result;replacements[original]=result;
+        }
+        RelocateRetained(asset,layouts,replacements);
+        return sites.Count;
+    }
+    private static void RelocateRetained(UAsset asset,Dictionary<FunctionExport,BlueprintRelocation.Layout> oldLayouts,Dictionary<KismetExpression,KismetExpression> replacements){
+        var maps=new Dictionary<int,Dictionary<uint,uint>>();
+        foreach(var (function,old) in oldLayouts){
+            var now=BlueprintRelocation.Locate(asset,function);var positions=now.Nodes.ToDictionary(n=>n.Node,n=>n.Offset);
+            var map=new Dictionary<uint,uint>{{old.End,now.End}};
+            foreach(var (node,offset) in old.Nodes)map[offset]=positions[replacements.GetValueOrDefault(node,node)];
+            maps[asset.Exports.IndexOf(function)+1]=map;
+            uint Move(uint value)=>map.TryGetValue(value,out var target)?target:throw new IOException("Unresolved display-map jump: "+value);
+            foreach(var (node,_) in old.Nodes){
+                switch(node){
+                    case EX_Jump n:n.CodeOffset=Move(n.CodeOffset);break;
+                    case EX_JumpIfNot n:n.CodeOffset=Move(n.CodeOffset);break;
+                    case EX_PushExecutionFlow n:n.PushingAddress=Move(n.PushingAddress);break;
+                    case EX_SkipOffsetConst n:n.Value=Move(n.Value);break;
+                    case EX_Context n:n.Offset=n.ContextExpression.GetSize(asset);break;
+                    case EX_SwitchValue n:n.EndGotoOffset=Move(n.EndGotoOffset);for(int c=0;c<n.Cases.Length;c++){var item=n.Cases[c];item.NextOffset=Move(item.NextOffset);n.Cases[c]=item;}break;
+                    case EX_Skip:if(old.End!=now.End)throw new IOException("Display-map EX_Skip needs a dedicated relative-span adapter");break;
+                }
+            }
+        }
+        foreach(var function in asset.Exports.OfType<FunctionExport>())foreach(var (node,_) in BlueprintRelocation.Locate(asset,function).Nodes){
+            if(node is EX_FinalFunction call&&call.StackNode.Index>0&&maps.TryGetValue(call.StackNode.Index,out var map)
+                &&asset.Exports[call.StackNode.Index-1].ObjectName.ToString().StartsWith("ExecuteUbergraph_",StringComparison.Ordinal)
+                &&call.Parameters.FirstOrDefault() is EX_IntConst entry){
+                if(!map.TryGetValue(checked((uint)entry.Value),out var target))throw new IOException("Unresolved mapped Ubergraph entry");entry.Value=checked((int)target);
+            }
+        }
+    }
+}

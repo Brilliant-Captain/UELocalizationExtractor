@@ -68,3 +68,5 @@ Bistarso Localization Team · QQ 1080203709 · https://space.bilibili.com/261836
 Translation formats: a separate page converts UnrealLocres CSV to PO and normalizes Unreal PO contexts, without Python. See the [guide](docs/guide.en.md#translation-formats).
 
 - Separate MOD packaging page combines translated locres and replaced fonts with automatic game paths, as single PAK or IoStore.
+
+[Structured assets and dynamic menus](docs/structured-assets.en.md)

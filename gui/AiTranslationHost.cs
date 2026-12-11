@@ -62,7 +62,7 @@ public partial class MainWindow {
             if(op=="pick") {
                 string field=AiActions.S(m,"field"),path="";
                 if(field is "project" or "open"){var dialog=new OpenFolderDialog {Title=UiLanguage.Pick("选择 AI 项目文件夹","Choose AI project folder")};if(dialog.ShowDialog(this)==true)path=dialog.FolderName;}
-                else {var dialog=new OpenFileDialog {CheckFileExists=true,Filter=field is "input" or "sourceUpdate"?"LOCRES (*.locres)|*.locres":field=="reuse"?"Locres / CSV (*.locres;*.csv)|*.locres;*.csv":field=="terms"?"Glossary (*.json;*.csv;*.md;*.txt)|*.json;*.csv;*.md;*.txt":"Text (*.txt;*.md)|*.txt;*.md"};if(dialog.ShowDialog(this)==true)path=dialog.FileName;}
+                else {var dialog=new OpenFileDialog {CheckFileExists=true,Filter=field is "input" or "sourceUpdate"?"Localization (*.locres;*.csv)|*.locres;*.csv":field=="reuse"?"Locres / CSV (*.locres;*.csv)|*.locres;*.csv":field=="terms"?"Glossary (*.json;*.csv;*.md;*.txt)|*.json;*.csv;*.md;*.txt":"Text (*.txt;*.md)|*.txt;*.md"};if(dialog.ShowDialog(this)==true)path=dialog.FileName;}
                 if(path.Length>0){if(field=="open"){_aiProject=AiProject.Load(path);BindAiProject();SendAi();}else Send(new {type="aiPicked",field,path,text=field is "background" or "rules"?AiActions.ReadContext(path):""});}return;
             }
             if(op=="create"){_aiProject=AiProject.Create(AiActions.S(m,"project"),AiActions.S(m,"input"),AiActions.S(m,"background"),AiActions.S(m,"rules"));BindAiProject(true);_aiPage=0;SendAi();return;}
@@ -105,8 +105,8 @@ public partial class MainWindow {
             if(op=="preview"){Send(new {type="aiResult",op,result=new AiRunner(p).Preview(p.Rows.Where(r=>r.Status=="pending").Take(3).ToList())});return;}
             if(op=="toWorkbench"||op=="toMod") {
                 if(_running||_workbench?.Dirty==true||_textDraftDirty)throw new IOException("Save the current text workbench before opening the AI output.");
-                string output=AiExport.Run(p,AiActions.B(m,"draft"));string file=Directory.GetFiles(output,"*.locres").Single();
-                if(op=="toWorkbench"){_workbench=TextWorkbench.Open(file);_textQuery=new();Send(new{type="textOpened"});SendTextView();}else Send(new{type="aiModFile",path=file});return;
+                string output=AiExport.Run(p,AiActions.B(m,"draft"));string file=AiStructuredCsv.IsSource(p.Input)?Path.Combine(output,"translations.csv"):Directory.GetFiles(output,"*.locres").Single();
+                if(op=="toWorkbench"){_workbench=TextWorkbench.Open(file);_textQuery=new();Send(new{type="textOpened"});SendTextView();}else if(AiStructuredCsv.IsSource(p.Input))Send(new{type="aiBatchFile",path=file});else Send(new{type="aiModFile",path=file});return;
             }
             var result=AiActions.Apply(p,m);Send(new {type="aiResult",op,result});SendAi();
         }catch(Exception e){Send(new {type="aiError",text=e.Message});SendAi();}

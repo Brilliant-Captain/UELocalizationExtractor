@@ -561,5 +561,18 @@
   "虚幻引擎": "Unreal Engine",
   "本地化提取": "Localization",
   "提取": "EXTRACT",
-  "编辑": "REVIEW"
+  "编辑": "REVIEW",
+  "文本提取模式": "Text extraction mode",
+  "普通字符串候选": "String candidates",
+  "结构化资产文本（数据表 / 蓝图）": "Structured assets (DataTables / Blueprints)",
+  "资产路径筛选（可选）": "Asset path filter (optional)",
+  "按表、行、字段定位文本；纯标点台词保留，控制项单独导出。请选择游戏引擎版本。": "Locate text by table, row and field. Keep punctuation dialogue and export control fields separately. Select the game engine version.",
+  "提取结构化资产文本": "Extract structured asset text",
+  "显示文本": "Display text",
+  "待复核候选": "Review candidates",
+  "控制项": "Control fields",
+  "部分资产解析失败": "Some assets failed to parse",
+  "动态菜单显示映射": "Dynamic menu display mapping",
+  "填写 source、translation 两列，选择目标控件路径和引擎版本，再预检生成。精确匹配原标签，最多 64 项。": "Fill source and translation columns, select the target widget path and engine version, then preflight and build. Exact label matching; up to 64 mappings.",
+  "结构化文本预览": "Structured text preview"
 }

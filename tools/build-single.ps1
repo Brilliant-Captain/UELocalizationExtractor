@@ -46,6 +46,11 @@ New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $exe = Join-Path $OutputDirectory 'UELocalizationExtractor.exe'
 Copy-Item -LiteralPath (Join-Path $publish 'UELocalizationExtractor.exe') -Destination $exe -Force
 if (-not $SkipTests) {
+    if ($env:UELE_STRUCTURED_FIXTURE) {
+        & python (Join-Path $repoRoot 'qa/test_structured_assets.py') --exe $exe --assets $env:UELE_STRUCTURED_FIXTURE --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+        if ($LASTEXITCODE -ne 0) { throw 'Structured asset regressions failed.' }
+    }
+
     & python (Join-Path $repoRoot 'qa/test_ai_parameters.py') --exe $exe --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'AI parameter regression tests failed.' }
 

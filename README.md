@@ -74,3 +74,5 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 本项目保留上游 [MIT NON-AI License](LICENSE)。该许可包含 AI 训练用途限制，不等同于标准 MIT 或 OSI 认可的许可；依赖组件使用各自许可。
 
 QQ 群：1080203709 · B站：https://space.bilibili.com/261836236
+
+[结构化资产与动态菜单说明](docs/structured-assets.zh-CN.md)
