@@ -22,3 +22,6 @@
 
 /third_party/ue4-localizations/bin/
 /third_party/ue4-localizations/obj/
+
+# Local design notes and private fixture manifests
+/docs/plans/

@@ -1,27 +1,9 @@
 # 2.0.8 — 2026-12-11
 
-- Recognize and clone side-effect-free struct-member reads at Blueprint display conversion sites, including all four title/body reads in the Sample Project book widget.
-- Publish the structured extraction, automatic menu discovery, variable-length rebuilding and AI CSV workflow developed since 2.0.3.
-
-
-- Bind ordinary offset-based FString candidates to unique tagged properties before structural rebuilding. Verify offsets, source hashes and serialized-value uniqueness; ambiguous rows continue to use the structural worksheet.
-
-
-- Discover menu label candidates and compatible display widgets without knowing asset paths; export source evidence and allow target selection.
-- Replace the fixed 64-label guard with balanced expressions and generated-code size budgets; preserve exact matching and unmatched text.
-- Report unsupported display sites and static-discovery limits explicitly.
-
-
-- Clarify batch processing modes: dynamic display mappings use an existing source/translation CSV and no longer show an unusable extraction button.
-- Place the required engine selector above structured extraction, replacing the misleading automatic option with a selection prompt. Display missing extraction/preflight fields beside their actions.
-- Show mode-specific path examples, CSV requirements and mapping instructions.
-
-
-- Add structural DataTable/property/Blueprint display-text extraction with table, row, field and speaker context, punctuation dialogue and separate review/control candidates.
-- Rebuild variable-length FString/FText and Blueprint literals; relocate control-flow offsets, validate original package companions and verify output through a second parse.
-- Add scoped, exact dynamic-menu display mappings at pure string-to-text conversion sites.
-- Preserve normal CSV batch processing; structured CSVs carry stable keys for the existing AI translation workflow.
-- Original game assets remain unchanged. Game runtime rendering needs its own acceptance test.
+- Add structured asset extraction, automatic display-target discovery and variable-length resource rebuilding.
+- Support pure struct-member display reads and scoped mappings with generated-code size checks.
+- Preserve structural locators and hashes through AI CSV translation.
+- Verify ordinary FString candidates against unique properties before rebuilding.
 
 # 2.0.3 — 2026-12-11
 

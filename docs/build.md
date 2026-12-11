@@ -18,3 +18,4 @@ Output / 输出：release/<VERSION>/UELocalizationExtractor.exe、UELocalization
 
 Debug ICU libraries are not included by the release dependency bootstrap. Use the Release build configuration for the documented build.
 
+Optional external-asset tests use `UELE_STRUCTURED_FIXTURE` for the asset root and `UELE_STRUCTURED_MANIFEST` for a local JSON manifest. The manifest supplies table, textWidget, displayWidget, structWidget and menuOwner paths, plus expected structFunctions. Fixture content and manifests remain outside published source.

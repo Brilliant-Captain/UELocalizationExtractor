@@ -1,12 +1,12 @@
-"""Structured legacy asset regression. Supply a local Sample Project extraction; game data stays external."""
-import argparse,csv,hashlib,json,shutil,subprocess,tempfile,unittest
+"""Asset serialization regression using a caller-supplied fixture manifest."""
+import argparse,os,csv,hashlib,json,shutil,subprocess,tempfile,unittest
 from pathlib import Path
-P=argparse.ArgumentParser();P.add_argument('--exe',required=True);P.add_argument('--assets',required=True);P.add_argument('--artifacts',required=True);P.add_argument('--gui',action='store_true');A,EXTRA=P.parse_known_args()
+P=argparse.ArgumentParser();P.add_argument('--exe',required=True);P.add_argument('--assets',required=True);P.add_argument('--artifacts',required=True);P.add_argument('--fixture-manifest',default=os.environ.get('UELE_STRUCTURED_MANIFEST'));P.add_argument('--gui',action='store_true');A,EXTRA=P.parse_known_args()
 EXE=Path(A.exe).resolve();ASSETS=Path(A.assets).resolve();BASE=Path(A.artifacts).resolve();BASE.mkdir(parents=True,exist_ok=True);RUN=Path(tempfile.mkdtemp(prefix='structured-',dir=BASE))
-SCENE='SampleProject/Content/SourceControl/LocalizationFramework/Scenes/DialogueTable.uasset'
-WIDGET='SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_TextPanel.uasset'
-MENU='SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/SmallWidgets/UI_DisplayLabel.uasset'
-BOOK='SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_StructReader.uasset'
+MANIFEST=Path(A.fixture_manifest) if A.fixture_manifest else ASSETS/'structured-fixtures.json'
+FIXTURE=json.loads(MANIFEST.read_text(encoding='utf-8-sig'))
+SCENE=FIXTURE['table'];WIDGET=FIXTURE['textWidget'];MENU=FIXTURE['displayWidget'];BOOK=FIXTURE['structWidget'];OWNER=FIXTURE['menuOwner']
+
 def rows(path):
  with Path(path).open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
 def save(path,data):
@@ -15,19 +15,19 @@ def hashes(root):return {p.relative_to(root).as_posix():hashlib.sha256(p.read_by
 class StructuredTests(unittest.TestCase):
  def setUp(self):
   self.root=RUN/self._testMethodName;self.root.mkdir();self.input=self.root/'input';self.n=0
-  for name in [SCENE,WIDGET,MENU,BOOK,'SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_MainPanel.uasset']:
+  for name in [SCENE,WIDGET,MENU,BOOK,OWNER]:
    for ext in ['.uasset','.uexp']:
     src=(ASSETS/name).with_suffix(ext);dst=(self.input/name).with_suffix(ext);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
-  self.config=dict(input=str(self.input),output=str(self.root/'extract'),textMode='structured',version='UE4_25',assetFilter='Scenes/',package='none',name='Structured_P')
+  self.config=dict(input=str(self.input),output=str(self.root/'extract'),textMode='structured',version='UE4_25',assetFilter=SCENE,package='none',name='Structured_P')
  def runop(self,action,config=None):
   self.n+=1;settings=self.root/f'settings-{self.n}.json';settings.write_text(json.dumps(config or self.config),encoding='utf-8');before=hashes(self.input)
   p=subprocess.run([str(EXE),'--project',action,str(settings)],capture_output=True,text=True,encoding='utf-8',timeout=120)
   self.assertEqual(hashes(self.input),before,'Original files modified');self.assertFalse(list(self.root.glob('.structured-*')),'Staging leaked')
   return p,json.loads(p.stdout) if p.stdout.strip() else None
- def extract(self,filter='Scenes/'):
+ def extract(self,filter=SCENE):
   p,r=self.runop('batchExtract',{**self.config,'assetFilter':filter,'output':str(self.root/f'extract-{self.n}')});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['failedAssets'],[]);self.csv=Path(r['csv']);self.data=rows(self.csv);self.config.update(csv=str(self.csv),output=str(self.root/'build'));return r
  def translate(self,kind=None):
-  self.extract('Widgets/UI_TextPanel' if kind else 'Scenes/');r=next((r for r in self.data if r['storage']==kind),self.data[0]);r['translation']='中文验证：这是一段明显更长的译文，用于检查资源重建和完整读回。';save(self.csv,self.data);return r
+  self.extract(WIDGET if kind else SCENE);r=next((r for r in self.data if r['storage']==kind),self.data[0]);r['translation']='中文验证：这是一段明显更长的译文，用于检查资源重建和完整读回。';save(self.csv,self.data);return r
  def test_table_context_and_punctuation(self):
   r=self.extract();self.assertTrue(any(x['source']=='...?' for x in self.data));self.assertTrue(all(x['row'] and 'Speaker=' in x['context'] for x in self.data));self.assertTrue(all('.uexp=' in x['companion_sha256'] for x in self.data));self.assertGreater(r['controlRecords'],0)
  def test_scene_variable_length_rebuild(self):
@@ -68,9 +68,9 @@ class StructuredTests(unittest.TestCase):
   self.translate();p,r=self.runop('batchBuild',{**self.config,'package':'pak'});self.assertEqual(p.returncode,0,p.stderr);dest=self.root/'unpacked';p=subprocess.run([str(EXE),'--unpack',r['package'],str(dest)],capture_output=True,text=True,encoding='utf-8',timeout=120);self.assertEqual(p.returncode,0,p.stderr)
   for name,digest in hashes(self.root/'build/assets').items():self.assertEqual(hashlib.sha256((dest/name).read_bytes()).hexdigest(),digest)
  def mapconfig(self):
-  file=self.root/'mapping.csv';save(file,[dict(source='CONTINUE',translation='继续游戏'),dict(source='Autosave',translation='自动存档')]);return {**self.config,'textMode':'display-map','csv':str(file),'output':str(self.root/'mapped'),'assetFilter':'SmallWidgets/UI_DisplayLabel'}
+  file=self.root/'mapping.csv';save(file,[dict(source='CONTINUE',translation='继续'),dict(source='Autosave',translation='自动存档')]);return {**self.config,'textMode':'display-map','csv':str(file),'output':str(self.root/'mapped'),'assetFilter':MENU}
  def test_display_map_rebuild(self):
-  c=self.mapconfig();p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['reverseVerified']);data=(Path(c['output'])/'assets'/MENU).with_suffix('.uexp').read_bytes();self.assertIn('继续游戏'.encode('utf-16le'),data);self.assertIn('CONTINUE'.encode('utf-16le'),data)
+  c=self.mapconfig();p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['reverseVerified']);data=(Path(c['output'])/'assets'/MENU).with_suffix('.uexp').read_bytes();self.assertIn('继续'.encode('utf-16le'),data);self.assertIn('CONTINUE'.encode('utf-16le'),data)
  def test_display_map_auto_targets_without_filter(self):
   c=self.mapconfig();c['assetFilter']='';p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,0,p.stderr);self.assertGreaterEqual(len(r['files']),3)
  def test_display_map_more_than_64_labels(self):
@@ -85,7 +85,7 @@ class StructuredTests(unittest.TestCase):
  def test_display_map_empty_selection_rejected(self):
   c=self.mapconfig();c['targetAssets']=[];p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_display_discovery_no_compatible_target_reported(self):
-  p,r=self.runop('batchExtract',{**self.config,'assetFilter':'Scenes/','textMode':'display-map'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['status'],'no_display_targets');self.assertEqual(r['targetAssets'],[])
+  p,r=self.runop('batchExtract',{**self.config,'assetFilter':SCENE,'textMode':'display-map'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['status'],'no_display_targets');self.assertEqual(r['targetAssets'],[])
  def ordinary(self):
   self.extract();candidate=self.data[0];file=(self.input/SCENE).with_suffix('.uexp');text=candidate['source'];raw=text.encode('utf-8')+b'\0';import struct
   needle=struct.pack('<i',len(raw))+raw;offset=file.read_bytes().index(needle);row=dict(asset=str(Path(SCENE).with_suffix('.uexp')).replace('\\','/'),offset=str(offset),source=text,translation='普通候选变长中文验证。',storage='FString candidate (review)',source_sha256=hashlib.sha256(file.read_bytes()).hexdigest());p=self.root/'ordinary.csv';save(p,[row]);return {**self.config,'csv':str(p),'reviewed':True,'textMode':'strings'},row
@@ -96,7 +96,7 @@ class StructuredTests(unittest.TestCase):
  def test_ordinary_duplicate_offset_rejected(self):
   c,row=self.ordinary();save(c['csv'],[row,dict(row)]);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_book_struct_fields_discovered(self):
-  p,r=self.runop('batchExtract',{**self.config,'textMode':'display-map','assetFilter':'Widgets/UI_StructReader'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['unsupportedTargets'],[]);self.assertEqual(r['failedAssets'],[]);self.assertEqual(len(r['targetAssets']),1);target=r['targetAssets'][0];self.assertEqual(target['asset'],BOOK);self.assertEqual(target['sites'],4);self.assertEqual(set(target['functions']),{'GetText_0','GetText_2'})
+  p,r=self.runop('batchExtract',{**self.config,'textMode':'display-map','assetFilter':BOOK});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['unsupportedTargets'],[]);self.assertEqual(r['failedAssets'],[]);self.assertEqual(len(r['targetAssets']),1);target=r['targetAssets'][0];self.assertEqual(target['asset'],BOOK);self.assertEqual(target['sites'],4);self.assertEqual(set(target['functions']),set(FIXTURE['structFunctions']))
  def test_book_struct_field_mapping_rebuild_and_pack(self):
   c=self.mapconfig();c.update(assetFilter='',targetAssets=[BOOK],package='pak');p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['reverseVerified']);self.assertEqual([f['asset'] for f in r['files']],[BOOK]);dest=self.root/'book-unpacked';p=subprocess.run([str(EXE),'--unpack',r['package'],str(dest)],capture_output=True,text=True,encoding='utf-8',timeout=120);self.assertEqual(p.returncode,0,p.stderr)
   for suffix in ['.uasset','.uexp']:self.assertEqual((Path(c['output'])/'assets'/BOOK).with_suffix(suffix).read_bytes(),(dest/BOOK).with_suffix(suffix).read_bytes())
