@@ -1,4 +1,9 @@
 
+- Clarify batch processing modes: dynamic display mappings use an existing source/translation CSV and no longer show an unusable extraction button.
+- Place the required engine selector above structured extraction, replacing the misleading automatic option with a selection prompt. Display missing extraction/preflight fields beside their actions.
+- Show mode-specific path examples, CSV requirements and mapping instructions.
+
+
 - Add structural DataTable/property/Blueprint display-text extraction with table, row, field and speaker context, punctuation dialogue and separate review/control candidates.
 - Rebuild variable-length FString/FText and Blueprint literals; relocate control-flow offsets, validate original package companions and verify output through a second parse.
 - Add scoped, exact dynamic-menu display mappings at pure string-to-text conversion sites.

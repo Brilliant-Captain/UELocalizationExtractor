@@ -574,5 +574,21 @@
   "部分资产解析失败": "Some assets failed to parse",
   "动态菜单显示映射": "Dynamic menu display mapping",
   "填写 source、translation 两列，选择目标控件路径和引擎版本，再预检生成。精确匹配原标签，最多 64 项。": "Fill source and translation columns, select the target widget path and engine version, then preflight and build. Exact label matching; up to 64 mappings.",
-  "结构化文本预览": "Structured text preview"
+  "结构化文本预览": "Structured text preview",
+  "处理模式": "Processing mode",
+  "动态菜单显示映射（回填）": "Dynamic menu display mapping (rebuild)",
+  "（必填）": " (required)",
+  "请选择引擎版本": "Choose an engine version",
+  "目标控件路径筛选（必填）": "Target widget path filter (required)",
+  "目标控件路径筛选": "Target widget path filter",
+  "填写目标菜单控件的资源路径片段，将映射应用到匹配的控件。": "Enter a path fragment to apply mappings to matching menu widgets.",
+  "此模式读取已有中英对照 CSV，在菜单显示时应用译文。需要提取原文时，请切换到结构化资产文本或普通字符串候选。": "This mode applies translations from an existing bilingual CSV when menus display text. To extract source text, choose Structured assets or String candidates.",
+  "映射 CSV 只需 source、translation 两列。填写译文后，点击下方“预检译文”。": "Mapping CSVs need only source and translation columns. Fill the translations, then select Preflight translations below.",
+  "按大小写精确匹配原标签，最多 64 项；原标签继续用于游戏逻辑。": "Match original labels exactly, including case, with up to 64 entries. Game logic retains the original labels.",
+  "提取前请填写：": "Required for extraction: ",
+  "提取条件已齐备，可以开始。": "Ready to extract.",
+  "生成的 CSV 保留资产、表名、行名、字段与上下文。填写 translation 列后，预检并回填。": "The CSV preserves assets, tables, rows, fields and context. Fill the translation column, then preflight and rebuild.",
+  "必需列：source、translation。空译文跳过。": "Required columns: source, translation. Blank translations are skipped.",
+  "保留提取 CSV 的结构化定位与校验列，只填写 translation；空译文跳过。": "Preserve structural locators and hashes in the extracted CSV. Fill only translation; blank translations are skipped.",
+  "预检前请填写：": "Required for preflight: "
 }

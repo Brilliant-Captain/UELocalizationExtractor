@@ -137,6 +137,11 @@ class WorkflowTests(unittest.TestCase):
    for i in range(60):
     name="Game/Copy"+str(i)+".uasset";(self.input/name).write_bytes(zen());wr.writerow({"asset":name,"offset":145,"source":"Hello {0}","translation":"你好 {0}","storage":"Invariant FText"})
   settings=self.root/"gui.json";settings.write_text(json.dumps({"kind":"batch","cancel":True,"config":config}),encoding="utf-8");self.smoke(settings);self.assertFalse(self.output.exists())
+ @unittest.skipUnless(ARGS.gui,"GUI not selected")
+ def test_gui_batch_mode_requirements(self):
+  settings=self.root/"modes.json";settings.write_text(json.dumps({"kind":"batch","modeChecks":True,"config":{}}),encoding="utf-8");self.smoke(settings)
+ def test_mapping_mode_extract_reports_the_correct_action(self):
+  p,r=self.project("batchExtract",{"textMode":"display-map","input":str(self.input),"output":str(self.output)});self.assertNotEqual(p.returncode,0);self.assertFalse(self.output.exists());self.assertTrue("回填" in p.stderr or "rebuild mode" in p.stderr)
  def smoke(self,settings):
   record=self.root/"smoke";p=subprocess.run([str(EXE),"--smoke-project",str(settings),str(record)],capture_output=True,timeout=90)
   error=Path(str(record)+".project-error.txt");self.assertEqual(p.returncode,0,error.read_text(encoding="utf-8-sig") if error.exists() else p.stderr)

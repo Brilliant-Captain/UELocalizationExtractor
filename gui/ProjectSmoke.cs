@@ -12,6 +12,32 @@ public partial class MainWindow {
             using var settings=JsonDocument.Parse(File.ReadAllText(_args[1]));var kind=settings.RootElement.GetProperty("kind").GetString()!;
             await Task.Delay(200);await Browser.ExecuteScriptAsync("document.querySelector('#"+kind+"-navigation').click()");await Task.Delay(150);
             Send(new{type="projectConfig",kind,config=settings.RootElement.GetProperty("config")});await Task.Delay(150);
+            if(settings.RootElement.TryGetProperty("modeChecks",out var modeChecks)&&modeChecks.GetBoolean()){
+                async Task Set(string id,string value){await Browser.ExecuteScriptAsync("(()=>{const n=document.getElementById("+JsonSerializer.Serialize(id)+");const proto=n.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(n,"+JsonSerializer.Serialize(value)+");n.dispatchEvent(new Event(n.tagName==='SELECT'?'change':'input',{bubbles:true}));})()");await Task.Delay(80);}
+                async Task<bool> Bool(string expression)=>JsonSerializer.Deserialize<bool>(await Browser.ExecuteScriptAsync(expression));
+                foreach(var language in new[]{"zh-CN","en"}){
+                    await Set("language-select",language);await Wait("document.documentElement.lang==="+JsonSerializer.Serialize(language));
+                    Send(new{type="projectConfig",kind="batch",config=new{input="",extractOutput="",csv="",output="",version="",assetFilter="",textMode="strings"}});await Task.Delay(100);
+                    Check(await Bool("document.querySelector('#batch-extract').disabled"),"Missing paths disable normal extraction");
+                    Check((await Text("document.querySelector('#batch-extract-requirements').textContent")).Contains(language=="en"?"Required":"提取前"),"Visible missing-field reason");
+                    await Set("batch-input","C:\\fixture");await Set("batch-extractOutput","C:\\output");
+                    Check(!await Bool("document.querySelector('#batch-extract').disabled"),"Normal extraction accepts automatic engine");
+                    await Set("batch-text-mode","structured");Check(await Bool("document.querySelector('#batch-extract').disabled"),"Structured mode requires engine");
+                    Check((await Text("document.querySelector('#batch-version option:checked').textContent")).Contains(language=="en"?"Choose":"请选择"),"Explicit engine placeholder");
+                    Check(await Bool("!!(document.querySelector('#batch-version').compareDocumentPosition(document.querySelector('#batch-extract')) & Node.DOCUMENT_POSITION_FOLLOWING)"),"Engine appears above extraction");
+                    await Set("batch-version","UE4_25");Check(!await Bool("document.querySelector('#batch-extract').disabled"),"Structured extraction becomes enabled");
+                    await Set("batch-extractOutput","");Check(await Bool("document.querySelector('#batch-extract').disabled"),"Output requirement remains enforced");await Set("batch-extractOutput","C:\\output");
+                    await Set("batch-text-mode","display-map");Check(await Bool("!document.querySelector('#batch-extract') && !document.querySelector('#batch-extractOutput')"),"Mapping mode omits extraction controls");
+                    Check(await Bool("!!document.querySelector('#batch-mapping-help') && document.querySelector('#batch-asset-filter').getAttribute('aria-required')==='true'"),"Mapping help and required scope");
+                    var help=await Text("document.querySelector('#batch-csv-help').textContent");Check(help.Contains("source")&&help.Contains("translation")&&!help.Contains("offset"),"Mapping CSV needs only two columns");
+                    await Set("batch-csv","C:\\mapping.csv");Check(await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping scope required");
+                    await Set("batch-asset-filter","Widgets/Menu");Check(!await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping ready for preflight");
+                    await Set("batch-version","");Check(await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping engine required");
+                    await Set("batch-text-mode","strings");Check(!await Bool("document.querySelector('#batch-extract').disabled"),"Mode switch restores normal extraction");
+                    Check(await Bool("document.querySelectorAll('#batch-version').length===1"),"Single engine selector");
+                }
+                await File.WriteAllTextAsync(_args[2]+".project-test.json","{\"success\":true,\"modes\":3,\"languages\":2}");Application.Current.Shutdown(0);return;
+            }
             if(settings.RootElement.TryGetProperty("autoExtract",out var automatic)&&automatic.GetBoolean()){
                 await Browser.ExecuteScriptAsync("document.querySelector('#batch-extract').click()");
                 await Wait("!!document.querySelector('#batch-result') && document.querySelector('#batch-cancel').disabled");
