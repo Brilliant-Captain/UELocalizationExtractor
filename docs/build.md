@@ -15,7 +15,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/build.ps1
 VERSION defines the package version. The build uses pinned dependency hashes and Cargo/npm lockfiles. UELE_DEPENDENCY_CACHE may point to a folder containing the pinned ICU release libraries; hashes are checked before use.
 
 Output / 输出：release/<VERSION>/UELocalizationExtractor.exe、UELocalizationExtractor-<VERSION>-win-x64.zip、SHA256SUMS.txt。
+Generated files remain outside Git.
 
 Debug ICU libraries are not included by the release dependency bootstrap. Use the Release build configuration for the documented build.
 
-Optional external-asset tests use `UELE_STRUCTURED_FIXTURE` for the asset root and `UELE_STRUCTURED_MANIFEST` for a local JSON manifest. The manifest supplies table, textWidget, displayWidget, structWidget and menuOwner paths, plus expected structFunctions. Fixture content and manifests remain outside published source.

@@ -14,4 +14,3 @@ Grouped expressions limit nesting growth. Generated-code budgets are 1 MiB per d
 
 Outputs contain rebuilt resources, original backups, input worksheets and verification reports. Resources are parsed again and companion hashes are checked. Packaging readback does not establish display compatibility in every runtime environment.
 
-External fixture tests use a caller-supplied manifest of resource roles and paths. See the build guide.
