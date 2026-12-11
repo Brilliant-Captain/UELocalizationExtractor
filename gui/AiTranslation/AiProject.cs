@@ -20,6 +20,8 @@ internal sealed class AiRow {
     public List<string> Issues { get; set; } = [];
 }
 internal sealed class AiTerm {
+    public string Origin { get; set; } = "";
+    internal bool IsAiCandidate => Status=="draft"&&(Origin=="ai"||Origin.Length==0&&Note=="AI suggestion");
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public string Concept { get; set; } = "";
     public string Source { get; set; } = "";
@@ -145,6 +147,7 @@ internal sealed class AiProject {
     public string LastMessage { get; set; } = "";
     public string Snapshot { get; set; } = "";
     public List<int> TermsExtracted { get; set; } = [];
+    public string TermsExtractionSnapshot { get; set; } = "";
     public List<int> Queue { get; set; } = [];
     public long Revision { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public string Directory { get; set; } = "";
@@ -197,7 +200,7 @@ internal sealed class AiProject {
     internal void Undo() {
         using var c=Connect();using var tx=c.BeginTransaction();using var cmd=c.CreateCommand();cmd.Transaction=tx;cmd.CommandText="SELECT json FROM history ORDER BY id DESC LIMIT 1";
         if(cmd.ExecuteScalar() is not string s)return;
-        var old=JsonSerializer.Deserialize<AiProject>(s,Json)!;Rows=old.Rows;Terms=old.Terms;if(Run==old.Run)Queue=[..old.Queue];
+        var old=JsonSerializer.Deserialize<AiProject>(s,Json)!;Rows=old.Rows;Terms=old.Terms;TermsExtracted=old.TermsExtracted;TermsExtractionSnapshot=old.TermsExtractionSnapshot;if(Run==old.Run)Queue=[..old.Queue];
         cmd.CommandText="DELETE FROM history WHERE id=(SELECT MAX(id) FROM history)";cmd.ExecuteNonQuery();tx.Commit();Save();
     }
     internal int UpdateSource(string path) {

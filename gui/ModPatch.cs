@@ -122,11 +122,16 @@ internal static class ModPatch {
             var packages=Directory.GetFiles(packageDirectory).Order(StringComparer.OrdinalIgnoreCase).Select(path=>new{name=Path.GetFileName(path),path=Path.Combine(output,"mod",Path.GetFileName(path)),bytes=new FileInfo(path).Length,sha256=ProjectFiles.Hash(path)}).ToArray();
             var result=new{status="complete",output,packageDirectory=Path.Combine(output,"mod"),package=config.Package,version=config.Version,gameRoot=preview.GameRoot,locresTarget=preview.LocresTarget,fontCount=preview.FontCount,fileCount=preview.Files.Count,packages,readbackVerified=true,originalsUnchanged=true,files=preview.Files};
             await ProjectFiles.Save(Path.Combine(staging,"patch.json"),result,token);
-            await File.WriteAllTextAsync(Path.Combine(staging,"INSTALL.txt"),
-                "将 mod 目录中的全部文件一起复制到游戏的 "+preview.GameRoot+"/Content/Paks/~mods。\n"+
-                "Copy all files from mod together into the game's "+preview.GameRoot+"/Content/Paks/~mods directory.\n"+
-                "IoStore: keep the same-name .pak, .utoc and .ucas together. locres and ufont data are in the companion PAK.\n"+
-                "卸载 / Uninstall: remove only this patch's same-name files. Game loading depends on its mod support and matching localization paths.\n",token);
+            string installPath=preview.GameRoot+"/Content/Paks/~mods";
+            string install="安装说明 / Installation\n\n"+
+                "安装：将 mod 目录中的全部文件一起复制到游戏的 "+installPath+" 目录。\n"+
+                "Install: copy all files from the mod folder together into the game's "+installPath+" directory.\n\n";
+            install+=config.Package=="pak"
+                ?"配套文件：译文 locres 和字体 ufont 保存在此 PAK 中。\nFiles: the PAK contains the locres translations and ufont data.\n\n"
+                :"配套文件：IoStore 的同名 .pak、.utoc 和 .ucas 必须一起使用；译文 locres 和字体 ufont 保存在配套 PAK 中。\nFiles: keep the same-name IoStore .pak, .utoc and .ucas together; locres translations and ufont data are in the companion PAK.\n\n";
+            install+="卸载：仅移除本补丁的同名文件。\nUninstall: remove only this patch's same-name files.\n\n"+
+                "加载条件：游戏需要支持 MOD，并且本地化路径应与游戏实际使用的路径一致。\nLoading requirements: the game must support mods, and the localization paths must match those used by the game.\n";
+            await File.WriteAllTextAsync(Path.Combine(staging,"INSTALL.txt"),install,token);
             token.ThrowIfCancellationRequested();Directory.Move(staging,output);return result;
         }finally{if(Directory.Exists(staging))Directory.Delete(staging,true);}
     }

@@ -27,6 +27,7 @@ const zh:Record<string,string>={
  'Network error; provider billing may have occurred.':'网络请求未完成；提供商可能已收到请求，请检查连接后继续。',
  'Provider response exceeds 8 MiB.':'提供商回复超过 8 MiB，请缩小批次。','Invalid provider response':'提供商回复格式异常，请检查接口地址、模型及请求详情。',
  'Model list exceeds limit.':'模型列表超过读取上限，请手动填写模型名。','Expected a JSON object.':'模型应返回 JSON 对象。','Duplicate, unknown or invalid response ID.':'模型返回了重复、未知或格式无效的条目标识。','Missing response ID':'模型回复遗漏了该条文本。',
+ 'Glossary changed. Refresh the selection before applying changes.':'术语库已更新，请重新选择词条。','Select terms first.':'请先选择术语。','Choose a JSON or CSV glossary file.':'请选择 JSON 或 CSV 术语文件。','Choose a glossary path different from the source file.':'请另选术语保存位置，保留原文文件。',
  'Missing term extraction IDs. Retry to continue this batch.':'术语提取回复遗漏了部分条目，再次提取将继续本批次。',
  'Empty translation':'译文为空','Embedded NUL':'译文包含无效的空字符','Tags / placeholders / line breaks differ':'标签、占位符或换行与原文不一致','Tag sequence differs':'标签顺序与原文不一致','Numbers differ':'数字与原文不一致','Unclosed placeholder.':'原文占位符未闭合，请复核。','Protected token missing or duplicated.':'受保护的格式标记缺失或重复。','Unknown protected token.':'回复出现了未知的格式标记。',
  'Pause the AI task before changing project data.':'请先暂停 AI 任务，再修改项目设置。','Pause the AI task first.':'请先暂停 AI 任务。','Source changed. Import the new source as a new project version.':'原文文件已在磁盘上变化，请通过“更新原文词表”导入新版。','Source changed during import.':'导入期间原文文件发生变化，请重新导入。','Project changed. Refresh before applying this edit.':'项目已更新，请刷新后再保存本次编辑。',
@@ -46,6 +47,7 @@ export function aiMessage(value:string|undefined,language:string):string {
  m=value.match(/^Output limit reached: (\d+)$/);if(m)return `模型输出达到本次 ${m[1]} 的上限。`;
  m=value.match(/^(?:Provider returned HTTP |Model list: HTTP )(\d+)/);if(m)return `接口返回 ${m[1]}：${http[m[1]]||(Number(m[1])>=500?'提供商服务暂时异常，请稍后重试。':'请检查接口配置和请求详情。')}`;
  m=value.match(/^HTTP (\d+)$/);if(m)return `接口状态 ${m[1]}${http[m[1]]?'：'+http[m[1]]:''}`;
+ m=value.match(/^Deleted terms: (\d+)$/);if(m)return `已删除 ${m[1]} 个术语，可撤销。`;
  m=value.match(/^Updated entries: (\d+)$/);if(m)return `已批量修改 ${m[1]} 条，可一次撤销。`;
  m=value.match(/^Reused entries: (\d+)$/);if(m)return `已复用 ${m[1]} 条译文。`;
  const prefixes:Record<string,string>={'Terminology: ':'术语不一致：','Ambiguous term: ':'术语存在歧义：','Deprecated term: ':'使用了不推荐的译名：','Resolve validation issues before export: ':'导出前请处理校验问题：'};

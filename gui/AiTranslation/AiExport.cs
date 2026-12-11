@@ -4,6 +4,26 @@ using System.Text.Json;
 
 namespace ExtractorGui;
 internal static class AiExport {
+    internal static string WriteTerms(AiProject p,List<AiTerm> terms,string path,bool overwrite=false) {
+        path=Path.GetFullPath(path);string extension=Path.GetExtension(path).ToLowerInvariant();
+        if(extension is not (".json" or ".csv"))throw new IOException("Choose a JSON or CSV glossary file.");
+        if(path.Equals(Path.GetFullPath(p.Input),StringComparison.OrdinalIgnoreCase))throw new IOException("Choose a glossary path different from the source file.");
+        if(terms.Count>50000)throw new IOException("Invalid glossary.");
+        string content;
+        if(extension==".json")content=JsonSerializer.Serialize(terms,AiProject.Json);
+        else {
+            static string Cell(string value)=>"\""+value.Replace("\"","\"\"")+"\"";
+            var columns=JsonSerializer.SerializeToElement(new AiTerm(),AiProject.Json).EnumerateObject().Select(v=>v.Name).ToArray();
+            var csv=new StringBuilder(string.Join(",",columns)+"\r\n");
+            foreach(var term in terms){var row=JsonSerializer.SerializeToElement(term,AiProject.Json);csv.Append(string.Join(",",columns.Select(name=>Cell(row.GetProperty(name).ValueKind==JsonValueKind.String?row.GetProperty(name).GetString()??"":row.GetProperty(name).GetRawText())))).Append("\r\n");}
+            content=csv.ToString();
+        }
+        if(Encoding.UTF8.GetByteCount(content)>8_000_000)throw new IOException("Glossary exceeds 8 MiB.");
+        string folder=Path.GetDirectoryName(path)!;Directory.CreateDirectory(folder);string temp=Path.Combine(folder,".glossary-"+Guid.NewGuid().ToString("N")+".tmp");
+        try{File.WriteAllText(temp,content,new UTF8Encoding(extension==".csv"));File.Move(temp,path,overwrite);}
+        finally{if(File.Exists(temp))File.Delete(temp);}
+        return path;
+    }
     internal static string Run(AiProject p,bool draft=false) {
         p.CheckSource();
         foreach(var r in p.Rows.Where(r=>r.Status=="accepted")){var issues=AiQuality.Check(r.Entry.Original,r.Translation,p.Terms,r,p.TargetLanguage);if(issues.Count>0)throw new IOException("Resolve validation issues before export: "+r.Entry.Key+" / "+string.Join(", ",issues));}
@@ -38,7 +58,16 @@ internal static class AiExport {
             var rows=CsvRecords.Read(path).ToList();if(rows.Count<1)return result;
             int Col(params string[] names)=>Array.FindIndex(rows[0],h=>names.Contains(h,StringComparer.OrdinalIgnoreCase));int s=Col("source","term [en]","原文","英文"),t=Col("target","translation","term [zh-CN]","译文","中文"),n=Col("note","context","说明");
             if(s<0||t<0)throw new IOException("Glossary CSV requires source and target columns.");
-            foreach(var row in rows.Skip(1)){if(row.Length!=rows[0].Length)throw new IOException("Glossary column count mismatch.");result.Add(new(){Source=row[s],Target=row[t],Language=language,Note=n>=0?row[n]:""});}
+            foreach(var row in rows.Skip(1)){
+                if(row.Length!=rows[0].Length)throw new IOException("Glossary column count mismatch.");
+                var item=new AiTerm{Source=row[s],Target=row[t],Language=language,Note=n>=0?row[n]:""};
+                var fields=JsonSerializer.SerializeToElement(item,AiProject.Json).EnumerateObject().ToArray();
+                var values=new Dictionary<string,object?>();
+                foreach(var field in fields){int at=Col(field.Name);if(at<0)continue;string value=row[at];if(field.Value.ValueKind is JsonValueKind.True or JsonValueKind.False){if(value.Length==0)continue;if(!bool.TryParse(value,out bool flag))throw new IOException("Invalid glossary.");values[field.Name]=flag;}else values[field.Name]=value;}
+                values.TryAdd("source",item.Source);values.TryAdd("target",item.Target);values.TryAdd("language",item.Language);values.TryAdd("note",item.Note);
+                result.Add(JsonSerializer.Deserialize<AiTerm>(JsonSerializer.Serialize(values),AiProject.Json)!);
+            }
+            if(Col("id")>=0&&Col("status")>=0)return result;
         } else foreach(var line in text.Split('\n')) {
             var value=line.Trim();if(value.StartsWith('|')){var cells=value.Trim('|').Split('|').Select(c=>c.Trim()).ToArray();if(cells.Length>=2&&!cells[0].All(c=>c is '-' or ':' or ' ')&&cells[0] is not ("英文" or "原文" or "Source"))result.Add(new(){Source=cells[0],Target=cells[1],Language=language,Note=cells.Length>2?cells[2]:""});}
             else {int at=value.IndexOf('=');if(at>0)result.Add(new(){Source=value[..at].Trim(),Target=value[(at+1)..].Trim(),Language=language});}

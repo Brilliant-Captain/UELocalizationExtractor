@@ -49,8 +49,12 @@ internal static class AiActions {
             case "term":
                 var term=m.GetProperty("term").Deserialize<AiTerm>(AiProject.Json)??throw new IOException("Invalid term.");
                 if(term.Source.Length==0||term.Source.Length>1000||term.Target.Length>1000||!new[]{"preferred","admitted","not_recommended","deprecated","draft"}.Contains(term.Status))throw new IOException("Invalid term text or status.");
-                p.Terms.RemoveAll(t=>t.Id==term.Id);p.Terms.Add(term);p.Save(true);break;
+                term.Origin="manual";p.Terms.RemoveAll(t=>t.Id==term.Id);p.Terms.Add(term);p.Save(true);break;
             case "deleteTerm":p.Terms.RemoveAll(t=>t.Id==S(m,"id"));p.Save(true);break;
+            case "deleteTerms":
+                var selectedTerms=SelectTerms(p,m,true);
+                var termIds=selectedTerms.Select(t=>t.Id).ToHashSet();p.Terms.RemoveAll(t=>termIds.Contains(t.Id));p.Save(true);return "Deleted terms: "+selectedTerms.Count;
+            case "exportTerms":return AiExport.WriteTerms(p,SelectTerms(p,m,false),S(m,"path"),B(m,"overwrite"));
             case "importTerms":return AiExport.ReadTerms(S(m,"path"),p.TargetLanguage);
             case "adoptTerms":
                 var terms=m.GetProperty("terms").Deserialize<List<AiTerm>>(AiProject.Json)??[];
@@ -70,6 +74,12 @@ internal static class AiActions {
         return new {success=true};
     }
     internal static IEnumerable<AiRow> FilterRows(AiProject p,string search,string filter)=>p.Rows.Where(r=>(filter.Length==0||r.Status==filter)&&(search.Length==0||(r.Entry.Namespace+"\n"+r.Entry.Key+"\n"+r.Entry.Original+"\n"+r.Translation).Contains(search,StringComparison.OrdinalIgnoreCase)));
+    internal static List<AiTerm> SelectTerms(AiProject p,JsonElement m,bool requireSelection) {
+        if(!m.TryGetProperty("revision",out var revision)||revision.GetInt64()!=p.Revision||S(m,"project")!=p.Directory)throw new IOException("Glossary changed. Refresh the selection before applying changes.");
+        if(!m.TryGetProperty("ids",out var ids)){if(requireSelection)throw new IOException("Select terms first.");return p.Terms.ToList();}
+        var selected=ids.EnumerateArray().Select(v=>v.GetString()??"").ToHashSet();if(selected.Count==0)throw new IOException("Select terms first.");
+        var terms=p.Terms.Where(t=>selected.Contains(t.Id)).ToList();if(terms.Count!=selected.Count)throw new IOException("Glossary changed. Refresh the selection before applying changes.");return terms;
+    }
     private static string GlobalPath()=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UE4TextWorkbench","ai","global-terms.json");
     private static void Accept(AiProject p,AiRow r) {if(r.Locked)return;if(r.ReviewPending)throw new IOException("AI review is still pending.");r.Issues=AiQuality.Check(r.Entry.Original,r.Candidate,p.Terms,r,p.TargetLanguage);if(r.Issues.Count>0){r.Status="review";return;}r.Translation=r.Candidate;r.Status="accepted";}
     internal static int Cli(string[] args) {

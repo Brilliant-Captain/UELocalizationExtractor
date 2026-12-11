@@ -90,6 +90,12 @@ public partial class MainWindow {
                 finally{_aiApp!.SyncDetection(config);_aiApp.SyncParameters(config);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
             }
             var p=_aiProject??throw new IOException("Create or open an AI project first.");
+            if(op=="exportTerms") {
+                var terms=AiActions.SelectTerms(p,m,false);
+                var dialog=new SaveFileDialog{Title=UiLanguage.Pick("另存术语","Save glossary as"),Filter="JSON (*.json)|*.json|CSV (*.csv)|*.csv",FileName="glossary.json",DefaultExt=".json",AddExtension=true,OverwritePrompt=true};
+                if(dialog.ShowDialog(this)!=true)return;
+                string saved=AiExport.WriteTerms(p,terms,dialog.FileName,true);Send(new{type="aiResult",op,result=saved});return;
+            }
             if(op=="select"){var ids=AiActions.Apply(p,m);Send(new{type="aiSelection",ids,revision=p.Revision,project=p.Directory,search=AiActions.S(m,"search"),filter=AiActions.S(m,"filter")});return;}
             if(op=="run"||op=="models"||op=="test"||op=="extractTerms") {
                 _aiActive=true;_aiCancel=new();SendAi();

@@ -1,3 +1,9 @@
+# 2.0.10 — 2026-12-11
+
+- Apply saved translation rules, custom prompts, context and target language to terminology extraction; refresh AI drafts when guidance changes.
+- Add glossary paging, selection across pages, AI candidate selection, bulk deletion with undo, and JSON/CSV Save As.
+- Provide complete Chinese/English MOD installation instructions tailored to PAK or IoStore packages.
+
 # 2.0.9 — 2026-12-11
 
 - Support PAK v12 detection and extraction, including UTF-8 directory names and existing compression/encryption combinations.

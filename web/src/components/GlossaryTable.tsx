@@ -1,0 +1,56 @@
+import {useEffect,useMemo,useState} from 'react';
+import {Button} from './ui/button';
+import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle} from './ui/dialog';
+import {useI18n} from '../i18n';
+
+type Term={id:string;source:string;target:string;status:string;context:string;definition:string;category:string;global:boolean;origin?:string;note:string};
+type Props={terms:Term[];project:string;revision:number;ready:boolean;onEdit:(term:Term)=>void;onNew:()=>void;onImport:()=>void;onAction:(op:string,data?:object)=>void};
+const aiCandidate=(term:Term)=>term.status==='draft'&&(term.origin==='ai'||!term.origin&&term.note==='AI suggestion');
+const labels:Record<string,[string,string]>={preferred:['首选','Preferred'],admitted:['允许','Admitted'],not_recommended:['不推荐','Not recommended'],deprecated:['过时','Deprecated'],draft:['草稿','Draft']};
+export function GlossaryTable({terms,project,revision,ready,onEdit,onNew,onImport,onAction}:Props){
+ const {language}=useI18n();const tx=(zh:string,en:string)=>language==='en'?en:zh;
+ const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Set<string>>(new Set()),[deleting,setDeleting]=useState(false);
+ useEffect(()=>{setSelected(new Set());setDeleting(false)},[project,revision,search]);
+ useEffect(()=>setPage(0),[project,search]);
+ const matching=useMemo(()=>terms.filter(t=>[t.source,t.target,t.context,t.definition].join(' ').toLowerCase().includes(search.toLowerCase())),[terms,search]);
+ const pages=Math.max(1,Math.ceil(matching.length/100)),current=Math.min(page,pages-1),visible=matching.slice(current*100,current*100+100);
+ const candidates=matching.filter(aiCandidate);
+ const toggle=(id:string)=>setSelected(old=>{const next=new Set(old);next.has(id)?next.delete(id):next.add(id);return next});
+ const togglePage=(checked:boolean)=>setSelected(old=>{const next=new Set(old);for(const term of visible)checked?next.add(term.id):next.delete(term.id);return next});
+ const selection={project,revision,ids:[...selected]};
+ return <div className="ai-card" id="ai-glossary">
+  <div className="ai-toolbar"><input aria-label={tx('搜索术语','Search glossary')} placeholder={tx('搜索术语、译名或语境','Search source, target or context')} value={search} onChange={e=>setSearch(e.target.value)}/>
+   <div className="ai-actions">
+    <Button disabled={!ready} onClick={onNew}>{tx('添加术语','Add term')}</Button>
+    <Button variant="outline" disabled={!ready} onClick={onImport}>{tx('导入术语','Import')}</Button>
+    <Button id="ai-extract-terms" variant="outline" disabled={!ready} onClick={()=>onAction('extractTerms')}>{tx('AI 提取候选','Extract candidates')}</Button>
+    <Button id="ai-save-terms-as" variant="outline" disabled={!ready||terms.length===0} onClick={()=>onAction('exportTerms',selected.size?selection:{project,revision})}>{tx('另存术语','Save glossary as')}</Button>
+    <Button variant="outline" disabled={!ready} onClick={()=>onAction('loadGlobal')}>{tx('载入全局库','Load global')}</Button>
+    <Button variant="outline" disabled={!ready} onClick={()=>onAction('saveGlobal')}>{tx('保存全局词条','Save global terms')}</Button>
+   </div>
+  </div>
+  <p>{tx('提取使用已保存的翻译规则、提示词和目标语言；规则变化后重新生成 AI 草稿，人工词条保持保留。','Extraction uses saved rules, prompts and target language. Changed rules regenerate AI drafts and preserve manual terms.')}</p>
+  {!ready&&<p role="status">{tx('请先保存设置并等待当前任务结束，再操作术语。','Save settings and wait for the current task to finish before editing the glossary.')}</p>}
+  <div className="ai-actions">
+   <Button id="ai-select-all-terms" size="sm" variant="outline" disabled={!ready||matching.length===0} onClick={()=>setSelected(new Set(matching.map(t=>t.id)))}>{tx('全选术语','Select all terms')}</Button>
+   <Button id="ai-select-ai-terms" size="sm" variant="outline" disabled={!ready||candidates.length===0} onClick={()=>setSelected(new Set(candidates.map(t=>t.id)))}>{tx('全选 AI 候选','Select AI candidates')}</Button>
+   <Button id="ai-clear-term-selection" size="sm" variant="ghost" disabled={selected.size===0} onClick={()=>setSelected(new Set())}>{tx('取消全选','Clear selection')}</Button>
+   <Button id="ai-delete-terms" size="sm" variant="outline" disabled={!ready||selected.size===0} onClick={()=>setDeleting(true)}>{tx('删除所选','Delete selected')}</Button>
+   <Button id="ai-undo-terms" size="sm" variant="outline" disabled={!ready} onClick={()=>onAction('undo')}>{tx('撤销','Undo')}</Button>
+   <span role="status" id="ai-term-selection-count">{tx('已选','Selected')} {selected.size} / {matching.length}</span>
+  </div>
+  <p>{tx('全选包含全部搜索结果；另存术语优先保存所选词条，未选择时保存整个术语库。','Select all includes every search result. Save as exports selected terms, or the entire glossary when nothing is selected.')}</p>
+  <div className="ai-table-scroll"><table id="ai-term-table"><thead><tr>
+   <th><input type="checkbox" aria-label={tx('选择本页术语','Select this page')} disabled={!ready||visible.length===0} checked={visible.length>0&&visible.every(t=>selected.has(t.id))} onChange={e=>togglePage(e.target.checked)}/></th>
+   {[tx('原文','Source'),tx('译名','Target'),tx('状态','Status'),tx('语境','Context')].map(label=><th key={label}>{label}</th>)}</tr></thead>
+   <tbody>{visible.map(term=><tr key={term.id} tabIndex={0} aria-selected={selected.has(term.id)} onClick={()=>ready&&onEdit({...term})} onKeyDown={e=>{if(e.key==='Enter'&&e.target===e.currentTarget&&ready)onEdit({...term})}}>
+    <td onClick={e=>e.stopPropagation()}><input type="checkbox" aria-label={tx('选择术语：','Select term: ')+term.source} disabled={!ready} checked={selected.has(term.id)} onChange={()=>toggle(term.id)}/></td>
+    <td>{term.source}<small>{term.category}{term.global?' · '+tx('全局','GLOBAL'):''}</small></td><td>{term.target}</td>
+    <td>{labels[term.status]?tx(...labels[term.status]):term.status}{aiCandidate(term)&&<small>{tx('AI 候选','AI candidate')}</small>}</td><td>{term.context||term.definition}</td>
+   </tr>)}</tbody></table></div>
+  <div className="ai-actions"><Button size="sm" variant="outline" disabled={current===0} onClick={()=>setPage(current-1)}>{tx('上一页','Previous')}</Button><span>{current+1} / {pages} · {terms.length} {tx('个术语','terms')}</span><Button size="sm" variant="outline" disabled={current+1>=pages} onClick={()=>setPage(current+1)}>{tx('下一页','Next')}</Button></div>
+  <Dialog open={deleting} onOpenChange={setDeleting}><DialogContent><DialogHeader><DialogTitle>{tx('删除所选术语','Delete selected terms')}</DialogTitle><DialogDescription>{tx(`将删除 ${selected.size} 个词条；删除后可以撤销。`,`Delete ${selected.size} terms? This change can be undone.`)}</DialogDescription></DialogHeader><DialogFooter>
+   <Button variant="outline" onClick={()=>setDeleting(false)}>{tx('取消','Cancel')}</Button><Button id="ai-confirm-delete-terms" disabled={!ready||selected.size===0} onClick={()=>{onAction('deleteTerms',selection);setDeleting(false)}}>{tx('删除','Delete')}</Button>
+  </DialogFooter></DialogContent></Dialog>
+ </div>;
+}
