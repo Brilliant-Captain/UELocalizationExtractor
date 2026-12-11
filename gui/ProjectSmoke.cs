@@ -27,10 +27,10 @@ public partial class MainWindow {
                     Check(await Bool("!!(document.querySelector('#batch-version').compareDocumentPosition(document.querySelector('#batch-extract')) & Node.DOCUMENT_POSITION_FOLLOWING)"),"Engine appears above extraction");
                     await Set("batch-version","UE4_25");Check(!await Bool("document.querySelector('#batch-extract').disabled"),"Structured extraction becomes enabled");
                     await Set("batch-extractOutput","");Check(await Bool("document.querySelector('#batch-extract').disabled"),"Output requirement remains enforced");await Set("batch-extractOutput","C:\\output");
-                    await Set("batch-text-mode","display-map");Check(await Bool("!document.querySelector('#batch-extract') && !document.querySelector('#batch-extractOutput')"),"Mapping mode omits extraction controls");
-                    Check(await Bool("!!document.querySelector('#batch-mapping-help') && document.querySelector('#batch-asset-filter').getAttribute('aria-required')==='true'"),"Mapping help and required scope");
+                    await Set("batch-text-mode","display-map");Check(await Bool("!!document.querySelector('#batch-extract') && !!document.querySelector('#batch-extractOutput') && !document.querySelector('#batch-extract').disabled"),"Mapping discovery enabled with paths and engine");
+                    Check(await Bool("!!document.querySelector('#batch-mapping-help') && document.querySelector('#batch-asset-filter').getAttribute('aria-required')==='false'"),"Mapping help and optional scope");
                     var help=await Text("document.querySelector('#batch-csv-help').textContent");Check(help.Contains("source")&&help.Contains("translation")&&!help.Contains("offset"),"Mapping CSV needs only two columns");
-                    await Set("batch-csv","C:\\mapping.csv");Check(await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping scope required");
+                    await Set("batch-csv","C:\\mapping.csv");Check(!await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping auto scope ready");
                     await Set("batch-asset-filter","Widgets/Menu");Check(!await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping ready for preflight");
                     await Set("batch-version","");Check(await Bool("document.querySelector('#batch-inspect').disabled"),"Mapping engine required");
                     await Set("batch-text-mode","strings");Check(!await Bool("document.querySelector('#batch-extract').disabled"),"Mode switch restores normal extraction");
@@ -44,8 +44,18 @@ public partial class MainWindow {
                 var csv=await Text("document.querySelector('#batch-csv').value");
                 var records=CsvRecords.Read(csv).ToList();var source=Array.IndexOf(records[0],"source");var translation=Array.IndexOf(records[0],"translation");
                 bool structured=settings.RootElement.TryGetProperty("structured",out var structuredFlag)&&structuredFlag.GetBoolean();
+                bool discovery=settings.RootElement.TryGetProperty("displayDiscovery",out var discoveryFlag)&&discoveryFlag.GetBoolean();
+                if(discovery){
+                    Check(await Text("document.querySelector('#batch-asset-filter').value")=="","Discovery without path knowledge");
+                    Check(JsonSerializer.Deserialize<bool>(await Browser.ExecuteScriptAsync("document.querySelectorAll('#batch-discovered-targets input[type=checkbox]').length>0")),"Discovered selectable targets");
+                    await Browser.ExecuteScriptAsync("document.querySelectorAll('#batch-discovered-targets input[type=checkbox]').forEach(n=>n.click())");await Task.Delay(120);
+                    Check(JsonSerializer.Deserialize<bool>(await Browser.ExecuteScriptAsync("document.querySelector('#batch-inspect').disabled")),"No targets disables preflight");
+                    await Browser.ExecuteScriptAsync("document.querySelector('#batch-discovered-targets input[type=checkbox]').click()");await Task.Delay(120);
+                    var label=records.Skip(1).First(r=>r[source]=="CONTINUE");label[translation]="继续游戏";
+                }
+
                 if(structured){Check(records[0].Contains("locator")&&records[0].Contains("key"),"Structured CSV metadata");Check((await Text("document.querySelector('#batch-text-mode').value"))=="structured","Structured mode selected");records[1][translation]="自动界面回归测试中文句子。";}
-                else foreach(var row in records.Skip(1))if(row[source]=="Automatic title")row[translation]="自动标题";
+                else if(!discovery)foreach(var row in records.Skip(1))if(row[source]=="Automatic title")row[translation]="自动标题";
                 await File.WriteAllTextAsync(csv,string.Join("\r\n",records.Select(row=>string.Join(",",row.Select(v=>"\""+v.Replace("\"","\"\"")+"\""))))+"\r\n",new System.Text.UTF8Encoding(true));
             }
             var inspect=kind=="batch"?"batch-inspect":"font-read";var build=kind=="batch"?"batch-build":"font-replace";

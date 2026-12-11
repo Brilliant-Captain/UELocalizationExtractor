@@ -14,7 +14,7 @@ def hashes(root):return {p.relative_to(root).as_posix():hashlib.sha256(p.read_by
 class StructuredTests(unittest.TestCase):
  def setUp(self):
   self.root=RUN/self._testMethodName;self.root.mkdir();self.input=self.root/'input';self.n=0
-  for name in [SCENE,WIDGET,MENU]:
+  for name in [SCENE,WIDGET,MENU,'SampleProject/Content/SourceControl/LocalizationFramework/Blueprints/Widgets/UI_MainPanel.uasset']:
    for ext in ['.uasset','.uexp']:
     src=(ASSETS/name).with_suffix(ext);dst=(self.input/name).with_suffix(ext);dst.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(src,dst)
   self.config=dict(input=str(self.input),output=str(self.root/'extract'),textMode='structured',version='UE4_25',assetFilter='Scenes/',package='none',name='Structured_P')
@@ -70,8 +70,21 @@ class StructuredTests(unittest.TestCase):
   file=self.root/'mapping.csv';save(file,[dict(source='CONTINUE',translation='继续游戏'),dict(source='Autosave',translation='自动存档')]);return {**self.config,'textMode':'display-map','csv':str(file),'output':str(self.root/'mapped'),'assetFilter':'SmallWidgets/UI_DisplayLabel'}
  def test_display_map_rebuild(self):
   c=self.mapconfig();p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['reverseVerified']);data=(Path(c['output'])/'assets'/MENU).with_suffix('.uexp').read_bytes();self.assertIn('继续游戏'.encode('utf-16le'),data);self.assertIn('CONTINUE'.encode('utf-16le'),data)
- def test_display_map_filter_required(self):
-  c=self.mapconfig();c['assetFilter']='';p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
+ def test_display_map_auto_targets_without_filter(self):
+  c=self.mapconfig();c['assetFilter']='';p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,0,p.stderr);self.assertGreaterEqual(len(r['files']),3)
+ def test_display_map_more_than_64_labels(self):
+  c=self.mapconfig();save(c['csv'],[dict(source=f'Menu label {i}',translation=f'菜单文字 {i}') for i in range(128)]);p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['edits'],128);self.assertTrue(r['reverseVerified'])
+ def test_display_map_code_budget_has_specific_error(self):
+  c=self.mapconfig();save(c['csv'],[dict(source=f'Menu {i} '+('A'*900),translation=f'菜单 {i} '+('中'*1800)) for i in range(300)]);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2);self.assertIn('budget',str(r['errors']))
+ def test_display_discovery_finds_targets_and_labels(self):
+  p,r=self.runop('batchExtract',{**self.config,'assetFilter':'','textMode':'display-map'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['failedAssets'],[]);self.assertGreaterEqual(len(r['targetAssets']),3)
+  labels={r['source'] for r in rows(r['csv'])};self.assertTrue({'CONTINUE','NEW GAME','LOAD GAME'}<=labels);self.assertTrue(all(r['source_assets'] and r['review_required']=='true' for r in rows(r['csv'])));self.assertTrue(Path(r['output'],'display-targets.json').exists())
+ def test_display_map_target_selection(self):
+  c=self.mapconfig();c.update(assetFilter='',targetAssets=[MENU]);p,r=self.runop('batchBuild',c);self.assertEqual(p.returncode,0,p.stderr);self.assertEqual([f['asset'] for f in r['files']],[MENU])
+ def test_display_map_empty_selection_rejected(self):
+  c=self.mapconfig();c['targetAssets']=[];p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
+ def test_display_discovery_no_compatible_target_reported(self):
+  p,r=self.runop('batchExtract',{**self.config,'assetFilter':'Scenes/','textMode':'display-map'});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['status'],'no_display_targets');self.assertEqual(r['targetAssets'],[])
  def test_display_map_duplicates_rejected(self):
   c=self.mapconfig();data=rows(c['csv']);data.append(dict(data[0]));save(c['csv'],data);p,r=self.runop('batchInspect',c);self.assertEqual(p.returncode,2)
  def test_ai_csv_export_keeps_structural_columns_and_rebuilds(self):
@@ -83,6 +96,9 @@ class StructuredTests(unittest.TestCase):
   exported=Path(result['results'][-1])/'translations.csv';data=rows(exported);self.assertEqual(list(data[0]),list(self.data[0]));self.assertEqual(data[0]['translation'],'人工中文验证句子。')
   for before,after in zip(self.data,data):self.assertEqual({k:v for k,v in before.items() if k!='translation'},{k:v for k,v in after.items() if k!='translation'})
   p,r=self.runop('batchBuild',{**self.config,'csv':str(exported)});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['edits'],1)
+ @unittest.skipUnless(A.gui,'GUI not selected')
+ def test_gui_display_discovery_select_and_build(self):
+  c={**self.config,'textMode':'display-map','assetFilter':'','extractOutput':str(self.root/'ui-extract'),'reviewed':True};settings=self.root/'gui.json';settings.write_text(json.dumps(dict(kind='batch',autoExtract=True,displayDiscovery=True,config=c)),encoding='utf-8');target=self.root/'ui';p=subprocess.run([str(EXE),'--smoke-project',str(settings),str(target)],capture_output=True,timeout=120);error=Path(str(target)+'.project-error.txt');self.assertEqual(p.returncode,0,error.read_text(encoding='utf-8-sig') if error.exists() else p.stderr)
  @unittest.skipUnless(A.gui,'GUI not selected')
  def test_gui_structured_extract_build(self):
   c={**self.config,'extractOutput':str(self.root/'ui-extract'),'reviewed':True};settings=self.root/'gui.json';settings.write_text(json.dumps(dict(kind='batch',autoExtract=True,structured=True,config=c)),encoding='utf-8');target=self.root/'ui';p=subprocess.run([str(EXE),'--smoke-project',str(settings),str(target)],capture_output=True,timeout=120);error=Path(str(target)+'.project-error.txt');self.assertEqual(p.returncode,0,error.read_text(encoding='utf-8-sig') if error.exists() else p.stderr)

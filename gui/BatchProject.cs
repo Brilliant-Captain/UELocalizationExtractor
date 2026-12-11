@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.VisualBasic.FileIO;
 namespace ExtractorGui;
-public record BatchConfig(string Input="",string Csv="",string Output="",string Container="",string Version="",string Package="none",string Name="Localization_P",string Aes="",bool Reviewed=false,string TextMode="strings",string AssetFilter="");
+public record BatchConfig(string Input="",string Csv="",string Output="",string Container="",string Version="",string Package="none",string Name="Localization_P",string Aes="",bool Reviewed=false,string TextMode="strings",string AssetFilter="",string[]? TargetAssets=null);
 public record BatchRow(int Line,string Asset,long Offset,string Source,string Translation,string Storage,string Sha256);
 public record BatchFile(string Asset,string Format,int Edits,string Sha256,string Error);
 public sealed class BatchPreview {

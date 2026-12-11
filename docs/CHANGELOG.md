@@ -1,4 +1,9 @@
 
+- Discover menu label candidates and compatible display widgets without knowing asset paths; export source evidence and allow target selection.
+- Replace the fixed 64-label guard with balanced expressions and generated-code size budgets; preserve exact matching and unmatched text.
+- Report unsupported display sites and static-discovery limits explicitly.
+
+
 - Clarify batch processing modes: dynamic display mappings use an existing source/translation CSV and no longer show an unusable extraction button.
 - Place the required engine selector above structured extraction, replacing the misleading automatic option with a selection prompt. Display missing extraction/preflight fields beside their actions.
 - Show mode-specific path examples, CSV requirements and mapping instructions.

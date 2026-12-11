@@ -31,20 +31,47 @@ internal static class BlueprintDisplayMap {
         var sites=Sites(asset);if(sites.Count==0)return 0;
         var engine=Import(asset,"/Script/Engine","Package",new FPackageIndex(0));
         var math=Import(asset,"KismetMathLibrary","Class",engine);var strings=Import(asset,"KismetStringLibrary","Class",engine);
-        var select=Import(asset,"SelectString","Function",math);var equal=Import(asset,"EqualEqual_StrStr","Function",strings);
+        var select=Import(asset,"SelectString","Function",math);var equal=Import(asset,"EqualEqual_StrStr","Function",strings);var either=Import(asset,"BooleanOR","Function",math);
         // Capture virtual layouts before inserting expressions. The relocator accepts retained-node maps.
         var layouts=asset.Exports.OfType<FunctionExport>().ToDictionary(f=>f, f=>BlueprintRelocation.Locate(asset,f));
         var replacements=new Dictionary<KismetExpression,KismetExpression>();
+        long totalBytes=0;
         foreach(var site in sites){
-            var original=site.Parameters[0];KismetExpression result=original;
-            foreach(var (source,translation) in mappings){
-                result=new EX_CallMath{StackNode=select,Parameters=[new EX_UnicodeStringConst{Value=translation},result,
-                    new EX_CallMath{StackNode=equal,Parameters=[Clone(original),new EX_UnicodeStringConst{Value=source}]}]};
+            const uint siteBudget=1024*1024;const long assetBudget=4L*1024*1024;
+            var original=site.Parameters[0];long lowerBound=mappings.Sum(m=>2L*(m.Source.Length+m.Translation.Length+2)+original.GetSize(asset)+24);
+            if(lowerBound>siteBudget)throw new IOException("Display mapping code exceeds the per-site budget; split the labels by widget scope");
+            KismetExpression Compare(int i)=>new EX_CallMath{StackNode=equal,Parameters=[Clone(original),new EX_UnicodeStringConst{Value=mappings[i].Source}]};
+            KismetExpression Any(int start,int end){
+                if(end-start==1)return Compare(start);int mid=start+(end-start)/2;
+                return new EX_CallMath{StackNode=either,Parameters=[Any(start,mid),Any(mid,end)]};
             }
+            KismetExpression Select(int start,int end){
+                if(end-start==1)return new EX_CallMath{StackNode=select,Parameters=[new EX_UnicodeStringConst{Value=mappings[start].Translation},start==mappings.Count-1?original:Clone(original),Compare(start)]};
+                int mid=start+(end-start)/2;return new EX_CallMath{StackNode=select,Parameters=[Select(start,mid),Select(mid,end),Any(start,mid)]};
+            }
+            if(mappings.Count==0)continue;
+            var result=Select(0,mappings.Count);uint bytes=result.GetSize(asset);totalBytes+=bytes;
+            if(bytes>siteBudget||totalBytes>assetBudget)throw new IOException($"Display mapping code budget exceeded ({bytes} bytes at site, {totalBytes} in asset); split the labels by widget scope");
+            VerifyExpression(result,mappings,select.Index,equal.Index,either.Index,original);
             site.Parameters[0]=result;replacements[original]=result;
         }
         RelocateRetained(asset,layouts,replacements);
         return sites.Count;
+    }
+    private static void VerifyExpression(KismetExpression expression,IReadOnlyList<(string Source,string Translation)> mappings,int select,int equal,int either,KismetExpression original){
+        object Evaluate(KismetExpression node,string input)=>node switch {
+            EX_UnicodeStringConst c=>c.Value,EX_StringConst c=>c.Value,
+            EX_FinalFunction c when c.StackNode.Index==select=>(bool)Evaluate(c.Parameters[2],input)?Evaluate(c.Parameters[0],input):Evaluate(c.Parameters[1],input),
+            EX_FinalFunction c when c.StackNode.Index==equal=>string.Equals((string)Evaluate(c.Parameters[0],input),(string)Evaluate(c.Parameters[1],input),StringComparison.Ordinal),
+            EX_FinalFunction c when c.StackNode.Index==either=>(bool)Evaluate(c.Parameters[0],input)||(bool)Evaluate(c.Parameters[1],input),
+            _ when Pure(node)=>input,_=>throw new IOException("Unexpected display-map expression")
+        };
+        string unmatched="__unmatched_"+Guid.NewGuid().ToString("N");
+        foreach(var input in mappings.Select(m=>m.Source).Append(unmatched)){
+            string actualInput=original is EX_UnicodeStringConst u?u.Value:original is EX_StringConst a?a.Value:input;
+            string expected=mappings.FirstOrDefault(m=>m.Source==actualInput).Translation??actualInput;
+            if((string)Evaluate(expression,input)!=expected)throw new IOException("Display mapping expression verification failed");
+        }
     }
     private static void RelocateRetained(UAsset asset,Dictionary<FunctionExport,BlueprintRelocation.Layout> oldLayouts,Dictionary<KismetExpression,KismetExpression> replacements){
         var maps=new Dictionary<int,Dictionary<uint,uint>>();

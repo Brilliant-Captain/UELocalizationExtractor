@@ -590,5 +590,16 @@
   "生成的 CSV 保留资产、表名、行名、字段与上下文。填写 translation 列后，预检并回填。": "The CSV preserves assets, tables, rows, fields and context. Fill the translation column, then preflight and rebuild.",
   "必需列：source、translation。空译文跳过。": "Required columns: source, translation. Blank translations are skipped.",
   "保留提取 CSV 的结构化定位与校验列，只填写 translation；空译文跳过。": "Preserve structural locators and hashes in the extracted CSV. Fill only translation; blank translations are skipped.",
-  "预检前请填写：": "Required for preflight: "
+  "预检前请填写：": "Required for preflight: ",
+  "至少一个目标控件": "At least one target widget",
+  "目标控件路径筛选（可选）": "Target widget path filter (optional)",
+  "留空即可自动扫描目标控件；填写路径片段可缩小范围。": "Leave blank to discover display targets automatically, or enter a path fragment to narrow the scope.",
+  "选择资源目录和引擎版本，自动发现菜单标签候选与可支持的显示控件。扫描后查看目标列表并填写 CSV 译文。": "Choose the asset root and engine version to discover menu label candidates and supported display widgets. Review targets and fill CSV translations.",
+  "按大小写精确匹配原标签，按实际生成代码大小预检；原标签继续用于游戏逻辑。": "Labels match exactly, including case. Preflight checks generated code size; game logic keeps the original labels.",
+  "自动发现菜单文本与控件": "Discover menu text and widgets",
+  "静态候选需复核；运行时拼接、存档或联网返回的文本可能缺失。": "Review static candidates. Runtime-composed, saved or network-provided text may be absent.",
+  "已发现显示控件": "Discovered display widgets",
+  "勾选要应用译文的控件，预检会列出实际处理资产。": "Select widgets to translate. Preflight lists the assets that will be rebuilt.",
+  "需要专用适配的控件": "Widgets needing a dedicated adapter",
+  "本次未发现可支持的显示入口，请查看扫描报告。": "No supported display sites found. See the scan report."
 }

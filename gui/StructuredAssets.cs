@@ -13,7 +13,7 @@ internal static class StructuredAssets {
     private static readonly string[] Columns=["asset","offset","source","translation","storage","structured_id","locator","category","export","row","field","context","engine_version","source_sha256","companion_sha256","key","namespace"];
     private static readonly Regex Placeholders=new(@"__[A-Za-z0-9_]+?__|\{[^{}\r\n]+\}|</?[^<>\r\n]+>|%\d*\$?[sdif]|\\[nrt]",RegexOptions.CultureInvariant);
     internal static bool IsCsv(string path)=>File.Exists(path)&&CsvRecords.Read(path).FirstOrDefault()?.Contains("structured_id")==true;
-    private static EngineVersion Version(string version){
+    internal static EngineVersion Version(string version){
         if(!Enum.TryParse<EngineVersion>("VER_"+version,out var result)||result==EngineVersion.UNKNOWN)throw new IOException(UiLanguage.Pick("结构化模式需要指定受支持的引擎版本。","Choose a supported engine version for structured assets."));
         return result;
     }
@@ -21,8 +21,8 @@ internal static class StructuredAssets {
         yield return file;
         foreach(var ext in new[]{".uexp",".ubulk",".uptnl"}){var p=Path.ChangeExtension(file,ext);if(File.Exists(p))yield return p;}
     }
-    private static string Hashes(string file)=>string.Join(";",Peers(file).Select(p=>{ProjectFiles.Plain(p);return Path.GetExtension(p)+"="+ProjectFiles.Hash(p);}));
-    private static JObject Json(UAsset asset){
+    internal static string Hashes(string file)=>string.Join(";",Peers(file).Select(p=>{ProjectFiles.Plain(p);return Path.GetExtension(p)+"="+ProjectFiles.Hash(p);}));
+    internal static JObject Json(UAsset asset){
         using var reader=new JsonTextReader(new StringReader(asset.SerializeJson(Formatting.None))){MaxDepth=1024};return JObject.Load(reader);
     }
     private static UAsset FromJson(JObject data){using var stream=new MemoryStream(Encoding.UTF8.GetBytes(data.ToString(Formatting.None)));return UAsset.DeserializeJson(stream);}
@@ -128,7 +128,7 @@ internal static class StructuredAssets {
     }
     private static (List<Edit> Rows,int Skipped) LoadDisplayMap(BatchConfig config,CancellationToken token){
         var version=Version(config.Version);
-        if(string.IsNullOrWhiteSpace(config.AssetFilter))throw new IOException("Display mappings require an asset path filter");
+        if(config.TargetAssets is {Length:0})throw new IOException("Select at least one discovered display target");
         using var reader=CsvRecords.Read(config.Csv).GetEnumerator();if(!reader.MoveNext())throw new IOException("Mapping CSV header missing");
         var header=reader.Current;if(header.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=header.Length)throw new IOException("Duplicate mapping CSV columns");
         int source=Array.FindIndex(header,s=>s.Equals("source",StringComparison.OrdinalIgnoreCase)),target=Array.FindIndex(header,s=>s.Equals("translation",StringComparison.OrdinalIgnoreCase));
@@ -141,9 +141,9 @@ internal static class StructuredAssets {
             if(!mappings.TryAdd(row[source],row[target]))throw new IOException("Duplicate display mapping source");
             if(!Placeholders.Matches(row[source]).Select(m=>m.Value).Order(StringComparer.Ordinal).SequenceEqual(Placeholders.Matches(row[target]).Select(m=>m.Value).Order(StringComparer.Ordinal)))throw new IOException("Display mapping placeholders differ");
         }
-        if(mappings.Count>64)throw new IOException("Display mappings support at most 64 labels per build");
+        if(mappings.Count==0)return(new List<Edit>(),skipped);
         var rows=new List<Edit>();
-        foreach(var file in ProjectFiles.Files(config.Input).Where(p=>Path.GetExtension(p)==".uasset")){
+        foreach(var file in DisplayMapDiscovery.TargetFiles(config,token)){
             token.ThrowIfCancellationRequested();var rel=Path.GetRelativePath(config.Input,file).Replace('\\','/');if(!rel.Contains(config.AssetFilter.Replace('\\','/'),StringComparison.OrdinalIgnoreCase))continue;
             var hash=Hashes(file);var asset=new UAsset(file,version);if(BlueprintDisplayMap.Sites(asset).Count==0)continue;
             foreach(var pair in mappings)rows.Add(new(rel,"display-map",pair.Key,pair.Value,config.Version,hash));

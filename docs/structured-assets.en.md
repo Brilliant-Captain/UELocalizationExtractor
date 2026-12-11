@@ -8,7 +8,9 @@ Edit `translation` in `Game.structured.csv`, retaining all other columns. The wo
 
 Preflight, then build into a new folder. Outputs contain rebuilt assets, originals, the submitted CSV, a report and optional Pak/IoStore packaging. Rebuilt exports and imports are parsed again and checked. Source and companion mutations invalidate the extracted worksheet.
 
-**Dynamic menu display mapping** accepts a `source,translation` CSV and requires an asset-path filter plus engine version. Up to 64 exact, case-sensitive labels are mapped at pure `Conv_StringToText` input sites using `SelectString` and `EqualEqual_StrStr`. Internal identifiers remain unchanged. Complex expressions are excluded to avoid duplicating side effects; unsupported offset forms produce an explicit diagnostic.
+**Dynamic menu display mapping** can discover labels and compatible widgets automatically. Select the root, engine and output folder; leave the target filter empty and choose Discover menu text and widgets. Review the candidate CSV and select targets before building. Static widget literals may include non-display strings; runtime-composed, saved and network text can be absent. Discovery does not prove each label reaches each conversion site.
+
+The fixed 64-label implementation guard is removed. Balanced SelectString/BooleanOR expressions keep nesting approximately logarithmic. Preflight checks actual generated code size (1 MiB per site, 4 MiB per asset); split labels by widget scope if exceeded. These are tool budgets, not Unreal limits. Runtime comparison cost still grows. Pure Conv_StringToText reads are supported; complex expressions and unsupported offset forms need adapters.
 
 Validated against UE4.25 assets. Unversioned assets needing mapping files, original Zen packages and game-specific serialization may need adapters. Fonts, textures and runtime layout/load acceptance remain separate steps. Avoid overlapping assets across separately built patches.
 
