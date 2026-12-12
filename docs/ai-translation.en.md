@@ -36,6 +36,8 @@ Terms support concepts, variants, languages, definitions, context, namespace/key
 
 Import CSV, JSON, Markdown tables or `source=target` text with a preview. JSON retains complete metadata. CSV supports source/target columns and common Crowdin column names. Term extraction automatically sizes batches to context and output capacity, independently of the translation batch setting. Truncated or invalid batch replies shrink the batch; consecutive successful replies allow it to grow. Valid entries are saved and displayed first. Only unresolved entries are retried; after three unsuccessful replies they remain pending review while other entries continue. The glossary shows batch size, request elapsed time and pending review counts, and includes a pause action. AI suggestions start as drafts, existing terms take precedence, and Extract candidates continues unfinished entries.
 
+To approve a batch, choose **Select AI candidates**, set the selected status to **Preferred**, then choose **Apply status and save**. Selection covers matching terms across all pages. You can also select terms manually and apply Admitted, Not recommended, Deprecated or Draft. Preferred and admitted terms guide subsequent translations; drafts remain for review. The entire change is saved immediately and can be undone in one step.
+
 Previous Locres translations match namespace, key and source hash. CSV also checks source text. Locked translations are preserved. **Update source** keeps project settings and carries forward unchanged identities/text/hashes; changed source entries become pending with the previous translation retained as reference.
 
 ## Requests, reasoning and cost

@@ -48,7 +48,7 @@ export function AiTranslationView({disabled}:{disabled:boolean}) {
    if(m.op==='row'&&m.result?.needsConfirmation){setAcceptConfirmation(m.result);return;}
    if(m.op==='row')setAcceptConfirmation(null);
    if(m.op==='bulk')setChecked(new Set());
-    if(m.op==='deleteTerms')setTerm(null);
+    if(m.op==='deleteTerms'||m.op==='setTermStatus')setTerm(null);
    if(m.op==='limits')setNumberDrafts({});
    if(m.op==='providerDelete'){draftProvider.current=null;dirty.current=false;setChanged(false);keyDirty.current=false;setNumberDrafts({});}
    if(m.op==='settings'){limitsRequested.current='';draftProvider.current=null;setNumberDrafts({});dirty.current=false;setChanged(false);keyDirty.current=false;}

@@ -62,6 +62,12 @@ internal static class AiActions {
             case "deleteTerms":
                 var selectedTerms=SelectTerms(p,m,true);
                 var termIds=selectedTerms.Select(t=>t.Id).ToHashSet();p.Terms.RemoveAll(t=>termIds.Contains(t.Id));p.Save(true);return "Deleted terms: "+selectedTerms.Count;
+            case "setTermStatus":
+                string termStatus=S(m,"status");
+                if(termStatus is not ("preferred" or "admitted" or "not_recommended" or "deprecated" or "draft"))throw new IOException("Invalid term text or status.");
+                var changedTerms=SelectTerms(p,m,true).Where(t=>t.Status!=termStatus).ToList();
+                if(changedTerms.Count>0){foreach(var t in changedTerms)t.Status=termStatus;p.Save(true);}
+                return "Updated term statuses: "+changedTerms.Count;
             case "exportTerms":return AiExport.WriteTerms(p,SelectTerms(p,m,false),S(m,"path"),B(m,"overwrite"));
             case "importTerms":return AiExport.ReadTerms(S(m,"path"),p.TargetLanguage);
             case "adoptTerms":

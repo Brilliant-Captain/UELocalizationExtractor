@@ -10,9 +10,10 @@ const aiCandidate=(term:Term)=>term.status==='draft'&&(term.origin==='ai'||!term
 const labels:Record<string,[string,string]>={preferred:['首选','Preferred'],admitted:['允许','Admitted'],not_recommended:['不推荐','Not recommended'],deprecated:['过时','Deprecated'],draft:['草稿','Draft']};
 export function GlossaryTable({report,active=false,pending,now=Date.now(),onPause,terms,project,revision,ready,onEdit,onNew,onImport,onAction}:Props){
  const {language}=useI18n();const tx=(zh:string,en:string)=>language==='en'?en:zh;
- const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Set<string>>(new Set()),[deleting,setDeleting]=useState(false);
+ const [search,setSearch]=useState(''),[page,setPage]=useState(0),[selected,setSelected]=useState<Set<string>>(new Set()),[deleting,setDeleting]=useState(false),[bulkStatus,setBulkStatus]=useState('preferred');
  useEffect(()=>{setSelected(new Set());setDeleting(false)},[project,revision,search]);
  useEffect(()=>setPage(0),[project,search]);
+ useEffect(()=>setBulkStatus('preferred'),[project]);
  const matching=useMemo(()=>terms.filter(t=>[t.source,t.target,t.context,t.definition].join(' ').toLowerCase().includes(search.toLowerCase())),[terms,search]);
  const pages=Math.max(1,Math.ceil(matching.length/100)),current=Math.min(page,pages-1),visible=matching.slice(current*100,current*100+100);
  const candidates=matching.filter(aiCandidate);
@@ -46,7 +47,12 @@ export function GlossaryTable({report,active=false,pending,now=Date.now(),onPaus
    <Button id="ai-undo-terms" size="sm" variant="outline" disabled={!ready} onClick={()=>onAction('undo')}>{tx('撤销','Undo')}</Button>
    <span role="status" id="ai-term-selection-count">{tx('已选','Selected')} {selected.size} / {matching.length}</span>
   </div>
-  <p>{tx('全选包含全部搜索结果；另存术语优先保存所选词条，未选择时保存整个术语库。','Select all includes every search result. Save as exports selected terms, or the entire glossary when nothing is selected.')}</p>
+  <div className="ai-actions" role="group" aria-label={tx('批量设置术语状态','Set glossary status in bulk')}>
+   <label htmlFor="ai-term-bulk-status">{tx('将所选状态设为：','Set selected status to: ')}<select id="ai-term-bulk-status" value={bulkStatus} disabled={!ready||selected.size===0} onChange={e=>setBulkStatus(e.target.value)}>{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{tx(...label)}</option>)}</select></label>
+   <Button id="ai-apply-term-status" size="sm" disabled={!ready||selected.size===0} onClick={()=>onAction('setTermStatus',{...selection,status:bulkStatus})}>{tx('应用状态并保存','Apply status and save')}{selected.size>0?' ('+selected.size+')':''}</Button>
+  </div>
+  <p>{tx('确认 AI 候选可用后，点击“全选 AI 候选”，选择“首选”，再应用状态并保存。首选和允许的术语会用于后续翻译；草稿留待复核。整批修改可一次撤销。','To use reviewed AI candidates, choose Select AI candidates, set Preferred, then apply and save. Preferred and admitted terms guide subsequent translations; drafts remain for review. Undo restores the entire batch.')}</p>
+  <p>{tx('全选包含跨页的全部搜索结果；批量状态仅应用于所选词条。另存术语优先保存所选词条，未选择时保存整个术语库。','Select all includes search results across every page. Bulk status changes affect selected terms only. Save as exports selected terms, or the entire glossary when nothing is selected.')}</p>
   <div className="ai-table-scroll"><table id="ai-term-table"><thead><tr>
    <th><input type="checkbox" aria-label={tx('选择本页术语','Select this page')} disabled={!ready||visible.length===0} checked={visible.length>0&&visible.every(t=>selected.has(t.id))} onChange={e=>togglePage(e.target.checked)}/></th>
    {[tx('原文','Source'),tx('译名','Target'),tx('状态','Status'),tx('语境','Context')].map(label=><th key={label}>{label}</th>)}</tr></thead>

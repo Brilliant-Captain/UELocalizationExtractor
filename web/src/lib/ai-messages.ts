@@ -57,6 +57,7 @@ export function aiMessage(value:string|undefined,language:string):string {
  m=value.match(/^(?:Provider returned HTTP |Model list: HTTP )(\d+)/);if(m)return `接口返回 ${m[1]}：${http[m[1]]||(Number(m[1])>=500?'提供商服务暂时异常，请稍后重试。':'请检查接口配置和请求详情。')}`;
  m=value.match(/^HTTP (\d+)$/);if(m)return `接口状态 ${m[1]}${http[m[1]]?'：'+http[m[1]]:''}`;
  m=value.match(/^Deleted terms: (\d+)$/);if(m)return `已删除 ${m[1]} 个术语，可撤销。`;
+ m=value.match(/^Updated term statuses: (\d+)$/);if(m)return `已保存 ${m[1]} 个术语的状态，可一次撤销。`;
  m=value.match(/^Updated entries: (\d+)$/);if(m)return `已批量修改 ${m[1]} 条，可一次撤销。`;
  m=value.match(/^Reused entries: (\d+)$/);if(m)return `已复用 ${m[1]} 条译文。`;
  const prefixes:Record<string,string>={'Terminology: ':'术语不一致：','Ambiguous term: ':'术语存在歧义：','Deprecated term: ':'使用了不推荐的译名：','Resolve validation issues before export: ':'导出前请处理校验问题：'};
