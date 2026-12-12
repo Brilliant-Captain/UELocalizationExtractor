@@ -25,7 +25,7 @@ public partial class MainWindow {
         EnsureAiSettings();
         if(_aiProject==null){var config=_aiApp!.Config();Send(new {type="aiState",project=(object?)null,config,busy=_aiActive,hasKey=AiCredentials.Has(config.Provider),counts=new Dictionary<string,int>()});return;}
         var p=_aiProject;var rows=AiActions.FilterRows(p,_aiSearch,_aiFilter).ToList();int page=Math.Clamp(_aiPage,0,Math.Max(0,(rows.Count-1)/100));
-        var view=new {directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.TranslationTemplateId,p.ReviewTemplateId,p.Spacing,p.Review,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
+        var view=new {directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.TranslationTemplateId,p.ReviewTemplateId,p.Spacing,p.Review,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.TermExtraction,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
         Send(new {type="aiState",project=view,busy=_aiActive,total=p.Rows.Count,matched=rows.Count,page,search=_aiSearch,filter=_aiFilter,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),hasKey=AiCredentials.Has(p.Provider),cost=p.Logs.Sum(l=>l.Cost)});
     }
     private async Task HandleAi(JsonElement m) {
@@ -103,7 +103,7 @@ public partial class MainWindow {
                     if(op=="run")await runner.Run(AiActions.N(m,"limit"),AiActions.S(m,"scope"),AiActions.B(m,"resume"),_aiCancel.Token);
                     else if(op=="models"){var names=await runner.Models(_aiCancel.Token);p.Save();_aiApp!.Import(p,false);_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new {type="aiResult",op,result=names});}
                     else if(op=="test"){await runner.Test(_aiCancel.Token);Send(new {type="aiResult",op,result="Connection succeeded"});}
-                    else await runner.ExtractTerms(_aiCancel.Token);
+                    else {var report=await runner.ExtractTerms(_aiCancel.Token,AiActions.B(m,"restart"));Send(new{type="aiResult",op,result=report});}
                 }finally{_aiApp!.SyncDetection(p);_aiApp.SyncParameters(p);_aiApp.Save(AiSettingsPath);_aiActive=false;_aiCancel.Dispose();_aiCancel=null;SendAiLibrary();SendAi();}return;
             }
             if(op=="requestLog") {string id=AiActions.S(m,"id");if(!p.Logs.Any(l=>l.Id==id))throw new IOException("Unknown request.");Send(new{type="aiResult",op="preview",result=File.ReadAllText(Path.Combine(p.Directory,"requests",id+".json"))+(File.Exists(Path.Combine(p.Directory,"requests",id+".response.json"))?"\n\n"+File.ReadAllText(Path.Combine(p.Directory,"requests",id+".response.json")):"")});return;}

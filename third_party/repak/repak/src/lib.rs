@@ -5,6 +5,8 @@ mod error;
 mod ext;
 mod footer;
 mod pak;
+mod directory;
+mod frozen;
 
 pub use {data::PartialEntry, error::*, pak::*};
 
@@ -38,6 +40,9 @@ pub enum Version {
     V10,
     V11,
     V12,
+    V13,
+    V14,
+    V15,
 }
 
 #[repr(u32)]
@@ -59,6 +64,9 @@ pub enum VersionMajor {
     PathHashIndex,         // v10
     Fnv64BugFix,           // v11
     Utf8PakDirectory,      // v12 directory and file names use UTF-8
+    SortedDirectoryIndex, // v13
+    PakchunkIndex,        // v14
+    EncryptionMethod,     // v15
 }
 
 // strum shouldn't need to be installed by users
@@ -90,6 +98,8 @@ impl Version {
             // additional compression name
             size += 32;
         }
+        if self >= Version::V14 { size += 4; }
+        if self >= Version::V15 { size += 37; }
         size
     }
 
@@ -110,6 +120,9 @@ impl Version {
             Version::V10 => VersionMajor::PathHashIndex,
             Version::V11 => VersionMajor::Fnv64BugFix,
             Version::V12 => VersionMajor::Utf8PakDirectory,
+            Version::V13 => VersionMajor::SortedDirectoryIndex,
+            Version::V14 => VersionMajor::PakchunkIndex,
+            Version::V15 => VersionMajor::EncryptionMethod,
         }
     }
 }
@@ -139,4 +152,14 @@ impl From<aes::Aes256> for Key {
     fn from(value: aes::Aes256) -> Self {
         Self::Some(value)
     }
+}
+
+#[cfg(feature="encryption")]
+pub fn crypt_ctr(key:&aes::Aes256, iv:&[u8;12], data:&mut [u8])->Result<(),Error>{
+    use aes::cipher::BlockEncrypt;
+    for (i,part) in data.chunks_mut(16).enumerate(){
+        let counter=u32::try_from(i).map_err(|_|std::io::Error::new(std::io::ErrorKind::InvalidData,"AES-CTR counter overflow"))?;
+        let mut block=aes::Block::default();block[..12].copy_from_slice(iv);block[12..].copy_from_slice(&counter.to_be_bytes());key.encrypt_block(&mut block);
+        for (out,mask) in part.iter_mut().zip(block.iter()){*out^=*mask;}
+    }Ok(())
 }

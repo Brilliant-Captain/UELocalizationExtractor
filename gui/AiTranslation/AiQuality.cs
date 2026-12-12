@@ -49,8 +49,7 @@ internal static class AiQuality {
             if(!a.Order(StringComparer.Ordinal).SequenceEqual(b.Order(StringComparer.Ordinal)))errors.Add("Tags / placeholders / line breaks differ");
             if(!a.Where(t=>t.StartsWith('<')).SequenceEqual(b.Where(t=>t.StartsWith('<'))))errors.Add("Tag sequence differs");
             string Strip(string s){foreach(string t in Tokens(s))s=s.Replace(t," ",StringComparison.Ordinal);return s;}
-            var number=Rx(@"\d+(?:[.,]\d+)*");
-            if(!number.Matches(Strip(source)).Select(m=>m.Value).Order().SequenceEqual(number.Matches(Strip(target)).Select(m=>m.Value).Order()))errors.Add("Numbers differ");
+            if(!Numbers(Strip(source)).SequenceEqual(Numbers(Strip(target))))errors.Add("Numbers differ");
         }catch(FormatException e){errors.Add(e.Message);}
         foreach(var group in Relevant(terms,row,language).Where(t=>t.Status is "preferred" or "admitted").GroupBy(t=>t.Source,StringComparer.OrdinalIgnoreCase)) {
             var scoped=group.Any(t=>!t.Global)?group.Where(t=>!t.Global):group;int specificity=scoped.Max(t=>(t.Key.Length>0?2:0)+(t.Namespace.Length>0?1:0));var choices=scoped.Where(t=>(t.Key.Length>0?2:0)+(t.Namespace.Length>0?1:0)==specificity).ToList();
@@ -61,6 +60,21 @@ internal static class AiQuality {
         foreach(var t in Relevant(terms,row,language).Where(t=>t.Status is "deprecated" or "not_recommended"))if(t.Target.Length>0&&target.Contains(t.Target,StringComparison.OrdinalIgnoreCase))errors.Add("Deprecated term: "+t.Target);
         return errors;
     }
+    private static IEnumerable<string> Numbers(string text) {
+        var values=new List<string>();
+        string[] months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+        string Date(Match m,int month) {
+            if(!int.TryParse(m.Groups["year"].Value,out int year)||!int.TryParse(m.Groups["day"].Value,out int day))return m.Value;
+            try{values.Add("date:"+new DateOnly(year,month,day).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture));return " ";}catch(ArgumentOutOfRangeException){return m.Value;}
+        }
+        string monthPattern=string.Join("|",months.Select(m=>m[..3]+"(?:"+m[3..]+")?"));
+        text=Rx(@"(?i)\b(?<month>"+monthPattern+@")\.?\s+(?<day>\d{1,2})(?:st|nd|rd|th)?[.,]?\s*(?<year>\d{4})\b").Replace(text,m=>Date(m,Array.FindIndex(months,n=>n.StartsWith(m.Groups["month"].Value,StringComparison.OrdinalIgnoreCase))+1));
+        text=Rx(@"(?i)\b(?<day>\d{1,2})(?:st|nd|rd|th)?\s+(?<month>"+monthPattern+@")\.?[.,]?\s*(?<year>\d{4})\b").Replace(text,m=>Date(m,Array.FindIndex(months,n=>n.StartsWith(m.Groups["month"].Value,StringComparison.OrdinalIgnoreCase))+1));
+        text=Rx(@"(?<year>\d{4})\s*年\s*(?<month>\d{1,2})\s*月\s*(?<day>\d{1,2})\s*[日号]").Replace(text,m=>Date(m,int.Parse(m.Groups["month"].Value)));
+        values.AddRange(Rx(@"\d+(?:[.,]\d+)*").Matches(text).Select(m=>m.Value));return values.Order(StringComparer.Ordinal);
+    }
+    internal static string Approval(AiRow row,string text,List<string> issues)=>AiProject.Digest(System.Text.Json.JsonSerializer.Serialize(new{source=row.Entry.Original,text,issues=issues.Order(StringComparer.Ordinal)},AiProject.Json));
+    internal static bool Approved(AiRow row,string text,List<string> issues)=>row.Locked&&row.Origin=="manual"&&row.ManualApproval.Length>0&&row.ManualApproval==Approval(row,text,issues);
     internal static string Space(string text) {
         var p=Protect(text);var parts=Regex.Split(p.Text,"("+Regex.Escape(p.Prefix)+@"\d+⟧)");
         for(int i=0;i<parts.Length;i++) {

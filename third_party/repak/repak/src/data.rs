@@ -110,6 +110,7 @@ impl<D: AsRef<[u8]>> PartialEntry<D> {
             hash: Some(self.hash),
             blocks,
             flags: 0,
+            encryption_iv:None,
             compression_block_size: self.compression_block_size,
         })
     }

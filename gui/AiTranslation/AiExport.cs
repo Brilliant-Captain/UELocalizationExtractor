@@ -26,7 +26,7 @@ internal static class AiExport {
     }
     internal static string Run(AiProject p,bool draft=false) {
         p.CheckSource();
-        foreach(var r in p.Rows.Where(r=>r.Status=="accepted")){var issues=AiQuality.Check(r.Entry.Original,r.Translation,p.Terms,r,p.TargetLanguage);if(issues.Count>0)throw new IOException("Resolve validation issues before export: "+r.Entry.Key+" / "+string.Join(", ",issues));}
+        foreach(var r in p.Rows.Where(r=>r.Status=="accepted")){var issues=AiQuality.Check(r.Entry.Original,r.Translation,p.Terms,r,p.TargetLanguage);if(issues.Count>0&&!AiQuality.Approved(r,r.Translation,issues))throw new IOException("Resolve validation issues before export: "+r.Entry.Key+" / "+string.Join(", ",issues));}
         if(!draft&&p.Rows.Any(r=>r.Status is not ("accepted" or "blank_intentional" or "keep_original")))throw new IOException("Unresolved entries remain. Review them or export a draft snapshot.");
         string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6];string parent=Path.Combine(p.Directory,"exports"),stage=Path.Combine(parent,".tmp-"+id),output=Path.Combine(parent,(draft?"draft-":"")+id);Directory.CreateDirectory(stage);
         try {

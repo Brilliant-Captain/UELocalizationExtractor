@@ -234,7 +234,10 @@ impl Readable for FIoStoreTocHeader {
         if res.toc_magic != Self::MAGIC {
             bail!("unrecognized TOC magic, this is a .utoc file?")
         }
-        assert_eq!(res.toc_header_size, 0x90);
+        if res.toc_header_size!=0x90 { bail!("Unsupported IoStore header size: {}",res.toc_header_size); }
+        if res.version>=EIoStoreTocVersion::ContainerEncryptionMethod && res.reserved3>2 { bail!("Unsupported IoStore encryption method: {}",res.reserved3); }
+        if res.toc_entry_count>5_000_000 || res.toc_compressed_block_entry_count>20_000_000 || res.directory_index_size>512*1024*1024 { bail!("IoStore index limits exceeded"); }
+
         Ok(res)
     }
 }
@@ -325,11 +328,10 @@ fn read_chunk_block_signatures<R: Read>(stream: &mut R, header: &FIoStoreTocHead
     let is_signed = header.container_flags.contains(EIoContainerFlags::Signed);
     Ok(if is_signed {
         let size = stream.de::<u32>()? as usize;
-        Some(TocSignatures {
-            toc_signature: stream.de_ctx(size)?,
-            block_signature: stream.de_ctx(size)?,
-            chunk_block_signatures: stream.de_ctx(header.toc_compressed_block_entry_count as usize)?,
-        })
+        if size>1024*1024 {bail!("Invalid IoStore signature size");}
+        let toc_signature=stream.de_ctx(size)?;let block_signature=stream.de_ctx(size)?;
+        if header.version>=EIoStoreTocVersion::EncryptedTocSections&&header.container_flags.contains(EIoContainerFlags::Encrypted)&&header.reserved3==2 {let _:Vec<u8>=stream.de_ctx(size)?;}
+        Some(TocSignatures{toc_signature,block_signature,chunk_block_signatures:stream.de_ctx(header.toc_compressed_block_entry_count as usize)?})
     } else {
         None
     })
@@ -455,6 +457,8 @@ pub struct Toc {
     pub chunk_perfect_hash_seeds: Vec<i32>,
     pub chunk_indices_without_perfect_hash: Vec<i32>,
     pub compression_blocks: Vec<FIoStoreTocCompressedBlockEntry>,
+    pub encryption_method: u8,
+    pub encryption_ivs: Vec<[u8;12]>,
     pub compression_methods: Vec<CompressionMethod>,
     pub signatures: Option<TocSignatures>,
     pub chunk_metas: Vec<FIoStoreTocEntryMeta>,
@@ -490,15 +494,46 @@ impl ReadableCtx<Arc<Config>> for Toc {
     fn de<S: Read>(stream: &mut S, config: Arc<Config>) -> Result<Self> {
         let header: FIoStoreTocHeader = stream.de()?;
 
-        let chunk_ids = read_chunk_ids(stream, &header)?;
+        let encrypted=header.container_flags.contains(EIoContainerFlags::Encrypted);
+        let encryption_method=if header.version>=EIoStoreTocVersion::ContainerEncryptionMethod {header.reserved3}else if encrypted{1}else{0};
+        if encrypted && encryption_method==0 {bail!("Encrypted IoStore has no encryption method");}
+        let sections=header.version>=EIoStoreTocVersion::EncryptedTocSections&&encrypted&&encryption_method==2;
+        let runtime_size=(header.reserved8[0]>>32) as usize;
+        let runtime:Option<Vec<u8>>=if sections {if runtime_size<header.toc_entry_count as usize*12||runtime_size>512*1024*1024{bail!("Invalid encrypted chunk ID section");}Some(stream.de_ctx(runtime_size)?)}else{None};
+        let mut chunk_ids=if sections {Vec::new()}else{read_chunk_ids(stream,&header)?};
         let chunk_offset_lengths = read_chunk_offsets(stream, &header)?;
         let (chunk_perfect_hash_seeds, chunk_indices_without_perfect_hash) = read_hash_map(stream, &header)?;
         let compression_blocks = read_compression_blocks(stream, &header)?;
+        let iv_count=if header.version>=EIoStoreTocVersion::ContainerEncryptionMethod {header.reserved8[0] as u32 as usize}else{0};
+        let directory_iv_count=usize::from(header.version<EIoStoreTocVersion::EncryptedTocSections&&header.container_flags.contains(EIoContainerFlags::Indexed));
+        let expected_iv_count=if encryption_method==2 {header.toc_compressed_block_entry_count as usize+directory_iv_count}else{0};
+        if iv_count!=expected_iv_count {bail!("IoStore IV count mismatch");}
+        let encryption_ivs:Vec<[u8;12]>=stream.de_ctx(iv_count)?;
+        let section_ivs:Vec<[u8;12]>=if sections {let count:u32=stream.de()?;if count!=2 {bail!("Invalid encrypted TOC section IV count");}stream.de_ctx(2)?}else{Vec::new()};
         let compression_methods = read_compression_methods(stream, &header)?;
 
         let signatures = read_chunk_block_signatures(stream, &header)?;
-        let directory_index = read_directory_index(stream, &header, &config)?;
-        let chunk_metas = read_meta(stream, &header)?;
+        if header.version>=EIoStoreTocVersion::TocPatchFlags && header.container_flags.bits()&32!=0 {
+            let flags:Vec<u8>=stream.de_ctx(header.toc_entry_count as usize)?;
+            if flags.iter().any(|f|*f!=0){bail!("IoStore patch contains deleted chunks; combine it with its base container before extraction");}
+        }
+        let key=if encrypted {Some(config.aes_keys.get(&header.encryption_key_guid).or_else(||config.aes_keys.get(&FGuid::default())).context("missing encryption key")?)}else{None};
+        if let Some(mut raw)=runtime {repak::crypt_ctr(&key.unwrap().0,&section_ivs[0],&mut raw)?;chunk_ids=read_chunk_ids(&mut Cursor::new(raw),&header)?;}
+        let (directory_index,chunk_metas)=if encrypted&&encryption_method==2 {
+            let directory_size=header.directory_index_size as usize;
+            if sections {
+                let meta_size=header.reserved8[1] as u32 as usize;let source_size=(header.reserved8[1]>>32) as usize;
+                let total=directory_size.checked_add(meta_size).and_then(|n|n.checked_add(source_size)).context("TOC section size overflow")?;
+                if total>512*1024*1024||meta_size<header.toc_entry_count as usize*21 {bail!("Invalid encrypted tooling section size");}
+                let mut raw:Vec<u8>=stream.de_ctx(total)?;repak::crypt_ctr(&key.unwrap().0,&section_ivs[1],&mut raw)?;
+                let metas=read_meta(&mut Cursor::new(&raw[directory_size..directory_size+meta_size]),&header)?;
+                (raw[..directory_size].to_vec(),metas)
+            }else{
+                let mut raw:Vec<u8>=stream.de_ctx(directory_size)?;
+                if directory_size>0{repak::crypt_ctr(&key.unwrap().0,encryption_ivs.last().context("Missing directory IV")?,&mut raw)?;}
+                (raw,read_meta(stream,&header)?)
+            }
+        }else{(read_directory_index(stream,&header,&config)?,read_meta(stream,&header)?)};
 
         // build indexes
         let mut chunk_id_to_index: HashMap<FIoChunkId, u32> = Default::default();
@@ -526,6 +561,7 @@ impl ReadableCtx<Arc<Config>> for Toc {
             chunk_perfect_hash_seeds,
             chunk_indices_without_perfect_hash,
             compression_blocks,
+            encryption_method,encryption_ivs,
             compression_methods,
             signatures,
             chunk_metas,
@@ -548,6 +584,7 @@ impl ReadableCtx<Arc<Config>> for Toc {
 }
 impl Writeable for Toc {
     fn ser<S: Write>(&self, s: &mut S) -> Result<()> {
+        if self.encryption_method==2 {bail!("Writing encrypted IoStore containers is not supported");}
         let mut container_flags = EIoContainerFlags::empty();
 
         container_flags |= EIoContainerFlags::Indexed;
@@ -688,7 +725,7 @@ impl Toc {
         let mut data = vec![0; align_usize(size as usize, 16)];
         let mut buffer = vec![0; max_buffer];
         let mut cur = 0;
-        for block in blocks {
+        for (relative_block,block) in blocks.iter().enumerate() {
             let compressed_size = block.get_compressed_size() as usize;
             let uncompressed_size = block.get_uncompressed_size() as usize;
             //eprintln!("{block:#?}");
@@ -704,9 +741,8 @@ impl Toc {
                     if let Some(key) = aes_key {
                         let out = &mut out[..align_usize(uncompressed_size, 16)];
                         cas_stream.read_exact(out)?;
-                        for block in out.chunks_mut(16) {
-                            key.0.decrypt_block(block.into());
-                        }
+                        if self.encryption_method==2 {repak::crypt_ctr(&key.0,self.encryption_ivs.get(first_block_index+relative_block).context("Missing block IV")?,out)?;}
+                        else {for block in out.chunks_mut(16){key.0.decrypt_block(block.into());}}
                     } else {
                         cas_stream.read_exact(&mut out[..uncompressed_size])?;
                     }
@@ -716,9 +752,8 @@ impl Toc {
                         let tmp = &mut buffer[..align_usize(compressed_size, 16)];
                         cas_stream.read_exact(tmp)?;
 
-                        for block in tmp.chunks_mut(16) {
-                            key.0.decrypt_block(block.into());
-                        }
+                        if self.encryption_method==2 {repak::crypt_ctr(&key.0,self.encryption_ivs.get(first_block_index+relative_block).context("Missing block IV")?,tmp)?;}
+                        else {for block in tmp.chunks_mut(16){key.0.decrypt_block(block.into());}}
                         &tmp[..compressed_size]
                     } else {
                         let tmp = &mut buffer[..compressed_size];
@@ -1198,6 +1233,10 @@ pub enum EIoStoreTocVersion {
     OnDemandMetaData,
     RemovedOnDemandMetaData,
     ReplaceIoChunkHashWithIoHash,
+    AddedSourceHashes,
+    ContainerEncryptionMethod,
+    TocPatchFlags,
+    EncryptedTocSections,
 }
 impl Readable for EIoStoreTocVersion {
     fn de<S: Read>(stream: &mut S) -> Result<Self> {

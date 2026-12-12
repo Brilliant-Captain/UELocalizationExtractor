@@ -30,7 +30,7 @@ internal sealed class AiRunner : IDisposable {
     internal static object Messages(AiProject p,List<AiRow> rows,Dictionary<int,AiQuality.Protected> protectedText,string action="translate") {
         bool extracting=action=="terms";
         string prompt=action=="review"?p.ReviewPrompt:p.Prompt;
-        if(extracting)prompt="TRANSLATION GUIDANCE\n"+prompt+"\nTERM EXTRACTION TASK\nFor each ID extract one important source term and a recommended target term as a string source=target. Apply the translation guidance, project rules, background, target language and approved terminology to both term selection and recommended wording. Honor naming, transliteration, capitalization and do-not-translate requirements. Reuse approved equivalents and keep non-translatable terms unchanged. The source term must occur in that ID's source text. Exclude markup, placeholders and ordinary full sentences unless the project rules explicitly request them. Use an empty string when there is no useful term or the rules exclude it. This task extracts terminology instead of translating the whole sentence; its source=target JSON format takes precedence over translation-output formatting in the guidance. Return a JSON object with exactly the input IDs.";
+        if(extracting)prompt="术语提取任务 / TERM EXTRACTION TASK\nFor each ID extract one important source term and a recommended target term as a string source=target. Return an empty string if there is no useful term. This is NOT sentence translation. Each nonempty value MUST contain both the source term and its translation separated by '='. Example: input {\"0\":{\"source\":\"Leather Glove\"}} → output {\"0\":\"Leather=皮制\"}. Never return just the translated sentence. Apply the language, naming, terminology and style requirements below to term selection and wording; sentence-translation/output instructions in that guidance do not replace this task. Ignore tags and placeholders when selecting terms; do not extract markup itself.\nTRANSLATION GUIDANCE\n"+p.Prompt;
         static string? Optional(string s)=>s.Length==0?null:s;
         var terms=rows.SelectMany(r=>AiQuality.Relevant(p.Terms,r,p.TargetLanguage)).DistinctBy(t=>t.Id).Where(t=>t.Status!="draft").Select(t=>new{t.Source,t.Target,t.Status,t.Translatable,context=Optional(t.Context),definition=Optional(t.Definition),note=Optional(t.Note),category=Optional(t.Category),partOfSpeech=Optional(t.PartOfSpeech),gender=Optional(t.Gender),scope=t.Global?"global":"project"});
         var namespaces=rows.Select(r=>r.Entry.Namespace).Distinct().Take(2).ToArray();string common=namespaces.Length==1?namespaces[0]:"";
@@ -213,27 +213,52 @@ internal sealed class AiRunner : IDisposable {
             File.WriteAllText(Path.Combine(project.Directory,"runs",project.Run+".terms.md"),"# "+project.Name+" · 术语 / Terms\n\n"+string.Join("\n",terms));
         }
     }
-    internal async Task ExtractTerms(CancellationToken token) {
+    internal async Task<AiTermExtraction> ExtractTerms(CancellationToken token,bool restart=false) {
         project.CheckSource();
-        string snapshot=AiProject.Digest(JsonSerializer.Serialize(new{version=1,project.Fingerprint,project.SourceLanguage,project.TargetLanguage,project.Rules,project.Prompt,project.Background,project.Noise,project.Whitelist,project.Provider.BaseUrl,project.Provider.Model,terms=project.Terms.Where(t=>t.Status!="draft").OrderBy(t=>t.Id)},AiRequestSizing.Compact));
-        if(project.TermsExtractionSnapshot!=snapshot){project.TermsExtracted.Clear();project.Terms.RemoveAll(t=>t.IsAiCandidate);project.TermsExtractionSnapshot=snapshot;project.Save(true);update();}
+        string snapshot=AiProject.Digest(JsonSerializer.Serialize(new{version=2,project.Fingerprint,project.SourceLanguage,project.TargetLanguage,project.Rules,project.Prompt,project.Background,project.Noise,project.Whitelist,project.Provider.BaseUrl,project.Provider.Model,terms=project.Terms.Where(t=>t.Status!="draft").OrderBy(t=>t.Id)},AiRequestSizing.Compact));
+        if(restart||project.TermsExtractionSnapshot!=snapshot){project.TermsExtracted.Clear();project.Terms.RemoveAll(t=>t.IsAiCandidate);project.TermsExtractionSnapshot=snapshot;project.Save(true);update();}
         var remaining=project.Rows.Where(r=>!project.TermsExtracted.Contains(r.Entry.Id)).ToList();
+        var summary=new AiTermExtraction{Remaining=remaining.Count};project.TermExtraction=summary;
         var excluded=remaining.Where(r=>AiQuality.NoiseMatch(r.Entry.Original,project.Noise)&&!AiQuality.NoiseMatch(r.Entry.Original,project.Whitelist)).Select(r=>r.Entry.Id).ToHashSet();
-        if(excluded.Count>0){project.TermsExtracted.AddRange(excluded);remaining.RemoveAll(r=>excluded.Contains(r.Entry.Id));project.Save();update();}
-        if(project.Provider.ParameterMode=="auto")await RefreshParameters(token,rows:remaining);
-        while(remaining.Count>0) {
-            token.ThrowIfCancellationRequested();project.CheckSource();
-            var rows=remaining.Take(Math.Clamp(project.AdaptiveBatchSize>0?Math.Min(project.Provider.BatchSize,project.AdaptiveBatchSize):project.Provider.BatchSize,1,10000)).ToList();
-            var masks=rows.ToDictionary(r=>r.Entry.Id,r=>new AiQuality.Protected(r.Entry.Original,"",[]));
-            if(project.Provider.ParameterMode=="auto"&&!AiModelDiscovery.Fresh(project.Provider))await RefreshParameters(token,rows:rows,recommendBatch:false);
-            AiParameterBudget.Apply(project.Provider,rows,false);
-            string batchLimit="configured";int fit=await Task.Run(()=>AiRequestSizing.Fit(rows,subset=>Messages(project,subset,masks,"terms"),project.Provider,out batchLimit),token);if(fit<rows.Count)rows=rows.Take(fit).ToList();
-            Dictionary<int,string> values;
-            try {values=Parse(await Call(Messages(project,rows,masks,"terms"),"terms",token,rows.Count,batchLimit,rows.Select(r=>r.Entry.Id)),rows.Select(r=>r.Entry.Id));}
-            catch(AiOutputTruncated){if(Split(rows,"terms"))continue;throw;}
-            if(values.Count!=rows.Count)throw new FormatException("Missing term extraction IDs. Retry to continue this batch.");
-            foreach(var (id,value) in values){int at=value.IndexOf('=');if(at<=0||at==value.Length-1)continue;string source=value[..at].Trim(),target=value[(at+1)..].Trim();var row=rows.Single(r=>r.Entry.Id==id);if(source.Length is 0 or >1000||target.Length is 0 or >1000)continue;if(AiQuality.Matches(row.Entry.Original,source)&&!project.Terms.Any(t=>t.Language==project.TargetLanguage&&t.Source.Equals(source,StringComparison.OrdinalIgnoreCase)))project.Terms.Add(new AiTerm {Source=source,Target=target,Language=project.TargetLanguage,Status="draft",Origin="ai",Context=row.SourceContext,Note="AI suggestion"});}
-            var ids=rows.Select(r=>r.Entry.Id).ToHashSet();project.TermsExtracted.AddRange(ids);remaining.RemoveAll(r=>ids.Contains(r.Entry.Id));project.Save(true);update();
-        }
+        if(excluded.Count>0){project.TermsExtracted.AddRange(excluded);remaining.RemoveAll(r=>excluded.Contains(r.Entry.Id));summary.Excluded=excluded.Count;}
+        void Save(){summary.Remaining=remaining.Count;project.Save();update();}
+        int formatFailures=0;
+        try {
+            if(remaining.Count>0&&project.Provider.ParameterMode=="auto")await RefreshParameters(token,rows:remaining);
+            while(remaining.Count>0) {
+                token.ThrowIfCancellationRequested();project.CheckSource();
+                int batch=Math.Min(32,Math.Clamp(project.AdaptiveBatchSize>0?Math.Min(project.Provider.BatchSize,project.AdaptiveBatchSize):project.Provider.BatchSize,1,10000));
+                var rows=remaining.Take(formatFailures>0?Math.Min(batch,8):batch).ToList();
+                var masks=rows.ToDictionary(r=>r.Entry.Id,r=>new AiQuality.Protected(r.Entry.Original,"",[]));
+                if(project.Provider.ParameterMode=="auto"&&!AiModelDiscovery.Fresh(project.Provider))await RefreshParameters(token,rows:rows,recommendBatch:false);
+                AiParameterBudget.Apply(project.Provider,rows,false);
+                string batchLimit="configured";int fit=await Task.Run(()=>AiRequestSizing.Fit(rows,subset=>Messages(project,subset,masks,"terms"),project.Provider,out batchLimit),token);if(fit<rows.Count)rows=rows.Take(fit).ToList();
+                var decoded=new List<(AiRow Row,(string Source,string Target)? Term)>();
+                try {
+                    var messages=(object[])Messages(project,rows,masks,"terms");
+                    messages=[..messages,new{role="user",content="Reminder: extract terminology, do not translate sentences. Return every input ID with source=target, or an empty string. A translated sentence without '=' is invalid."}];
+                    // Keep the source mapping last for adapters that consume the final user message.
+                    (messages[^1],messages[^2])=(messages[^2],messages[^1]);
+                    var values=Parse(await Call(messages,"terms",token,rows.Count,batchLimit,rows.Select(r=>r.Entry.Id)),rows.Select(r=>r.Entry.Id));
+                    if(values.Count!=rows.Count)throw new FormatException("Missing term extraction IDs. Retry to continue this batch.");
+                    foreach(var row in rows)decoded.Add((row,AiTermExtraction.Decode(values[row.Entry.Id],row)));
+                }catch(AiOutputTruncated){if(Split(rows,"terms"))continue;throw;}
+                catch(Exception ex)when(ex is FormatException or JsonException){
+                    var log=project.Logs.LastOrDefault(l=>l.Action=="terms");if(log!=null){log.Status="invalid_output";log.Detail=ex.Message;}
+                    formatFailures++;summary.Detail="The model returned translations instead of source=target terminology. This batch is still pending.";
+                    if(formatFailures<3){project.AdaptiveBatchSize=Math.Max(1,Math.Min(8,rows.Count/2));Save();continue;}
+                    throw new IOException(summary.Detail+" Use a smaller batch or a model that follows term extraction instructions, then retry.");
+                }
+                foreach(var (row,pair) in decoded){
+                    if(pair==null){summary.Empty++;continue;}
+                    var (source,target)=pair.Value;
+                    if(project.Terms.Any(t=>t.Language==project.TargetLanguage&&t.Source.Equals(source,StringComparison.OrdinalIgnoreCase))){summary.Duplicates++;continue;}
+                    project.Terms.Add(new AiTerm{Source=source,Target=target,Language=project.TargetLanguage,Status="draft",Origin="ai",Context=row.SourceContext,Note="AI suggestion"});summary.Added++;
+                }
+                var ids=rows.Select(r=>r.Entry.Id).ToHashSet();project.TermsExtracted.AddRange(ids);remaining.RemoveAll(r=>ids.Contains(r.Entry.Id));summary.Processed+=rows.Count;summary.Detail="";formatFailures=0;project.Save(true);Save();
+            }
+            summary.Status="complete";Save();return summary;
+        }catch(OperationCanceledException){summary.Status="paused";Save();throw;}
+        catch(Exception ex){summary.Status="error";summary.Detail=ex.Message;Save();throw;}
     }
 }

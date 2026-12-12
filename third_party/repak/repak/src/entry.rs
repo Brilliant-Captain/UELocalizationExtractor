@@ -48,7 +48,7 @@ enum CompressionIndexSize {
     U32,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Entry {
     pub offset: u64,
     pub compressed: u64,
@@ -58,6 +58,7 @@ pub(crate) struct Entry {
     pub hash: Option<Hash>,
     pub blocks: Option<Vec<Block>>,
     pub flags: u8,
+    pub encryption_iv: Option<[u8;12]>,
     pub compression_block_size: u32,
 }
 
@@ -147,6 +148,7 @@ impl Entry {
             hash,
             blocks,
             flags,
+            encryption_iv: None,
             compression_block_size,
         })
     }
@@ -195,6 +197,9 @@ impl Entry {
         reader: &mut R,
         version: super::Version,
     ) -> Result<Self, super::Error> {
+        Self::read_encoded_method(reader,version,1)
+    }
+    pub fn read_encoded_method<R:io::Read>(reader:&mut R,version:Version,method:u8)->Result<Self,Error>{
         let bits = reader.read_u32::<LE>()?;
         let compression = match (bits >> 23) & 0x3f {
             0 => None,
@@ -221,6 +226,8 @@ impl Entry {
 
         let offset = var_int(31)?;
         let uncompressed = var_int(30)?;
+        let encryption_iv=if encrypted&&method==2 {let mut iv=[0;12];reader.read_exact(&mut iv)?;Some(iv)}else{None};
+        let mut var_int=|bit:u32|->Result<u64,Error>{Ok(if bits&(1<<bit)!=0{reader.read_u32::<LE>()? as u64}else{reader.read_u64::<LE>()?})};
         let compressed = match compression {
             None => uncompressed,
             _ => var_int(29)?,
@@ -264,6 +271,7 @@ impl Entry {
             hash: None,
             blocks,
             flags: encrypted as u8,
+            encryption_iv,
             compression_block_size,
         })
     }
@@ -358,10 +366,8 @@ impl Entry {
                 let super::Key::Some(key) = key else {
                     return Err(super::Error::Encrypted);
                 };
-                use aes::cipher::BlockDecrypt;
-                for block in data.chunks_mut(16) {
-                    key.decrypt_block(aes::Block::from_mut_slice(block))
-                }
+                if let Some(iv)=self.encryption_iv {crate::crypt_ctr(key,&iv,&mut data)?;}
+                else {use aes::cipher::BlockDecrypt;for block in data.chunks_mut(16){key.decrypt_block(aes::Block::from_mut_slice(block));}}
                 data.truncate(self.compressed as usize);
             }
         }
@@ -394,7 +400,11 @@ impl Entry {
             };
         }
 
-        match self.compression_slot.and_then(|c| compression[c as usize]) {
+        let method=match self.compression_slot {
+            None=>None,
+            Some(slot)=>Some(compression.get(slot as usize).copied().flatten().ok_or_else(||io::Error::new(io::ErrorKind::Unsupported,"Unsupported PAK compression method"))?),
+        };
+        match method {
             None => buf.write_all(&data)?,
             #[cfg(not(feature = "compression"))]
             _ => return Err(super::Error::Compression),

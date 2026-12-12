@@ -1,4 +1,6 @@
 const zh:Record<string,string>={
+ 'Translation accepted and locked':'译文已采用并锁定。','invalid_output':'输出格式不符','Enter a nonempty translation without NUL characters, or choose Leave blank.':'请填写有效译文，或选择“明确留空”。','The model returned translations instead of source=target terminology. This batch is still pending. Use a smaller batch or a model that follows term extraction instructions, then retry.':'模型返回了整句译文，没有按“原文=译名”提取术语。本批未标记完成；请缩小批次或更换模型后重试。',
+
  'Output budget exceeds the known model limit.':'输出预算超过已识别的模型限制，请调整后再运行。',
  'Model parameter limits updated':'模型能力与预算已更新','Invalid automatic parameter settings.':'自动参数设置超出范围，请检查保护上限、预留和手填限制。','Request budgets exceed the software protection limits.':'请求预算超过软件保护上限，请在高级设置中调整。','Locked output budget exceeds the model or software limit.':'锁定的输出预算超过当前模型窗口或保护上限，请减小输出或解除锁定。','The context window is too small for the reserved budget.':'当前上下文不足以容纳输出与预留，请调整预算。','Model capability metadata requires valid credentials.':'读取模型能力需要有效凭据，请检查密钥。','Model capability metadata exceeds 8 MiB.':'型号能力数据过大，请检查接口。',
 

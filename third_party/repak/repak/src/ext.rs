@@ -68,10 +68,11 @@ impl<R: std::io::Read> ReadExt for R {
 
     fn read_string(&mut self) -> Result<String, super::Error> {
         let len = self.read_i32::<LE>()?;
+        if len.unsigned_abs()>16*1024*1024 { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData,"PAK string length exceeds limit").into()); }
         if len < 0 {
             let chars = self.read_array_len((-len) as usize, |r| Ok(r.read_u16::<LE>()?))?;
             let length = chars.iter().position(|&c| c == 0).unwrap_or(chars.len());
-            Ok(String::from_utf16(&chars[..length]).unwrap())
+            String::from_utf16(&chars[..length]).map_err(|_|std::io::Error::new(std::io::ErrorKind::InvalidData,"Invalid PAK UTF-16 string").into())
         } else {
             let mut chars = vec![0; len as usize];
             self.read_exact(&mut chars)?;

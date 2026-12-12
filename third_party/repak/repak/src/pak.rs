@@ -160,6 +160,13 @@ fn decrypt(key: &super::Key, bytes: &mut [u8]) -> Result<(), super::Error> {
     }
 }
 
+#[cfg(feature="encryption")]
+fn decrypt_index(key:&super::Key, method:u8, iv:&[u8;12],bytes:&mut [u8])->Result<(),Error>{
+    if method==2 {if let super::Key::Some(key)=key {crate::crypt_ctr(key,iv,bytes)} else {Err(Error::Encrypted)}}
+    else if method==1 {if bytes.len()%16!=0{return Err(io::Error::new(io::ErrorKind::InvalidData,"Encrypted PAK index alignment").into());}decrypt(key,bytes)}
+    else {Err(io::Error::new(io::ErrorKind::InvalidData,"Encrypted PAK has no encryption method").into())}
+}
+
 impl PakReader {
     fn new_any_inner<R: Read + Seek>(
         reader: &mut R,
@@ -380,13 +387,17 @@ impl Pak {
             #[cfg(not(feature = "encryption"))]
             return Err(super::Error::Encryption);
             #[cfg(feature = "encryption")]
-            decrypt(key, &mut index)?;
+            decrypt_index(key,footer.encryption_method,&footer.index_iv,&mut index)?;
         }
 
         if footer.encrypted {
             use sha1::{Digest, Sha1};
             let hash: [u8;20] = Sha1::digest(&index).into();
             if hash != footer.hash.0 { return Err(io::Error::new(io::ErrorKind::InvalidData,"AES key or encrypted index integrity check failed").into()); }
+        }
+        if footer.frozen {
+            let (mount_point,entries)=crate::frozen::read(&index)?;
+            return Ok(Pak{version,mount_point,index_offset:Some(footer.index_offset),index:Index{path_hash_seed:None,entries},encrypted_index:footer.encrypted,encryption_guid:footer.encryption_uuid,compression:footer.compression});
         }
         let mut index = io::Cursor::new(index);
         let mount_point = index.read_string()?;
@@ -409,7 +420,7 @@ impl Pak {
                     #[cfg(not(feature = "encryption"))]
                     return Err(super::Error::Encryption);
                     #[cfg(feature = "encryption")]
-                    decrypt(key, &mut path_hash_index_buf)?;
+                    decrypt_index(key,footer.encryption_method,&footer.path_iv,&mut path_hash_index_buf)?;
                 }
 
                 let mut path_hash_index = vec![];
@@ -441,29 +452,21 @@ impl Pak {
                     #[cfg(not(feature = "encryption"))]
                     return Err(super::Error::Encryption);
                     #[cfg(feature = "encryption")]
-                    decrypt(key, &mut full_directory_index)?;
+                    decrypt_index(key,footer.encryption_method,&footer.directory_iv,&mut full_directory_index)?;
                 }
-                let mut fdi = io::Cursor::new(full_directory_index);
-
-                let dir_count = fdi.read_u32::<LE>()? as usize;
-                let mut directories = BTreeMap::new();
-                for _ in 0..dir_count {
-                    let dir_name = fdi.read_string()?;
-                    let file_count = fdi.read_u32::<LE>()? as usize;
-                    let mut files = BTreeMap::new();
-                    for _ in 0..file_count {
-                        let file_name = fdi.read_string()?;
-                        files.insert(file_name, fdi.read_u32::<LE>()?);
-                    }
-                    directories.insert(dir_name, files);
-                }
-                Some(directories)
+                Some(crate::directory::read(&full_directory_index,version)?)
             } else {
                 None
             };
             let size = index.read_u32::<LE>()? as usize;
             let encoded_entries = index.read_len(size)?;
+            let nonencoded_count=index.read_u32::<LE>()? as usize;
+            if nonencoded_count>len {return Err(io::Error::new(io::ErrorKind::InvalidData,"Invalid nonencoded entry count").into());}
+            let mut nonencoded=Vec::new();
+            for _ in 0..nonencoded_count { nonencoded.push(super::entry::Entry::read(&mut index,version)?); }
 
+
+            if full_directory_index.is_none() && len>0 {return Err(io::Error::new(io::ErrorKind::Unsupported,"PAK contains only path hashes; full filename index is required").into());}
             let mut entries_by_path = BTreeMap::new();
             if let Some(fdi) = &full_directory_index {
                 let mut encoded_entries = io::Cursor::new(&encoded_entries);
@@ -473,9 +476,14 @@ impl Pak {
                             println!("{file_name:?} has invalid offset: 0x{encoded_offset:08x}");
                             continue;
                         }
-                        encoded_entries.seek(io::SeekFrom::Start(*encoded_offset as u64))?;
-                        let entry =
-                            super::entry::Entry::read_encoded(&mut encoded_entries, version)?;
+                        let location=*encoded_offset as i32;
+                        let entry=if location<0 {
+                            nonencoded.get((-i64::from(location)-1) as usize).ok_or_else(||io::Error::new(io::ErrorKind::InvalidData,"Invalid nonencoded entry index"))?.clone()
+                        } else {
+                            if location as usize>=encoded_entries.get_ref().len(){return Err(io::Error::new(io::ErrorKind::InvalidData,"Invalid encoded entry index").into());}
+                            encoded_entries.seek(io::SeekFrom::Start(location as u64))?;
+                            super::entry::Entry::read_encoded_method(&mut encoded_entries,version,footer.encryption_method)?
+                        };
                         let path = format!(
                             "{}{}",
                             dir_name.strip_prefix('/').unwrap_or(dir_name),
@@ -486,7 +494,7 @@ impl Pak {
                 }
             }
 
-            assert_eq!(index.read_u32::<LE>()?, 0, "remaining index bytes are 0"); // TODO possibly remaining unencoded entries?
+
 
             Index {
                 path_hash_seed: Some(path_hash_seed),
@@ -647,6 +655,7 @@ impl Pak {
             index_size: index_buf.len() as u64,
             hash: index_hash,
             frozen: false,
+            encryption_method: 0,index_iv:[0;12],path_iv:[0;12],directory_iv:[0;12],
             compression: self.compression.clone(), // TODO: avoid this clone
         };
 

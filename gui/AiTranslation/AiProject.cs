@@ -17,6 +17,7 @@ internal sealed class AiRow {
     public bool ReviewPending { get; set; }
     public bool Locked { get; set; }
     public string Origin { get; set; } = "";
+    public string ManualApproval { get; set; } = "";
     public List<string> Issues { get; set; } = [];
 }
 internal sealed class AiTerm {
@@ -148,6 +149,7 @@ internal sealed class AiProject {
     public string Snapshot { get; set; } = "";
     public List<int> TermsExtracted { get; set; } = [];
     public string TermsExtractionSnapshot { get; set; } = "";
+    public AiTermExtraction? TermExtraction { get; set; }
     public List<int> Queue { get; set; } = [];
     public long Revision { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public string Directory { get; set; } = "";

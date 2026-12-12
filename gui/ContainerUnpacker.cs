@@ -78,7 +78,9 @@ internal static class ContainerUnpacker {
             if(!h.AsSpan(0,16).SequenceEqual("-==--==--==--==-"u8))throw new IOException("Invalid UTOC magic.");
             entry.Version=h[16];
             var size=BinaryPrimitives.ReadUInt32LittleEndian(h.AsSpan(20));
-            if(entry.Version is <1 or >8||size<144||size>file.Length)throw new IOException("Unsupported or truncated UTOC header.");
+            if(entry.Version is <1 or >12)throw new IOException("Unsupported IoStore version: "+entry.Version);
+            if(size!=144||size>file.Length)throw new IOException("Truncated or custom UTOC header.");
+            if(entry.Version>=10&&h[81]>2)throw new IOException("Unsupported IoStore encryption method: "+h[81]);
             var count=BinaryPrimitives.ReadUInt32LittleEndian(h.AsSpan(24));
             if(count>5_000_000||size+(long)count*22>file.Length)throw new IOException("Invalid UTOC entry count.");
             entry.Encrypted=(h[80]&2)!=0;entry.Encryption=entry.Encrypted?"container":"none";
@@ -93,8 +95,9 @@ internal static class ContainerUnpacker {
             for(var at=0;at+44<=length;++at) {
                 if(BinaryPrimitives.ReadUInt32LittleEndian(tail.AsSpan(at))!=0x5A6F12E1)continue;
                 var version=BinaryPrimitives.ReadInt32LittleEndian(tail.AsSpan(at+4));
-                if(version is <1 or >12)continue;
-                var extra=version>=8?160:0;
+                if(version<1)continue;
+                if(version>15)throw new IOException("PAK v"+version+" uses a newer footer layout. Update the extractor.");
+                var extra=(version>=8?160:0)+(version>=14?4:0)+(version>=15?37:0);
                 if(length-at!=44+extra+(version==9?1:0)&&!(version==8&&length-at==44+128))continue;
                 var prefix=(version>=7?16:0)+(version>=4?1:0);
                 if(at<prefix)continue;
@@ -106,7 +109,7 @@ internal static class ContainerUnpacker {
                 if(version>=7)entry.KeyGuid=Convert.ToHexString(tail.AsSpan(at-17,16));
                 entry.CanValidateKey=entry.Encrypted;found=true;break;
             }
-            if(!found)throw new IOException("Invalid, truncated, or unsupported PAK footer.");
+            if(!found)throw new IOException("PAK footer not recognized: check that the download is complete and the file is an original PAK. Custom trailers need a dedicated adapter.");
         }
         return entry;
     }

@@ -18,6 +18,10 @@ pub struct Footer {
     pub index_size: u64,
     pub hash: Hash,
     pub frozen: bool,
+    pub encryption_method: u8,
+    pub index_iv: [u8;12],
+    pub path_iv: [u8;12],
+    pub directory_iv: [u8;12],
     pub compression: Vec<Option<Compression>>,
 }
 
@@ -65,6 +69,11 @@ impl Footer {
             }
             compression
         };
+        if version >= Version::V14 { let _chunk_index = reader.read_i32::<LE>()?; }
+        let encryption_method = if version >= Version::V15 { reader.read_u8()? } else { 1 };
+        let mut index_iv=[0;12];let mut path_iv=[0;12];let mut directory_iv=[0;12];
+        if version >= Version::V15 { reader.read_exact(&mut index_iv)?;reader.read_exact(&mut path_iv)?;reader.read_exact(&mut directory_iv)?; }
+        if encryption_method > 2 { return Err(std::io::Error::new(std::io::ErrorKind::Unsupported,"Unsupported PAK encryption method").into()); }
         if super::MAGIC != magic {
             return Err(super::Error::Magic(magic));
         }
@@ -84,6 +93,7 @@ impl Footer {
             index_size,
             hash,
             frozen,
+            encryption_method,index_iv,path_iv,directory_iv,
             compression,
         })
     }
@@ -118,6 +128,8 @@ impl Footer {
             }
             writer.write_all(&name)?;
         }
+        if self.version >= Version::V14 { writer.write_i32::<LE>(-1)?; }
+        if self.version >= Version::V15 { writer.write_u8(self.encryption_method)?;writer.write_all(&self.index_iv)?;writer.write_all(&self.path_iv)?;writer.write_all(&self.directory_iv)?; }
         Ok(())
     }
 }

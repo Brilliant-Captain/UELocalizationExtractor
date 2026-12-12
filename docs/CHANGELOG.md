@@ -1,3 +1,9 @@
+# 2.0.11 — 2026-12-12
+
+- Extend PAK and IoStore reading with frozen/flat indexes, extended trailers and AES-CTR support.
+- Allow explicit manual acceptance of reviewed or locked translations, preserve approvals through export, and compare localized dates by value.
+- Reject invalid terminology responses with bounded retry, preserve pending entries, and show extraction counts with a restart action.
+
 # 2.0.10 — 2026-12-11
 
 - Apply saved translation rules, custom prompts, context and target language to terminology extraction; refresh AI drafts when guidance changes.
