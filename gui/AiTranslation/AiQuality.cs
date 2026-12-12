@@ -3,7 +3,8 @@ using System.Collections.Concurrent;
 namespace ExtractorGui;
 
 internal static class AiQuality {
-    private static Regex Rx(string pattern)=>new(pattern,RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(200));
+    private static readonly ConcurrentDictionary<string,Regex> Rules=new();
+    private static Regex Rx(string pattern)=>Rules.GetOrAdd(pattern,value=>new(value,RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(200)));
     internal static List<string> Tokens(string text) {
         var result=new List<string>();
         for(int i=0;i<text.Length;i++) {
@@ -37,10 +38,11 @@ internal static class AiQuality {
     private static readonly ConcurrentDictionary<string,Regex> Matchers=new(StringComparer.OrdinalIgnoreCase);
     internal static bool Matches(string text,string term) {
         if(string.IsNullOrWhiteSpace(term))return false;
+        if(!text.Contains(term,StringComparison.OrdinalIgnoreCase)&&System.Text.Ascii.IsValid(text)&&System.Text.Ascii.IsValid(term))return false;
         if(Matchers.Count>8192)Matchers.Clear();
         return Matchers.GetOrAdd(term,value=>{string p=Regex.Escape(value);if(char.IsAsciiLetter(value[0]))p=@"(?<![\p{L}\p{N}_])(?:\p{N}+(?:[.,]\p{N}+)?)?"+p;else if(char.IsAsciiDigit(value[0]))p=@"(?<![\p{L}\p{N}_])"+p;if(char.IsAsciiLetterOrDigit(value[^1]))p+=@"(?![\p{L}\p{N}_])";return new Regex(p,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));}).IsMatch(text);
     }
-    internal static List<AiTerm> Relevant(IEnumerable<AiTerm> terms,AiRow row,string language)=>terms.Where(t=>t.Language==language&&Matches(row.Entry.Original,t.Source)&&(t.Namespace.Length==0||t.Namespace==row.Entry.Namespace)&&(t.Key.Length==0||t.Key==row.Entry.Key)).OrderBy(t=>t.Global).ThenByDescending(t=>t.Source.Length).ToList();
+    internal static List<AiTerm> Relevant(IEnumerable<AiTerm> terms,AiRow row,string language)=>terms.Where(t=>t.Language==language&&(t.Namespace.Length==0||t.Namespace==row.Entry.Namespace)&&(t.Key.Length==0||t.Key==row.Entry.Key)&&Matches(row.Entry.Original,t.Source)).OrderBy(t=>t.Global).ThenByDescending(t=>t.Source.Length).ToList();
     internal static List<string> Check(string source,string target,IEnumerable<AiTerm> terms,AiRow row,string language) {
         var errors=new List<string>();if(string.IsNullOrWhiteSpace(target)){errors.Add("Empty translation");return errors;}
         if(target.Contains('\0'))errors.Add("Embedded NUL");
@@ -51,13 +53,14 @@ internal static class AiQuality {
             string Strip(string s){foreach(string t in Tokens(s))s=s.Replace(t," ",StringComparison.Ordinal);return s;}
             if(!Numbers(Strip(source)).SequenceEqual(Numbers(Strip(target))))errors.Add("Numbers differ");
         }catch(FormatException e){errors.Add(e.Message);}
-        foreach(var group in Relevant(terms,row,language).Where(t=>t.Status is "preferred" or "admitted").GroupBy(t=>t.Source,StringComparer.OrdinalIgnoreCase)) {
+        var relevant=Relevant(terms,row,language);
+        foreach(var group in relevant.Where(t=>t.Status is "preferred" or "admitted").GroupBy(t=>t.Source,StringComparer.OrdinalIgnoreCase)) {
             var scoped=group.Any(t=>!t.Global)?group.Where(t=>!t.Global):group;int specificity=scoped.Max(t=>(t.Key.Length>0?2:0)+(t.Namespace.Length>0?1:0));var choices=scoped.Where(t=>(t.Key.Length>0?2:0)+(t.Namespace.Length>0?1:0)==specificity).ToList();
             if(choices.Select(t=>t.Target).Distinct().Count()>1){errors.Add("Ambiguous term: "+group.Key);continue;}
             var term=choices[0];var expected=term.Translatable?term.Target:term.Source;
             if(expected.Length>0&&!target.Contains(expected,StringComparison.OrdinalIgnoreCase))errors.Add("Terminology: "+term.Source+" → "+expected);
         }
-        foreach(var t in Relevant(terms,row,language).Where(t=>t.Status is "deprecated" or "not_recommended"))if(t.Target.Length>0&&target.Contains(t.Target,StringComparison.OrdinalIgnoreCase))errors.Add("Deprecated term: "+t.Target);
+        foreach(var t in relevant.Where(t=>t.Status is "deprecated" or "not_recommended"))if(t.Target.Length>0&&target.Contains(t.Target,StringComparison.OrdinalIgnoreCase))errors.Add("Deprecated term: "+t.Target);
         return errors;
     }
     private static IEnumerable<string> Numbers(string text) {

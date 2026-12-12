@@ -28,7 +28,7 @@ public partial class MainWindow : Window {
         UiLanguage.Current=UiLanguage.Load(_languagePath);
         InitializeComponent();Title=UiLanguage.Pick("虚幻引擎本地化提取器","UELocalizationExtractor");Loading.Text=UiLanguage.Pick("正在加载本地工作台…","Loading local workbench…");
         if(_smoke){ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-12000;Top=-12000;}
-        Closing+=(_,e)=>{if(!_smoke&&(_workbench?.Dirty==true||_textDraftDirty)&&!ConfirmText("文本工作台有尚未另存的修改，仍要关闭？","Text workbench has unsaved changes. Close anyway?"))e.Cancel=true;};
+        Closing+=(_,e)=>{if(_aiWorker){e.Cancel=true;_closeAfterAi=true;_aiCancel?.Cancel();return;}if(!_smoke&&(_workbench?.Dirty==true||_textDraftDirty)&&!ConfirmText("文本工作台有尚未另存的修改，仍要关闭？","Text workbench has unsaved changes. Close anyway?"))e.Cancel=true;};
         Loaded+=InitializeBrowser;Closing+=(_,_)=>_cancellation?.Cancel();Closed+=(_,_)=>{CloseUpdateChecks();_aiCancel?.Cancel();Browser.Dispose();};
     }
     private async void InitializeBrowser(object sender,RoutedEventArgs e){
@@ -53,7 +53,18 @@ public partial class MainWindow : Window {
         }
     }
     private static bool IsLocal(string uri)=>Uri.TryCreate(uri,UriKind.Absolute,out var u)&&u.Scheme=="https"&&u.Host=="workbench.local";
-    private void Send(object data){if(Browser.CoreWebView2!=null)Browser.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(data,Json));}
+    private void Send(object data){
+        string json=JsonSerializer.Serialize(data,Json);
+        if(_aiWorker&&data.GetType().GetProperty("type")?.GetValue(data) is string type){
+            if(type=="aiLibrary")return;
+            if(type is "aiResult" or "aiPicked" or "aiSelection"){_aiMessages.Enqueue(json);return;}
+        }
+        SendJson(json);
+    }
+    private void SendJson(string json){
+        void Post(){if(!_updatesClosed&&Browser.CoreWebView2!=null)Browser.CoreWebView2.PostWebMessageAsJson(json);}
+        if(Dispatcher.CheckAccess())Post();else if(!Dispatcher.HasShutdownStarted)Dispatcher.BeginInvoke((Action)Post);
+    }
     private async void OnMessage(object? sender,CoreWebView2WebMessageReceivedEventArgs e){
         if(!IsLocal(e.Source))return;
         try{

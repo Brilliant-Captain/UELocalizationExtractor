@@ -10,7 +10,7 @@ internal static class AiActions {
                 if(string.IsNullOrWhiteSpace(c.TargetLanguage)||c.TargetLanguage.Length>80||c.Providers.Count==0||c.Providers.Count>30||c.Providers.Any(v=>!Guid.TryParseExact(v.Id,"N",out _))||c.Providers.Select(v=>v.Id).Distinct().Count()!=c.Providers.Count||c.Background.Length+c.Rules.Length+c.Prompt.Length+c.ReviewPrompt.Length>2_000_000||c.Noise.Count+c.Whitelist.Count>5000)throw new IOException("Invalid project settings.");
                 foreach(var provider in c.Providers){AiRunner.Endpoint(provider);AiRunner.ValidateProvider(provider);}
     }
-    internal static object Apply(AiProject p,JsonElement m) {
+    internal static object Apply(AiProject p,JsonElement m,Action<int,int>? progress=null) {
         string op=S(m,"op");
         if(m.TryGetProperty("revision",out var rev)&&rev.GetInt64()!=p.Revision)throw new IOException("Project changed. Refresh before applying this edit.");
         switch(op) {
@@ -53,7 +53,9 @@ internal static class AiActions {
                     p.Save(true);return "Translation accepted and locked";
                 }
                 else throw new IOException("Unknown entry action.");p.Save(true);break;
-            case "accept":foreach(var r in p.Rows.Where(r=>r.Status=="candidate"&&!r.Locked))Accept(p,r);p.Save(true);break;
+            case "accept":
+                var candidates=p.Rows.Where(r=>r.Status=="candidate"&&!r.Locked).ToList();progress?.Invoke(0,candidates.Count);
+                for(int i=0;i<candidates.Count;i++){Accept(p,candidates[i]);progress?.Invoke(i+1,candidates.Count);}p.Save(true);break;
             case "term":
                 var term=m.GetProperty("term").Deserialize<AiTerm>(AiProject.Json)??throw new IOException("Invalid term.");
                 if(term.Source.Length==0||term.Source.Length>1000||term.Target.Length>1000||!new[]{"preferred","admitted","not_recommended","deprecated","draft"}.Contains(term.Status))throw new IOException("Invalid term text or status.");

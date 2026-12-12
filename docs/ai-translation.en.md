@@ -76,6 +76,8 @@ Software protection caps default to 1000000 input and 65536 output tokens, with 
 
 Jobs save completed batches in SQLite. Pause cancels in-flight work and preserves committed results. Source/rule/term/model changes require a new task; batch sizes, output limits, retry counts and monetary budgets may be changed before resuming.
 
+Translation acceptance, bulk glossary changes, imports, undo and exports run in the background with visible status and elapsed time. Bulk acceptance also shows checked entry counts; entries requiring review remain available for inspection. Project editing resumes after the current operation finishes, and closing the window waits for it to finish saving.
+
 Truncated batches split automatically. If a single entry still truncates, the task pauses with its identity and output limit; increase the limit within the model's supported range, save and continue. Network timeouts or cancellation may occur after the provider has started billing; logs mark uncertain outcomes.
 
 Validation checks original tags, placeholders, numbers and line breaks. Semantic accuracy and tone still need review. Complete export requires final states for all entries; draft exports retain source text for unresolved entries and are labeled as drafts.
