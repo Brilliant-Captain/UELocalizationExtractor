@@ -26,7 +26,8 @@ public partial class MainWindow {
         EnsureAiSettings();
         if(_aiProject==null){var config=_aiApp!.Config();SendAiState(new {type="aiState",project=(object?)null,config,busy=_aiActive,hasKey=AiCredentials.Has(config.Provider),counts=new Dictionary<string,int>()});return;}
         var p=_aiProject;string search=_aiSearch,filter=_aiFilter;int requestedPage=_aiPage;var rows=AiActions.FilterRows(p,search,filter).ToList();int page=Math.Clamp(requestedPage,0,Math.Max(0,(rows.Count-1)/100));
-        var view=new {directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.TranslationTemplateId,p.ReviewTemplateId,p.Spacing,p.Review,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.TermExtraction,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
+        var extractedTerms=p.TermsExtracted.ToHashSet();int termsRemaining=p.Rows.Count(r=>!extractedTerms.Contains(r.Entry.Id));
+        var view=new {termsCanResume=p.TermsExtractionSnapshot.Length>0&&termsRemaining>0,termsRemaining,directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.TranslationTemplateId,p.ReviewTemplateId,p.Spacing,p.Review,p.ValidateTerminology,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.TermExtraction,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
         SendAiState(new {type="aiState",project=view,busy=_aiActive,total=p.Rows.Count,matched=rows.Count,page,search,filter,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),hasKey=AiCredentials.Has(p.Provider),cost=p.Logs.Sum(l=>l.Cost)});
     }
     private async Task HandleAi(JsonElement m) {
@@ -71,7 +72,7 @@ public partial class MainWindow {
             if(op=="pick") {
                 string field=AiActions.S(m,"field"),path="";
                 if(field is "project" or "open"){var dialog=new OpenFolderDialog {Title=UiLanguage.Pick("选择 AI 项目文件夹","Choose AI project folder")};if(dialog.ShowDialog(this)==true)path=dialog.FolderName;}
-                else {var dialog=new OpenFileDialog {CheckFileExists=true,Filter=field is "input" or "sourceUpdate"?"Localization (*.locres;*.csv)|*.locres;*.csv":field=="reuse"?"Locres / CSV (*.locres;*.csv)|*.locres;*.csv":field=="terms"?"Glossary (*.json;*.csv;*.md;*.txt)|*.json;*.csv;*.md;*.txt":"Text (*.txt;*.md)|*.txt;*.md"};if(dialog.ShowDialog(this)==true)path=dialog.FileName;}
+                else {var dialog=new OpenFileDialog {CheckFileExists=true,Title=UiLanguage.Pick("选择导入文件","Choose a file to import"),Filter=field is "input" or "sourceUpdate"?UiLanguage.Pick("本地化词表 (*.locres;*.csv)|*.locres;*.csv","Localization (*.locres;*.csv)|*.locres;*.csv"):field=="reuse"?UiLanguage.Pick("旧译文 (*.locres;*.csv)|*.locres;*.csv","Translations (*.locres;*.csv)|*.locres;*.csv"):field=="terms"?UiLanguage.Pick("术语文件 (*.json;*.csv;*.md;*.txt)|*.json;*.csv;*.md;*.txt","Glossary (*.json;*.csv;*.md;*.txt)|*.json;*.csv;*.md;*.txt"):UiLanguage.Pick("文本文件 (*.txt;*.md)|*.txt;*.md","Text (*.txt;*.md)|*.txt;*.md")};if(dialog.ShowDialog(this)==true)path=dialog.FileName;}
                 if(path.Length>0){if(field=="open"){await AiBackground("open",()=>{_aiProject=AiProject.Load(path);BindAiProject();});}else await AiBackground("import",()=>Send(new {type="aiPicked",field,path,text=field is "background" or "rules"?AiActions.ReadContext(path):""}));}return;
             }
             if(op=="create"){await AiBackground(op,()=>{_aiProject=AiProject.Create(AiActions.S(m,"project"),AiActions.S(m,"input"),AiActions.S(m,"background"),AiActions.S(m,"rules"));BindAiProject(true);_aiPage=0;});return;}
@@ -114,7 +115,7 @@ public partial class MainWindow {
                     if(op=="run")await runner.Run(AiActions.N(m,"limit"),AiActions.S(m,"scope"),AiActions.B(m,"resume"),_aiCancel.Token);
                     else if(op=="models"){var names=await runner.Models(_aiCancel.Token);p.Save();_aiApp!.Import(p,false);_aiApp.Save(AiSettingsPath);SendAiLibrary();Send(new {type="aiResult",op,result=names});}
                     else if(op=="test"){await runner.Test(_aiCancel.Token);Send(new {type="aiResult",op,result="Connection succeeded"});}
-                    else {var report=await runner.ExtractTerms(_aiCancel.Token,AiActions.B(m,"restart"));Send(new{type="aiResult",op,result=report});}
+                    else {var report=await runner.ExtractTerms(_aiCancel.Token,AiActions.B(m,"restart"),AiActions.B(m,"resume"));Send(new{type="aiResult",op,result=report});}
                     }finally{_aiApp!.SyncDetection(p);_aiApp.SyncParameters(p);_aiApp.Save(AiSettingsPath);}
                 });}finally{_aiCancel.Dispose();_aiCancel=null;}return;
             }

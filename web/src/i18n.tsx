@@ -1,11 +1,17 @@
 import {createContext,useCallback,useContext,useEffect,useState,type ReactNode} from "react";
 import english from "./locales/en.json";
+import messages from "./locales/messages.json";
 export type Language="zh-CN"|"en";
 type Variables=Record<string,string|number>;
 const bridge=(window as any).chrome?.webview;
 const chinese:Record<string,string>={matched:"已识别",no_supported_call_patterns:"未发现受支持的调用结构",candidates_need_review:"候选待复核"};
+const toChinese:Record<string,string>={...Object.fromEntries(Object.entries(english).map(([zh,en])=>[en,zh])),...messages,...chinese};
+const toEnglish:Record<string,string>={...Object.fromEntries(Object.entries(messages).map(([en,zh])=>[zh,en])),...english};
+const prefixes={en:Object.keys(toEnglish).filter(k=>k.length>8).sort((a,b)=>b.length-a.length),'zh-CN':Object.keys(toChinese).filter(k=>k.length>8).sort((a,b)=>b.length-a.length)};
 export function translate(language:Language,key:string,values:Variables={}){
- let value=language==="en"?(english as Record<string,string>)[key]??key:chinese[key]??key;
+ const dictionary=language==='en'?toEnglish:toChinese;
+ const line=(s:string)=>{if(dictionary[s])return dictionary[s];const prefix=prefixes[language].find(k=>s.startsWith(k)&&/^[\s:：—(]/.test(s.slice(k.length)));return prefix?dictionary[prefix]+s.slice(prefix.length):s;};
+ let value=key.split('\n').map(line).join('\n');
  if(key.startsWith("skipped: "))value=language==="en"?key:"已跳过："+key.slice(9);
  return value.replace(/\\n/g,"\n").replace(/\{(\w+)\}/g,(match,k)=>values[k]===undefined?match:String(values[k]));
 }

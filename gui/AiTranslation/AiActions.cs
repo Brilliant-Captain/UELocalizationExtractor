@@ -18,7 +18,7 @@ internal static class AiActions {
                 var c=m.GetProperty("config").Deserialize<AiProject>(AiProject.Json)??throw new IOException("Invalid settings.");
                 ValidateSettings(c);
                 if(c.Provider.BatchSize!=p.Provider.BatchSize||c.Provider.OutputBudget!=p.Provider.OutputBudget){p.AdaptiveBatchSize=0;p.StableBatches=0;}
-                p.Name=c.Name;p.SourceLanguage=c.SourceLanguage;p.TargetLanguage=c.TargetLanguage;p.Background=c.Background;p.Rules=c.Rules;p.Prompt=c.Prompt;p.ReviewPrompt=c.ReviewPrompt;p.TranslationTemplateId=c.TranslationTemplateId;p.ReviewTemplateId=c.ReviewTemplateId;p.Spacing=c.Spacing;p.Review=c.Review;p.Noise=c.Noise;p.Whitelist=c.Whitelist;p.Providers=c.Providers;p.ProviderId=c.ProviderId;
+                p.Name=c.Name;p.SourceLanguage=c.SourceLanguage;p.TargetLanguage=c.TargetLanguage;p.Background=c.Background;p.Rules=c.Rules;p.Prompt=c.Prompt;p.ReviewPrompt=c.ReviewPrompt;p.TranslationTemplateId=c.TranslationTemplateId;p.ReviewTemplateId=c.ReviewTemplateId;p.Spacing=c.Spacing;p.Review=c.Review;p.ValidateTerminology=c.ValidateTerminology;p.Noise=c.Noise;p.Whitelist=c.Whitelist;p.Providers=c.Providers;p.ProviderId=c.ProviderId;
                 if(m.TryGetProperty("apiKey",out var apiKey)&&apiKey.GetString() is string key&&(key.Length>0||B(m,"apiKeyChanged")))AiCredentials.Set(p.Provider,key);
                 p.Save();break;
             case "select":return FilterRows(p,S(m,"search"),S(m,"filter")).Select(r=>r.Entry.Id).ToArray();
@@ -38,14 +38,14 @@ internal static class AiActions {
             case "row":
                 var row=p.Rows.Single(r=>r.Entry.Id==N(m,"id"));string action=S(m,"action");
                 if(action is "edit" or "blank" or "keep" or "pending"){row.ReviewPending=false;row.ManualApproval="";}
-                if(action=="edit"){string text=S(m,"text");var issues=AiQuality.Check(row.Entry.Original,text,p.Terms,row,p.TargetLanguage);row.Candidate=text;row.Issues=issues;row.Status=issues.Count==0?"accepted":"review";if(row.Status=="accepted")row.Translation=text;row.Locked=true;row.Origin="manual";}
+                if(action=="edit"){string text=S(m,"text");var issues=AiQuality.Check(p,row,text);row.Candidate=text;row.Issues=issues;row.Status=issues.Count==0?"accepted":"review";if(row.Status=="accepted")row.Translation=text;row.Locked=true;row.Origin="manual";}
                 else if(action=="blank"){row.Status="blank_intentional";row.Translation="";row.Candidate="";row.Note="Manual intentional blank";row.Issues=[];row.Locked=true;}
                 else if(action=="keep"){row.Status="keep_original";row.Translation=row.Entry.Original;row.Candidate="";row.Note="";row.Issues=[];row.Locked=true;}
                 else if(action=="unlock")row.Locked=false;
                 else if(action=="pending"){row.Status="pending";row.Locked=false;row.Issues=[];if(p.RunState=="paused"&&!p.Queue.Contains(row.Entry.Id))p.Queue.Add(row.Entry.Id);}
                 else if(action=="accept") {
                     string text=S(m,"text",row.Candidate.Length>0?row.Candidate:row.Translation);
-                    var issues=AiQuality.Check(row.Entry.Original,text,p.Terms,row,p.TargetLanguage);
+                    var issues=AiQuality.Check(p,row,text);
                     if(issues.Any(i=>i is "Empty translation" or "Embedded NUL"))throw new IOException("Enter a nonempty translation without NUL characters, or choose Leave blank.");
                     if(issues.Count>0&&!B(m,"confirm"))return new{needsConfirmation=true,id=row.Entry.Id,text,issues,revision=p.Revision};
                     row.Candidate=text;row.Translation=text;row.Status="accepted";row.Locked=true;row.Origin="manual";row.ReviewPending=false;row.Issues=issues;
@@ -53,9 +53,13 @@ internal static class AiActions {
                     p.Save(true);return "Translation accepted and locked";
                 }
                 else throw new IOException("Unknown entry action.");p.Save(true);break;
+            case "validation":
+                if(S(m,"project")!=p.Directory||!m.TryGetProperty("revision",out _))throw new IOException("Project changed. Refresh before applying this edit.");
+                p.ValidateTerminology=m.GetProperty("enabled").GetBoolean();p.Save();return "Terminology validation saved";
             case "accept":
-                var candidates=p.Rows.Where(r=>r.Status=="candidate"&&!r.Locked).ToList();progress?.Invoke(0,candidates.Count);
-                for(int i=0;i<candidates.Count;i++){Accept(p,candidates[i]);progress?.Invoke(i+1,candidates.Count);}p.Save(true);break;
+                var candidates=p.Rows.Where(r=>!r.Locked&&!r.ReviewPending&&(r.Status=="candidate"||r.Status=="review"&&r.Candidate.Length>0&&AiQuality.CanRevalidate(r))).ToList();progress?.Invoke(0,candidates.Count);
+                for(int i=0;i<candidates.Count;i++){Accept(p,candidates[i]);progress?.Invoke(i+1,candidates.Count);}p.Save(true);
+                return $"Accepted translations: {candidates.Count(r=>r.Status=="accepted")}; remaining review: {p.Rows.Count(r=>r.Status=="review")}";
             case "term":
                 var term=m.GetProperty("term").Deserialize<AiTerm>(AiProject.Json)??throw new IOException("Invalid term.");
                 if(term.Source.Length==0||term.Source.Length>1000||term.Target.Length>1000||!new[]{"preferred","admitted","not_recommended","deprecated","draft"}.Contains(term.Status))throw new IOException("Invalid term text or status.");
@@ -101,7 +105,7 @@ internal static class AiActions {
         var terms=p.Terms.Where(t=>selected.Contains(t.Id)).ToList();if(terms.Count!=selected.Count)throw new IOException("Glossary changed. Refresh the selection before applying changes.");return terms;
     }
     private static string GlobalPath()=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UE4TextWorkbench","ai","global-terms.json");
-    private static void Accept(AiProject p,AiRow r) {if(r.Locked)return;if(r.ReviewPending)throw new IOException("AI review is still pending.");r.Issues=AiQuality.Check(r.Entry.Original,r.Candidate,p.Terms,r,p.TargetLanguage);if(r.Issues.Count>0){r.Status="review";return;}r.Translation=r.Candidate;r.Status="accepted";}
+    private static void Accept(AiProject p,AiRow r) {if(r.Locked)return;if(r.ReviewPending)throw new IOException("AI review is still pending.");r.Issues=AiQuality.Check(p,r,r.Candidate);if(r.Issues.Count>0){r.Status="review";return;}r.Translation=r.Candidate;r.Status="accepted";}
     internal static int Cli(string[] args) {
         using var doc=JsonDocument.Parse(File.ReadAllText(args[1]));var m=doc.RootElement;string folder=S(m,"project");
         var p=File.Exists(Path.Combine(folder,"project.db"))?AiProject.Load(folder):AiProject.Create(folder,S(m,"input"),S(m,"background"),S(m,"rules"));
@@ -109,7 +113,7 @@ internal static class AiActions {
             string op=S(cmd,"op");if(op=="run")new AiRunner(p).Run(N(cmd,"limit"),S(cmd,"scope"),B(cmd,"resume"),default).GetAwaiter().GetResult();
             else if(op=="limits"){using var runner=new AiRunner(p);runner.RefreshParameters(default,true).GetAwaiter().GetResult();results.Add(p.Provider.Limits);}
             else if(op=="models"){using var runner=new AiRunner(p);results.Add(runner.Models(default).GetAwaiter().GetResult());p.Save();}
-            else if(op=="extractTerms"){using var runner=new AiRunner(p);results.Add(runner.ExtractTerms(default,B(cmd,"restart")).GetAwaiter().GetResult());}
+            else if(op=="extractTerms"){using var runner=new AiRunner(p);results.Add(runner.ExtractTerms(default,B(cmd,"restart"),B(cmd,"resume")).GetAwaiter().GetResult());}
             else if(op=="preview"){var ids=cmd.TryGetProperty("ids",out var selection)?selection.EnumerateArray().Select(x=>x.GetInt32()).ToHashSet():null;using var runner=new AiRunner(p);results.Add(runner.Preview(ids==null?p.Rows.Take(3).ToList():p.Rows.Where(r=>ids.Contains(r.Entry.Id)).ToList()));}else results.Add(Apply(p,cmd));
         }
         Console.WriteLine(JsonSerializer.Serialize(new{project=p,results},AiProject.Json));return 0;

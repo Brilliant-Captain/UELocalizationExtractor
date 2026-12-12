@@ -26,7 +26,7 @@ internal static class AiExport {
     }
     internal static string Run(AiProject p,bool draft=false) {
         p.CheckSource();
-        foreach(var r in p.Rows.Where(r=>r.Status=="accepted")){var issues=AiQuality.Check(r.Entry.Original,r.Translation,p.Terms,r,p.TargetLanguage);if(issues.Count>0&&!AiQuality.Approved(r,r.Translation,issues))throw new IOException("Resolve validation issues before export: "+r.Entry.Key+" / "+string.Join(", ",issues));}
+        foreach(var r in p.Rows.Where(r=>r.Status=="accepted")){var issues=AiQuality.Check(p,r,r.Translation);if(issues.Count>0&&!AiQuality.Approved(r,r.Translation,issues))throw new IOException("Resolve validation issues before export: "+r.Entry.Key+" / "+string.Join(", ",issues));}
         if(!draft&&p.Rows.Any(r=>r.Status is not ("accepted" or "blank_intentional" or "keep_original")))throw new IOException("Unresolved entries remain. Review them or export a draft snapshot.");
         string id=DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N")[..6];string parent=Path.Combine(p.Directory,"exports"),stage=Path.Combine(parent,".tmp-"+id),output=Path.Combine(parent,(draft?"draft-":"")+id);Directory.CreateDirectory(stage);
         try {
@@ -45,7 +45,7 @@ internal static class AiExport {
             static string Md(string s)=>s.Replace("|","\\|").Replace("\r","").Replace("\n","<br>");
             foreach(var t in p.Terms.Where(t=>p.Rows.Any(r=>AiQuality.Matches(r.Entry.Original,t.Source))))terms.AppendLine($"| {Md(t.Source)} | {Md(t.Target)} | {t.Status} | {Md(t.Context)} |");
             File.WriteAllText(Path.Combine(stage,"术语表.md"),terms.ToString());
-            File.WriteAllText(Path.Combine(stage,"校验报告.json"),JsonSerializer.Serialize(new {draft,p.Input,p.Fingerprint,p.Run,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),issues=p.Rows.Where(r=>r.Issues.Count>0).Select(r=>new{r.Entry.Id,r.Entry.Key,r.Issues}),logs=p.Logs},AiProject.Json));
+            File.WriteAllText(Path.Combine(stage,"校验报告.json"),JsonSerializer.Serialize(new {draft,p.Input,p.Fingerprint,p.Run,p.ValidateTerminology,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),issues=p.Rows.Where(r=>r.Issues.Count>0).Select(r=>new{r.Entry.Id,r.Entry.Key,r.Issues}),logs=p.Logs},AiProject.Json));
             File.WriteAllText(Path.Combine(stage,"翻译报告.md"),$"# {p.Name}\n\nState: {(draft?"Draft":"Complete")}\n\nEntries: {p.Rows.Count}\n\nSource SHA256: {p.Fingerprint}\n\nSettings snapshot: {p.Snapshot}\n\nOriginal identities and hashes preserved; output readback verified.\n");
             p.CheckSource();Directory.Move(stage,output);return output;
         }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}

@@ -1,4 +1,6 @@
+import {translate} from '../i18n';
 const zh:Record<string,string>={
+ 'Terminology validation saved':'术语校验设置已保存。',
  'partial_output':'部分条目已保存',
  'Valid terminology entries have been saved. Only unresolved entries will be retried.':'合格术语已保存并显示，仅重试尚未通过检查的条目。',
  'Some entries still need review. Valid terminology has been saved; retry extraction to continue.':'部分条目仍需复核，合格术语已经保存；再次提取可继续处理剩余条目。',
@@ -47,8 +49,9 @@ const zh:Record<string,string>={
 };
 const http:Record<string,string>={'400':'请求参数不被接受，请检查模型、输出上限和 JSON 模式。','401':'认证失败，请检查 API 密钥。','403':'访问被拒绝，请检查模型权限及接口地址。','404':'接口或模型不存在，请检查地址和模型名。','429':'请求频率或额度已达限制，请检查提供商配额后继续。'};
 export function aiMessage(value:string|undefined,language:string):string {
- if(value?.startsWith('operation.')){const names:Record<string,[string,string]>={accept:['正在校验并采用译文','Checking and accepting translations'],setTermStatus:['正在保存术语状态','Saving glossary statuses'],adoptTerms:['正在导入术语','Importing glossary'],importTerms:['正在读取术语','Reading glossary'],deleteTerms:['正在删除所选术语','Deleting selected terms'],export:['正在导出译文','Exporting translations'],exportTerms:['正在导出术语','Exporting glossary'],undo:['正在撤销修改','Undoing changes'],open:['正在打开项目','Opening project'],create:['正在创建项目','Creating project'],settings:['正在保存设置','Saving settings'],updateSource:['正在更新原文','Updating source'],reuse:['正在复用译文','Reusing translations'],extractTerms:['正在提取术语','Extracting terminology'],run:['正在处理翻译任务','Processing translations']};const name=names[value.slice(10)]||['正在处理项目操作','Processing project operation'];return name[language==='en'?1:0];}
- if(!value)return '';if(language==='en')return ({'batch.automatic':'Automatic batching','batch.configured':'Configured batch limit','batch.input':'Input capacity','batch.output':'Output capacity','batch.adaptive':'Adaptive recovery','batch.remaining':'Remaining entries'} as Record<string,string>)[value]||value;if(zh[value])return zh[value];
+ if(value?.startsWith('operation.')){const names:Record<string,[string,string]>={validation:['正在保存校验设置','Saving validation settings'],accept:['正在校验并采用译文','Checking and accepting translations'],setTermStatus:['正在保存术语状态','Saving glossary statuses'],adoptTerms:['正在导入术语','Importing glossary'],importTerms:['正在读取术语','Reading glossary'],deleteTerms:['正在删除所选术语','Deleting selected terms'],export:['正在导出译文','Exporting translations'],exportTerms:['正在导出术语','Exporting glossary'],undo:['正在撤销修改','Undoing changes'],open:['正在打开项目','Opening project'],create:['正在创建项目','Creating project'],settings:['正在保存设置','Saving settings'],updateSource:['正在更新原文','Updating source'],reuse:['正在复用译文','Reusing translations'],extractTerms:['正在提取术语','Extracting terminology'],run:['正在处理翻译任务','Processing translations']};const name=names[value.slice(10)]||['正在处理项目操作','Processing project operation'];return name[language==='en'?1:0];}
+ if(!value)return '';if(language==='en')return ({'batch.automatic':'Automatic batching','batch.configured':'Configured batch limit','batch.input':'Input capacity','batch.output':'Output capacity','batch.adaptive':'Adaptive recovery','batch.remaining':'Remaining entries'} as Record<string,string>)[value]||translate('en',value);if(zh[value])return zh[value];
+ let accepted=value.match(/^Accepted translations: (\d+); remaining review: (\d+)$/);if(accepted)return `已采用 ${accepted[1]} 条译文，仍有 ${accepted[2]} 条待复核。`;
  let partial=value.match(/^Terminology entries kept: (\d+); pending: (\d+)\./);if(partial)return `已保存 ${partial[1]} 条，另有 ${partial[2]} 条待重试或复核。`;
  let split=value.match(/^Invalid output batch split: (\d+) -> (\d+)$/);if(split)return `回复格式有误，已将每批 ${split[1]} 条缩小为 ${split[2]} 条重试。`;
  let m=value.match(/^Single entry truncated \(limit=(\d+), action=(\w+)\): ([\s\S]*)$/);
@@ -64,7 +67,7 @@ export function aiMessage(value:string|undefined,language:string):string {
  const prefixes:Record<string,string>={'Terminology: ':'术语不一致：','Ambiguous term: ':'术语存在歧义：','Deprecated term: ':'使用了不推荐的译名：','Resolve validation issues before export: ':'导出前请处理校验问题：'};
  for(const [prefix,label] of Object.entries(prefixes))if(value.startsWith(prefix))return label+value.slice(prefix.length);
  if(value.startsWith('Invalid JSON / ID mapping: '))return '模型回复的 JSON 格式或条目标识有误，请查看请求详情后重试。';
- return value;
+ return translate('zh-CN',value);
 }
 export const chinesePrompt='你是一名游戏本地化译者。准确翻译游戏文本，保留原意、语气、数字和全部受保护标记。遵循提供的项目规则与术语。仅返回 JSON 对象，将每个请求 ID 映射到对应译文。';
 export const chineseReviewPrompt='检查已有译文的漏译、否定关系、术语和语气。准确的内容保持原样，仅修正有问题的表达。保留全部受保护标记，仅返回以请求 ID 为键、修订译文为值的 JSON 对象。';

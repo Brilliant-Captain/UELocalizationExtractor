@@ -6,7 +6,7 @@ const bridge=(window as any).chrome?.webview;
 const send=(action:string)=>bridge?.postMessage({type:'applicationUpdate',action});
 type Release={version:string;notes:string;archiveName:string;bytes:number};
 export function SoftwareUpdate({manualRequest,busy,otherDialog}:{manualRequest:number;busy:boolean;otherDialog:boolean}){
- const {language}=useI18n();const tx=(zh:string,en:string)=>language==='en'?en:zh;
+ const {language,t}=useI18n();const tx=(zh:string,en:string)=>language==='en'?en:zh;
  const [state,setState]=useState<{status:string;release?:Release;manual?:boolean;text?:string;path?:string}>({status:'idle'}),[open,setOpen]=useState(false),[aiBusy,setAiBusy]=useState(false),[progress,setProgress]=useState({received:0,total:0});
  const dismissed=useRef('');const blocked=busy||aiBusy||otherDialog;
  useEffect(()=>{const receive=(event:any)=>{const m=event.data;if(m.type==='aiState'||m.type==='aiOperation')setAiBusy(!!m.busy);if(m.type==='updateProgress')setProgress(m);if(m.type==='updateState'){setState(previous=>({...m,release:m.release??previous.release}));if(m.status==='downloading')setProgress({received:0,total:m.release?.bytes??0});if(m.status==='skipped'){setOpen(false);dismissed.current=m.version;}if(m.manual){dismissed.current='';setOpen(true);}}};bridge?.addEventListener('message',receive);return()=>bridge?.removeEventListener('message',receive)},[]);
@@ -22,7 +22,7 @@ export function SoftwareUpdate({manualRequest,busy,otherDialog}:{manualRequest:n
  {downloading&&<div role="status"><progress className="w-full" value={progress.received} max={progress.total||1}/><p className="text-xs">{tx('正在下载','Downloading')} {progress.total?Math.min(100,progress.received/progress.total*100).toFixed(0):0}%</p></div>}
  {state.status==='downloaded'&&<p id="update-download-complete" className="text-sm break-all" role="status">{tx('下载完成：','Downloaded: ')}{state.path}</p>}
  {state.status==='cancelled'&&<p role="status">{tx('已取消下载。','Download cancelled.')}</p>}
- {state.text&&<p className="text-sm" role="status">{state.text}</p>}
+ {state.text&&<p className="text-sm" role="status">{t(state.text)}</p>}
  <DialogFooter className="flex-wrap gap-2">
   {downloading?<Button id="update-cancel" variant="outline" onClick={()=>send('cancel')}>{tx('取消下载','Cancel download')}</Button>:state.status==='downloaded'?<Button id="update-open-folder" onClick={()=>send('folder')}>{tx('打开下载目录','Open download folder')}</Button>:state.release&&state.status!=='current'&&state.status!=='checking'&&<Button id="update-download" onClick={()=>send('download')}>{tx('下载更新','Download update')}</Button>}
   <Button id="update-github" variant="outline" onClick={()=>send('github')}>{tx('前往 GitHub','Open GitHub')}</Button>

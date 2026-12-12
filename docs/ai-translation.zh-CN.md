@@ -139,3 +139,15 @@ AI 提取根据上下文和输出容量自动组批，独立于翻译任务的�
 请求保持稳定的规则/背景前缀，采用紧凑 JSON，省略空字段和无语义的散列名称；原文、规则与有效上下文仍保留。缓存是否命中由提供商决定。软件等待整批 JSON 完成并校验后回填，所以显示时机与网页逐字输出不同。
 
 参考（2026-12-10 核对）：[DeepSeek 思考模式](https://api-docs.deepseek.com/guides/thinking_mode)、[DeepSeek 缓存](https://api-docs.deepseek.com/guides/kv_cache)、[OpenAI 推理](https://developers.openai.com/api/docs/guides/reasoning)、[Claude 思考](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)、[Gemini 思考](https://ai.google.dev/gemini-api/docs/thinking)、[OpenRouter 推理](https://openrouter.ai/docs/guides/best-practices/reasoning-tokens)。
+
+## 术语校验与批量采用
+
+翻译任务页按运行翻译、检查译文、采用与导出分区。底部“采用与导出”中的“术语参与译文校验”始终显示，术语导入预览收起后仍可调整。默认开启，修改后自动保存到当前项目。
+
+如果已有译文因术语不一致进入待复核，关闭该开关，再点击“批量采用通过校验的译文”。操作会重新检查整个项目中的候选译文和适合重新校验的待复核译文。术语库与译文保留；术语仍供 AI 翻译参考，数字、标签、占位符和换行继续校验。人工锁定条目和未完成 AI 审校的条目保留原状态。
+
+导出、工作台回填和旧译文复用使用相同的术语校验设置。重新开启后，导出也会恢复术语检查。
+
+术语库按文件管理、AI 候选、跨项目词库和批量编辑分区，详细说明可展开查看。翻译记忆页先选择旧译文文件，再点击“匹配并复用”；选择文件本身不会立即修改译文。
+
+提取中断或暂停且仍有未完成条目时，“AI 提取候选”会自动显示为“继续提取”，并提示剩余条数。点击后从已保存进度继续。若提取规则、模型或适用术语已改变，界面会提示使用“重新提取”，原有进度和词条会先保留。

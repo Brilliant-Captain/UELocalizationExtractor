@@ -149,7 +149,7 @@ internal sealed class AiRunner : IDisposable {
         if(resume){if(project.SnapshotVersion!=1||project.Snapshot!=snapshot)throw new IOException("Settings changed. Start a new task to use the new settings.");}
         else {
             if(!project.Review)foreach(var row in project.Rows.Where(r=>r.ReviewPending&&!r.Locked)) {
-                row.ReviewPending=false;row.Issues=AiQuality.Check(row.Entry.Original,row.Candidate,project.Terms,row,project.TargetLanguage);
+                row.ReviewPending=false;row.Issues=AiQuality.Check(project,row,row.Candidate);
                 row.Status=row.Issues.Count==0?"candidate":"review";
             }
             project.Run=Guid.NewGuid().ToString("N");project.Snapshot=snapshot;project.SnapshotVersion=1;project.AdaptiveBatchSize=0;project.StableBatches=0;project.LastMessage="";
@@ -188,7 +188,7 @@ internal sealed class AiRunner : IDisposable {
                         if(!reply.TryGetValue(r.Entry.Id,out var text)){r.Status="failed";r.Issues=["Missing response ID"];project.Queue.Remove(r.Entry.Id);continue;}
                         try {
                             string candidate=AiQuality.Restore(text,masks[r.Entry.Id]);if(project.Spacing)candidate=AiQuality.Space(candidate);
-                            r.Issues=AiQuality.Check(r.Entry.Original,candidate,project.Terms,r,project.TargetLanguage);
+                            r.Issues=AiQuality.Check(project,r,candidate);
                             if(!reviewing||r.Issues.Count==0)r.Candidate=candidate;
                             r.Status=r.Issues.Count==0?"candidate":"review";r.Origin=project.Provider.Model;
                             r.ReviewPending=!reviewing&&project.Review&&r.Status=="candidate";
@@ -212,9 +212,10 @@ internal sealed class AiRunner : IDisposable {
             File.WriteAllText(Path.Combine(project.Directory,"runs",project.Run+".terms.md"),"# "+project.Name+" · 术语 / Terms\n\n"+string.Join("\n",terms));
         }
     }
-    internal async Task<AiTermExtraction> ExtractTerms(CancellationToken token,bool restart=false) {
+    internal async Task<AiTermExtraction> ExtractTerms(CancellationToken token,bool restart=false,bool resume=false) {
         project.CheckSource();
         string snapshot=AiProject.Digest(JsonSerializer.Serialize(new{version=2,project.Fingerprint,project.SourceLanguage,project.TargetLanguage,project.Rules,project.Prompt,project.Background,project.Noise,project.Whitelist,project.Provider.BaseUrl,project.Provider.Model,terms=project.Terms.Where(t=>t.Status!="draft").OrderBy(t=>t.Id)},AiRequestSizing.Compact));
+        if(resume&&(restart||project.TermsExtractionSnapshot!=snapshot))throw new IOException("Terminology settings changed. Use Re-extract to start with the current settings.");
         if(restart||project.TermsExtractionSnapshot!=snapshot){project.TermsExtracted.Clear();project.Terms.RemoveAll(t=>t.IsAiCandidate);project.TermsExtractionSnapshot=snapshot;project.Save(true);update();}
         var remaining=project.Rows.Where(r=>!project.TermsExtracted.Contains(r.Entry.Id)).ToList();
         var summary=new AiTermExtraction{Remaining=remaining.Count};project.TermExtraction=summary;

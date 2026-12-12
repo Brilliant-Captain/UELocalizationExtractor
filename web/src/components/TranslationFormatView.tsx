@@ -63,7 +63,7 @@ export function TranslationFormatView({disabled}:{disabled:boolean}){
   </Card>
   <div className="space-y-4 min-w-0">
    <Card className="p-6 shadow-none gap-3"><div className="section-number mono">{t("02 / 转换结果")}</div><h2 id="translation-status" className="card-title" role="status" aria-live="polite">{t(status)}</h2>
-    {error&&<div id="translation-error" role="alert" className="rounded-md border border-destructive/30 p-3 text-xs text-destructive break-words">{error}</div>}
+    {error&&<div id="translation-error" role="alert" className="rounded-md border border-destructive/30 p-3 text-xs text-destructive break-words">{t(error)}</div>}
     {!result&&!error&&<p className="help m-0">{t("转换在本机完成，结果可用于 Poedit 或 Unreal 本地化流程。")}</p>}
     {result&&<div id="translation-result" className="space-y-3">
      <div className="flex items-center gap-2 text-sm"><CheckCircle2 size={16}/>{t(result.mode==="csvReuse"?"CSV 译文复用完成并通过回读校验":result.mode==="textToLocres"?"Locres 已合成并通过回读校验":"PO 文件已保存")}</div>

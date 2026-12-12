@@ -85,3 +85,15 @@ Validation checks original tags, placeholders, numbers and line breaks. Semantic
 Exports include verified Locres, bilingual CSV, glossary Markdown/JSON and reports. Source identities and hashes are preserved. The text workbench can send selected or filtered entries into an AI project and apply accepted translations back as one undoable change, provided its source revision still matches.
 
 Keep the project directory together, including `project.db`, SQLite journal files, `runs/`, `requests/`, `versions/` and `exports/`. Close active jobs before copying the directory.
+
+## Glossary validation and bulk acceptance
+
+The translation task is organized into Run translation, Review translations, and Accept & export. “Validate translations against glossary” remains available in the bottom acceptance section after the import preview closes. It defaults to on and saves automatically to the current project.
+
+To accept existing translations held for terminology differences, turn this option off, then click “Accept validated translations”. This rechecks candidates and eligible review entries throughout the project. The glossary and translations are preserved, and terms still guide AI requests. Numbers, tags, placeholders and line breaks remain checked. Locked entries and unfinished AI reviews keep their current states.
+
+Export, workbench application and translation reuse follow the same setting. Turning it back on also restores glossary checks during export.
+
+The glossary separates file management, AI candidates, shared terms and bulk editing, with expandable help. In Translation memory, select an existing translation file and then click “Match & reuse”. Selecting a file does not immediately change translations.
+
+When extraction pauses or stops with unfinished entries, “Extract candidates” becomes “Continue extraction” and shows the remaining count. It continues from saved progress. If extraction rules, the model or applicable terminology have changed, use “Re-extract”; the existing progress and terms are preserved until that action.

@@ -1,3 +1,14 @@
+# 2.1.5 — 2026-12-12
+
+- Add a persistent, project-specific glossary validation option and recheck eligible review translations during bulk acceptance.
+- Apply the same glossary validation setting to translation, reuse, export and workbench handoff.
+- Organize translation, glossary and translation memory pages into focused sections.
+- Match reused translations only after the user starts the operation.
+- Complete bilingual interface labels, dynamic messages and import dialogs.
+
+- Show Continue extraction for unfinished terminology tasks, preserving saved progress.
+- Remove the static engine-ready badge.
+
 # 2.1.0 — 2026-12-12
 
 - Preserve imported terminology during AI candidate regeneration, including imported draft suggestions.

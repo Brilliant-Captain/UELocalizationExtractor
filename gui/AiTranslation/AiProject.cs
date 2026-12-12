@@ -132,6 +132,7 @@ internal sealed class AiProject {
     public string Prompt { get; set; } = "Translate accurately for the game, preserving meaning, tone, numbers and all protected tokens. Apply the supplied project rules and terminology. Return only a JSON object mapping every requested ID to its translation.";
     public string ReviewPrompt { get; set; } = "Review the existing translation for omissions, negation, terminology and tone. Return an improved translation for every requested ID as a JSON object. Keep accurate wording unchanged.";
     public bool Spacing { get; set; }
+    public bool ValidateTerminology { get; set; } = true;
     public bool Review { get; set; }
     public List<string> Noise { get; set; } = [];
     public List<string> Whitelist { get; set; } = [];
@@ -235,7 +236,7 @@ internal sealed class AiProject {
         foreach(var row in Rows) if(!row.Locked&&updates.TryGetValue((row.Entry.Namespace,row.Entry.Key),out var value)&&(!value.Hash.HasValue||value.Hash==row.Entry.SourceHash)&&(value.Source==null||value.Source==row.Entry.Original)) {
             if(value.Status=="blank_intentional"){row.Translation="";row.Status="blank_intentional";row.Note="Imported intentional blank";count++;continue;}
             if(value.Text.Length==0||value.Text==row.Entry.Original)continue;
-            row.Issues=AiQuality.Check(row.Entry.Original,value.Text,Terms,row,TargetLanguage);
+            row.Issues=AiQuality.Check(this,row,value.Text);
             row.Candidate=value.Text;row.Status=row.Issues.Count==0?"accepted":"review";if(row.Status=="accepted")row.Translation=value.Text;row.Origin=Path.GetFileName(path);count++;
         }
         Save(true);return count;

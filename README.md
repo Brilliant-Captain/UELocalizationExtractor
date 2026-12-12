@@ -31,8 +31,6 @@
 
 运行包已包含程序，日常使用无需安装 Python、Rust、Node 或 .NET SDK。图形界面需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
-GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没有预编译 EXE。1.9.2 起，源码包中的“启动.cmd”会获取并校验相同版本的官方运行程序；首次使用需要联网。离线使用请下载上面的 win-x64 运行包。
-
 ## 使用流程
 
 1. **游戏解包**：选择 PAK 或 IoStore 容器，检测 AES 后解包；字体自动收集到同级 .fonts 工程。
@@ -66,6 +64,7 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 
 - [中文使用说明](docs/guide.zh-CN.md) / [English guide](docs/guide.en.md)
 - [AI 翻译说明](docs/ai-translation.zh-CN.md) / [AI translation guide](docs/ai-translation.en.md)
+  [结构化资产与动态菜单说明](docs/structured-assets.zh-CN.md)
 - [更新记录](docs/CHANGELOG.md)
 - [从源码构建](docs/build.md)
 - [贡献指南](CONTRIBUTING.md)
@@ -74,5 +73,3 @@ GitHub 自动提供的 **Source code (zip/tar.gz)** 是开发源码，里面没�
 本项目保留上游 [MIT NON-AI License](LICENSE)。该许可包含 AI 训练用途限制，不等同于标准 MIT 或 OSI 认可的许可；依赖组件使用各自许可。
 
 QQ 群：1080203709 · B站：https://space.bilibili.com/261836236
-
-[结构化资产与动态菜单说明](docs/structured-assets.zh-CN.md)

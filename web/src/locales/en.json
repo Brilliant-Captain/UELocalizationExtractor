@@ -601,5 +601,10 @@
   "已发现显示控件": "Discovered display widgets",
   "勾选要应用译文的控件，预检会列出实际处理资产。": "Select widgets to translate. Preflight lists the assets that will be rebuilt.",
   "需要专用适配的控件": "Widgets needing a dedicated adapter",
-  "本次未发现可支持的显示入口，请查看扫描报告。": "No supported display sites found. See the scan report."
+  "本次未发现可支持的显示入口，请查看扫描报告。": "No supported display sites found. See the scan report.",
+  "冲突": "Conflict",
+  "01 / 筛选": "01 / FILTER",
+  "02 / 条目": "02 / ENTRIES",
+  "03 / 编辑": "03 / EDIT",
+  "偏移": "Offset"
 }

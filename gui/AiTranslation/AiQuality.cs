@@ -43,6 +43,8 @@ internal static class AiQuality {
         return Matchers.GetOrAdd(term,value=>{string p=Regex.Escape(value);if(char.IsAsciiLetter(value[0]))p=@"(?<![\p{L}\p{N}_])(?:\p{N}+(?:[.,]\p{N}+)?)?"+p;else if(char.IsAsciiDigit(value[0]))p=@"(?<![\p{L}\p{N}_])"+p;if(char.IsAsciiLetterOrDigit(value[^1]))p+=@"(?![\p{L}\p{N}_])";return new Regex(p,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));}).IsMatch(text);
     }
     internal static List<AiTerm> Relevant(IEnumerable<AiTerm> terms,AiRow row,string language)=>terms.Where(t=>t.Language==language&&(t.Namespace.Length==0||t.Namespace==row.Entry.Namespace)&&(t.Key.Length==0||t.Key==row.Entry.Key)&&Matches(row.Entry.Original,t.Source)).OrderBy(t=>t.Global).ThenByDescending(t=>t.Source.Length).ToList();
+    internal static List<string> Check(AiProject project,AiRow row,string target)=>Check(row.Entry.Original,target,project.ValidateTerminology?project.Terms:[],row,project.TargetLanguage);
+    internal static bool CanRevalidate(AiRow row)=>row.Issues.Count>0&&row.Issues.All(i=>i.StartsWith("Terminology: ",StringComparison.Ordinal)||i.StartsWith("Ambiguous term: ",StringComparison.Ordinal)||i.StartsWith("Deprecated term: ",StringComparison.Ordinal)||i is "Empty translation" or "Embedded NUL" or "Tags / placeholders / line breaks differ" or "Tag sequence differs" or "Numbers differ" or "Unclosed placeholder.");
     internal static List<string> Check(string source,string target,IEnumerable<AiTerm> terms,AiRow row,string language) {
         var errors=new List<string>();if(string.IsNullOrWhiteSpace(target)){errors.Add("Empty translation");return errors;}
         if(target.Contains('\0'))errors.Add("Embedded NUL");
@@ -77,7 +79,7 @@ internal static class AiQuality {
         values.AddRange(Rx(@"\d+(?:[.,]\d+)*").Matches(text).Select(m=>m.Value));return values.Order(StringComparer.Ordinal);
     }
     internal static string Approval(AiRow row,string text,List<string> issues)=>AiProject.Digest(System.Text.Json.JsonSerializer.Serialize(new{source=row.Entry.Original,text,issues=issues.Order(StringComparer.Ordinal)},AiProject.Json));
-    internal static bool Approved(AiRow row,string text,List<string> issues)=>row.Locked&&row.Origin=="manual"&&row.ManualApproval.Length>0&&row.ManualApproval==Approval(row,text,issues);
+    internal static bool Approved(AiRow row,string text,List<string> issues)=>row.Locked&&row.Origin=="manual"&&row.ManualApproval.Length>0&&(row.ManualApproval==Approval(row,text,issues)||row.ManualApproval==Approval(row,text,row.Issues)&&issues.All(row.Issues.Contains));
     internal static string Space(string text) {
         var p=Protect(text);var parts=Regex.Split(p.Text,"("+Regex.Escape(p.Prefix)+@"\d+⟧)");
         for(int i=0;i<parts.Length;i++) {
