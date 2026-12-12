@@ -9,7 +9,7 @@ const zh:Record<string,string>={
  'format_probe':'输出格式检测','batch.probe':'兼容性检测','Provider profile deleted':'API 配置及保存的密钥已删除','Invalid output format mode.':'输出格式模式无效。','Requested output format is not supported.':'接口明确不支持当前输出格式。','Invalid output format probe result.':'格式检测返回的条目映射无效。','Output format support changed. Test the connection again.':'接口的输出格式支持已变化，请重新测试连接。','Format probe output was truncated. Increase the output limit and test again.':'格式检测输出被截断，请提高输出上限后重新测试。','No output format produced a valid ID mapping. Check the model or prompt before translating.':'各输出模式均未返回有效条目映射，请检查模型后再翻译。',
 
  'Prompt template saved':'提示词模板已全局保存','Prompt template deleted':'已从模板库删除；当前项目的提示词内容保留。','Provider profile saved':'平台与模型配置已保存','Invalid prompt template library.':'提示词模板库无效。','Invalid prompt template.':'请检查模板名称、内容和类别。','Unknown prompt template.':'提示词模板不存在，请刷新后重试。','Built-in templates are read-only. Save a copy.':'内置模板保留原样，请另存为自定义模板。','A prompt template with this name already exists.':'该类别中已有同名模板，请换个名称。','Prompt template library is full.':'模板库已达到 200 项上限，请删除不再使用的自定义模板。','Provider profile limit reached.':'已达到 30 组配置上限。','Unknown provider profile.':'平台配置不存在，请刷新后重试。',
- 'batch.configured':'按设置上限','batch.input':'输入预算限制','batch.output':'输出预算限制','batch.adaptive':'截断恢复批次','batch.remaining':'剩余条目数量',
+ 'batch.automatic':'自动组批','batch.configured':'按设置上限','batch.input':'输入预算限制','batch.output':'输出预算限制','batch.adaptive':'自动恢复批次','batch.remaining':'剩余条目数量',
  'thinking.minimal':'极低强度思考','thinking.medium':'中等强度思考','thinking.xhigh':'超高强度思考','This reasoning level is not supported by the selected protocol.':'当前推理协议不支持这个档位，请选择支持的档位。','Choose a reasoning protocol for this endpoint, or use the provider default.':'请为这个接口选择推理适配方式，或使用服务商默认。','The model does not advertise this reasoning level. Choose a supported level or provider default.':'接口返回的型号能力不包含这个档位，请选择支持的档位或服务商默认。','This model requires reasoning. Choose low effort or provider default.':'这个型号要求启用推理，请选择低强度或服务商默认。',
  'thinking.default':'服务商默认思考模式','thinking.disabled':'已关闭思考','thinking.low':'低强度思考','thinking.high':'高强度思考','thinking.max':'最高强度思考',
  'Refresh the selection before applying changes.':'请刷新并重新选择要批量修改的条目。','Selection belongs to a different project.':'选中条目属于其他项目，请重新选择。','Select entries first.':'请先选择条目。','Selection changed. Refresh before applying.':'选中条目已变化，请刷新后重新选择。',
@@ -43,7 +43,7 @@ const zh:Record<string,string>={
 };
 const http:Record<string,string>={'400':'请求参数不被接受，请检查模型、输出上限和 JSON 模式。','401':'认证失败，请检查 API 密钥。','403':'访问被拒绝，请检查模型权限及接口地址。','404':'接口或模型不存在，请检查地址和模型名。','429':'请求频率或额度已达限制，请检查提供商配额后继续。'};
 export function aiMessage(value:string|undefined,language:string):string {
- if(!value)return '';if(language==='en')return value;if(zh[value])return zh[value];
+ if(!value)return '';if(language==='en')return ({'batch.automatic':'Automatic batching','batch.configured':'Configured batch limit','batch.input':'Input capacity','batch.output':'Output capacity','batch.adaptive':'Adaptive recovery','batch.remaining':'Remaining entries'} as Record<string,string>)[value]||value;if(zh[value])return zh[value];
  let split=value.match(/^Invalid output batch split: (\d+) -> (\d+)$/);if(split)return `回复格式有误，已将每批 ${split[1]} 条缩小为 ${split[2]} 条重试。`;
  let m=value.match(/^Single entry truncated \(limit=(\d+), action=(\w+)\): ([\s\S]*)$/);
  if(m)return `单条文本的${zh[m[2]]||m[2]}输出仍被截断（上限 ${m[1]}，条目 ${m[3]}）。已保存进度，请在“模型与提示词”提高输出上限、保存后继续。`;

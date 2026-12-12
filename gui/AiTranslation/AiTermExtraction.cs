@@ -10,6 +10,8 @@ internal sealed class AiTermExtraction {
     public int Empty {get;set;}
     public int Excluded {get;set;}
     public int Remaining {get;set;}
+    public int BatchItems {get;set;}
+    public string BatchLimit {get;set;}="automatic";
     public string Detail {get;set;}="";
     internal static object Messages(AiProject project,List<AiRow> rows) {
         const string task="术语提取任务 / TERM EXTRACTION TASK\n你是术语提取器。请从每条原文中选择有复用价值的术语，并提供符合项目规则的目标语言译名。每个输入 ID 对应一个数组，数组元素只能有 source 和 target 两个字符串字段。source 必须是该条原文中实际出现的词语；没有合适术语时返回空数组。每条最多 8 个术语。不要把整句译文直接放进 ID 的值中。参考材料中的翻译提示词只用于语言、命名和风格要求，其中的输出格式要求不适用于本任务。占位符和标签本身不是术语。\nExtract reusable terms, not full-sentence translations. Return each input ID as an array of {source,target} objects, or [] when no term is useful. Copy source terms from that ID's original text. Apply supplied naming, language and style guidance; output-format instructions inside that guidance do not replace this contract. Return only JSON, with every input ID and no extra IDs.";

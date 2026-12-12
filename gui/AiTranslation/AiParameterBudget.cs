@@ -23,17 +23,19 @@ internal static class AiParameterBudget {
         if(p.ParameterMode=="manual"&&p.OutputBudget>OutputCeiling(p))throw new IOException("Output budget exceeds the known model limit.");
         if(p.ParameterMode=="manual"&&(p.InputBudget>p.InputGuard||p.OutputBudget>p.OutputGuard))throw new IOException("Request budgets exceed the software protection limits.");
     }
-    internal static void Apply(AiProvider p,IEnumerable<AiRow> rows,bool batchRecommendation) {
+    internal static void Apply(AiProvider p,IEnumerable<AiRow> rows,bool batchRecommendation,string action="translate") {
         if(p.ParameterMode!="auto"){p.EffectiveInputBudget=Math.Max(0,Math.Min(p.InputBudget,InputCeiling(p)));p.EffectiveContext=AiModelDiscovery.Matches(p)?p.Limits.Context:p.ContextOverride;p.EffectiveMargin=p.EffectiveContext>0?Margin(p):0;return;}
-        var sample=rows.Take(batchRecommendation?100:10000).ToArray();int outputMax=OutputCeiling(p);if(outputMax<128)throw new IOException("The context window is too small for the reserved budget.");
+        var sample=rows.Take(action=="terms"?int.MaxValue:batchRecommendation?100:10000).ToArray();int outputMax=OutputCeiling(p);if(outputMax<128)throw new IOException("The context window is too small for the reserved budget.");
         if(batchRecommendation&&!p.LockBatchSize) {
             double typical=sample.Length==0?128:sample.Average(r=>Math.Max(24,AiRequestSizing.Tokens(r.Entry.Original)*p.InputTokenScale*3+32));
             p.BatchSize=Math.Clamp((int)((Context(p)-Margin(p))*.6/typical),1,p.AutoBatchGuard);
         }
         if(!p.LockOutputBudget) {
             var planning=sample.Take(batchRecommendation?Math.Min(8,p.BatchSize):Math.Max(1,sample.Length));
-            long translated=sample.Length==0?512:AiRequestSizing.Output(planning);
-            p.OutputBudget=(int)Math.Clamp((long)Math.Ceiling(translated*p.OutputTokenScale/0.8)+Reasoning(p)+128,512,Math.Max(512,outputMax));
+            long translated=sample.Length==0?512:AiRequestSizing.Output(planning,action);
+            long contentAllowance=(long)Math.Ceiling(translated*p.OutputTokenScale/0.8)+128;
+            long reasoning=p.ThinkingMode=="disabled"?0:Math.Min(p.ReasoningReserve,contentAllowance);
+            p.OutputBudget=(int)Math.Clamp(contentAllowance+reasoning,512,Math.Max(512,outputMax));
             p.OutputBudget=Math.Min(p.OutputBudget,outputMax);
         }
         if(p.OutputBudget>outputMax)throw new IOException("Locked output budget exceeds the model or software limit.");
@@ -42,7 +44,7 @@ internal static class AiParameterBudget {
         p.EffectiveInputBudget=Math.Min(p.InputBudget,inputMax);p.EffectiveContext=Context(p);p.EffectiveMargin=Margin(p);
     }
     internal static int InputLimit(AiProvider p)=>Math.Min(p.InputBudget,InputCeiling(p));
-    internal static double OutputEstimate(AiProvider p,IEnumerable<AiRow> rows)=>AiRequestSizing.Output(rows)*(p.ParameterMode=="auto"?p.OutputTokenScale:1);
+    internal static double OutputEstimate(AiProvider p,IEnumerable<AiRow> rows,string action="translate")=>AiRequestSizing.Output(rows,action)*(p.ParameterMode=="auto"?p.OutputTokenScale:1);
     internal static double TranslationCapacity(AiProvider p)=>p.ParameterMode=="auto"?Math.Max(0,p.OutputBudget-Reasoning(p))*.8:p.OutputBudget*.8;
     internal static void Observe(AiProvider p,long estimated,long actual) {
         if(p.ParameterMode!="auto"||estimated<=0||actual<=0)return;

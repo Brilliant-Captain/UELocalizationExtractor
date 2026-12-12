@@ -9,10 +9,15 @@ public partial class MainWindow {
         try{
             void Check(bool value,string reason){if(!value)throw new InvalidOperationException(reason);}
             async Task<string> Text(string expression)=>JsonSerializer.Deserialize<string>(await Browser.ExecuteScriptAsync(expression))??"";
+            async Task WaitForText(string expression,string expected,string reason){
+                string actual="";var deadline=DateTime.UtcNow.AddSeconds(10);
+                do{actual=await Text(expression);if(actual==expected)return;await Task.Delay(50);}while(DateTime.UtcNow<deadline);
+                Check(false,reason+": "+actual);
+            }
             async Task Switch(string language){
                 await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('#language-select');Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(n,"+JsonSerializer.Serialize(language)+");n.dispatchEvent(new Event('change',{bubbles:true}));})()");
                 for(int i=0;i<40&&UiLanguage.Current!=language;++i)await Task.Delay(50);
-                await Task.Delay(200);Check(UiLanguage.Current==language,"Host language switch");Check(UiLanguage.Load(_languagePath)==language,"Language persisted");
+                await WaitForText("document.documentElement.lang",language,"UI language switch");Check(UiLanguage.Current==language,"Host language switch");Check(UiLanguage.Load(_languagePath)==language,"Language persisted");
             }
             await Task.Delay(300);
             bool restart=_args[0]=="--smoke-language-restart";
@@ -42,8 +47,8 @@ public partial class MainWindow {
             Send(new{type="config",config=new ScanConfig(_args[1],_args[2])});await Task.Delay(200);
             await Browser.ExecuteScriptAsync("document.querySelector('#start-extraction').click()");
             for(int i=0;i<400&&_report==null;++i)await Task.Delay(50);
-            Check(_report!=null&&_exitCode==0,"English extraction completed");await Task.Delay(250);
-            Check(await Text("document.querySelector('#status-title').textContent")=="Extraction complete","English completed status");
+            Check(_report!=null&&_exitCode==0,"English extraction completed");
+            await WaitForText("document.querySelector('#status-title').textContent","Extraction complete","English completed status");
             await Browser.ExecuteScriptAsync("document.querySelector('#report-navigation').click()");await Task.Delay(200);
             Check((await Text("document.body.textContent")).Contains("Reference table comparison"),"English report");
             await Switch("zh-CN");Check((await Text("document.body.textContent")).Contains("旧词表对比"),"Chinese report restored");

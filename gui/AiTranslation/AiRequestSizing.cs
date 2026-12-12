@@ -19,9 +19,11 @@ internal static class AiRequestSizing {
         if(provider?.ParameterMode=="auto"){estimated=(long)Math.Ceiling(estimated*provider.InputTokenScale);upper=Math.Max(upper,estimated);}
         return (estimated,upper);
     }
-    internal static long Output(IEnumerable<AiRow> rows)=>rows.Sum(r=>Math.Max(12,(long)Math.Ceiling(Tokens(r.Entry.Original)*1.4)+10));
+    internal static long Output(IEnumerable<AiRow> rows,string action="translate")=>action=="terms"
+        ?rows.Sum(r=>12+48*Math.Clamp((Tokens(r.Entry.Original)+7)/8,1,8))
+        :rows.Sum(r=>Math.Max(12,(long)Math.Ceiling(Tokens(r.Entry.Original)*1.4)+10));
     internal static int Fit(List<AiRow> rows,Func<List<AiRow>,object> messages,AiProvider provider,out string reason,string action="translate") {
-        reason="configured";bool Fits(int count,out string limit){var subset=rows.Take(count).ToList();if(Input(messages(subset),provider,subset.Select(r=>r.Entry.Id),action:action).Estimate>AiParameterBudget.InputLimit(provider)){limit="input";return false;}if(AiParameterBudget.OutputEstimate(provider,subset)>AiParameterBudget.TranslationCapacity(provider)){limit="output";return false;}limit="configured";return true;}
+        reason="configured";bool Fits(int count,out string limit){var subset=rows.Take(count).ToList();if(Input(messages(subset),provider,subset.Select(r=>r.Entry.Id),action:action).Estimate>AiParameterBudget.InputLimit(provider)){limit="input";return false;}if(AiParameterBudget.OutputEstimate(provider,subset,action)>AiParameterBudget.TranslationCapacity(provider)){limit="output";return false;}limit="configured";return true;}
         if(Fits(rows.Count,out reason))return rows.Count;
         int low=1,high=rows.Count;
         while(low<high){int middle=(low+high+1)/2;if(Fits(middle,out _))low=middle;else high=middle-1;}

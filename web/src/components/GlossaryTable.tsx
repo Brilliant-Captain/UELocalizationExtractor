@@ -2,9 +2,10 @@ import {useEffect,useMemo,useState} from 'react';
 import {Button} from './ui/button';
 import {Dialog,DialogContent,DialogDescription,DialogFooter,DialogHeader,DialogTitle} from './ui/dialog';
 import {useI18n} from '../i18n';
+import {aiMessage} from '../lib/ai-messages';
 
 type Term={id:string;source:string;target:string;status:string;context:string;definition:string;category:string;global:boolean;origin?:string;note:string};
-type Props={report?:{status:string;processed:number;added:number;duplicates:number;conflicts?:number;empty:number;excluded:number;remaining:number;detail:string};terms:Term[];project:string;revision:number;ready:boolean;onEdit:(term:Term)=>void;onNew:()=>void;onImport:()=>void;onAction:(op:string,data?:object)=>void};
+type Props={report?:{status:string;processed:number;added:number;duplicates:number;conflicts?:number;empty:number;excluded:number;remaining:number;detail:string;batchItems?:number;batchLimit?:string};terms:Term[];project:string;revision:number;ready:boolean;onEdit:(term:Term)=>void;onNew:()=>void;onImport:()=>void;onAction:(op:string,data?:object)=>void};
 const aiCandidate=(term:Term)=>term.status==='draft'&&(term.origin==='ai'||!term.origin&&term.note==='AI suggestion');
 const labels:Record<string,[string,string]>={preferred:['首选','Preferred'],admitted:['允许','Admitted'],not_recommended:['不推荐','Not recommended'],deprecated:['过时','Deprecated'],draft:['草稿','Draft']};
 export function GlossaryTable({report,terms,project,revision,ready,onEdit,onNew,onImport,onAction}:Props){
@@ -31,6 +32,8 @@ export function GlossaryTable({report,terms,project,revision,ready,onEdit,onNew,
    </div>
   </div>
   <p>{tx('提取使用已保存的翻译规则、提示词和目标语言；规则变化后重新生成 AI 草稿，导入和人工词条保留；已有译名优先，新候选只补充缺项。','Extraction uses saved rules, prompts and target language. Changed rules regenerate AI drafts while preserving imported and manual terms. Existing wording takes priority; AI candidates fill gaps.')}</p>
+  <p>{tx('术语按上下文与输出容量自动组批；遇到截断或格式错误时自动缩批，稳定后逐步扩大。翻译任务的每批条数设置仅用于翻译。','Term batches adapt to context and output capacity, shrink after truncated or invalid replies, and grow after stable responses. The translation batch setting applies to translation only.')}</p>
+  {!!report?.batchItems&&<p id="ai-terms-batch" role="status">{tx('最近批次：','Last batch: ')}{report.batchItems}{tx(' 条',' entries')} · {aiMessage('batch.'+(report.batchLimit||'automatic'),language)}</p>}
   {report&&<p id="ai-terms-result" role="status">{tx('术语提取','Term extraction')} · {report.status==='complete'?tx('已完成','Complete'):report.status==='error'?tx('未完成，请重试','Incomplete; retry'):report.status==='paused'?tx('已暂停','Paused'):tx('进行中','Running')} · {tx('已处理','Processed')} {report.processed} · {tx('新增','Added')} {report.added} · {tx('重复','Duplicates')} {report.duplicates} · {tx('保留已有译名','Kept existing terms')} {report.conflicts??0} · {tx('无候选','No candidate')} {report.empty} · {tx('规则排除','Excluded')} {report.excluded} · {tx('剩余','Remaining')} {report.remaining}{report.status==='complete'&&report.added===0&&<><br/>{tx('没有新增术语：可能已处理、全部重复或模型返回空候选。可使用“重新提取 AI 候选”。','No new terms: entries may already be processed, duplicated or returned empty. Use Re-extract AI candidates to start again.')}</>}</p>}
   {!ready&&<p role="status">{tx('请先保存设置并等待当前任务结束，再操作术语。','Save settings and wait for the current task to finish before editing the glossary.')}</p>}
   <div className="ai-actions">
