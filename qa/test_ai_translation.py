@@ -22,7 +22,7 @@ class Provider(BaseHTTPRequestHandler):
   if mode=='auth':self.send_response(401);self.end_headers();return
   if mode=='retry' and sum(p==self.path for p,b in Provider.calls)==1:self.send_response(429);self.send_header('Retry-After','0');self.end_headers();return
   data=json.loads(body['messages'][-1]['content']);reply={k:'译文 '+v['source'] for k,v in reversed(list(data.items()))}
-  if 'extract one important source term' in body['messages'][0]['content']:reply={k:('Leather=皮制' if 'Leather' in v['source'] else '') for k,v in data.items()}
+  if 'TERM EXTRACTION TASK' in body['messages'][0]['content']:reply={k:([{'source':'Leather','target':'皮制'}] if 'Leather' in v['source'] else []) for k,v in data.items()}
   if mode=='missing':reply.pop(next(iter(reply)))
   if mode=='extra':reply['99999']='Unexpected'
   if mode=='drop':reply={k:re.sub(r'⟦[^⟧]+⟧','',v) for k,v in reply.items()}
@@ -53,7 +53,7 @@ class AiTests(unittest.TestCase):
  def test_legacy_json_object_mode_is_preserved(self):
   cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=True);self.call([{'op':'settings','config':cfg}]);self.run_job();self.assertEqual(Provider.calls[-1][1]['response_format'],{'type':'json_object'})
  def test_json_schema_applies_to_glossary_requests(self):
-  cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=True,jsonSchema=True);self.call([{'op':'settings','config':cfg}]);self.call([{'op':'extractTerms'}]);schema=Provider.calls[-1][1]['response_format']['json_schema']['schema'];self.assertEqual(set(schema['required']),{'0','1','2'});self.assertEqual(schema['properties']['0'],{'type':'string'})
+  cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=True,jsonSchema=True);self.call([{'op':'settings','config':cfg}]);self.call([{'op':'extractTerms'}]);schema=Provider.calls[-1][1]['response_format']['json_schema']['schema'];self.assertEqual(set(schema['required']),{'0','1','2'});self.assertEqual(schema['properties']['0']['type'],'array');self.assertEqual(set(schema['properties']['0']['items']['required']),{'source','target'})
  def test_schema_setting_changes_resume_only_when_enabled(self):
   self.run_job(limit=1);cfg=self.call()['project'];cfg['providers'][0].update(jsonMode=False,jsonSchema=True);self.call([{'op':'settings','config':cfg}]);self.run_job(resume=True);cfg=self.call()['project'];cfg['providers'][0]['jsonMode']=True;self.call([{'op':'settings','config':cfg}]);self.call([{'op':'run','resume':True}],ok=False)
  def set_auto(self,mode='ok'):

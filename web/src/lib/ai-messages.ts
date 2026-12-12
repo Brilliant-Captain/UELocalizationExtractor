@@ -1,4 +1,6 @@
 const zh:Record<string,string>={
+ 'The model returned an invalid terminology structure. This batch remains pending. Retry extraction; see request details for the exact format error.':'模型返回的术语结构不符合要求，本批仍保留待处理。可重新尝试，并在请求详情查看具体格式错误。',
+
  'Translation accepted and locked':'译文已采用并锁定。','invalid_output':'输出格式不符','Enter a nonempty translation without NUL characters, or choose Leave blank.':'请填写有效译文，或选择“明确留空”。','The model returned translations instead of source=target terminology. This batch is still pending. Use a smaller batch or a model that follows term extraction instructions, then retry.':'模型返回了整句译文，没有按“原文=译名”提取术语。本批未标记完成；请缩小批次或更换模型后重试。',
 
  'Output budget exceeds the known model limit.':'输出预算超过已识别的模型限制，请调整后再运行。',

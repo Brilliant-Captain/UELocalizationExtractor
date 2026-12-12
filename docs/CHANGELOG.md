@@ -1,3 +1,9 @@
+# 2.0.12 — 2026-12-12
+
+- Add optional update discovery, downloads, GitHub navigation, persistent version skipping and manual checks in About.
+- Use dedicated structured terminology responses with source/target fields and support for multiple terms per entry.
+- Preserve existing glossary entries and extraction progress when continuing.
+
 # 2.0.11 — 2026-12-12
 
 - Extend PAK and IoStore reading with frozen/flat indexes, extended trailers and AES-CTR support.
