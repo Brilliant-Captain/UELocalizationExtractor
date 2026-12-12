@@ -1,4 +1,8 @@
 const zh:Record<string,string>={
+ 'partial_output':'部分条目已保存',
+ 'Valid terminology entries have been saved. Only unresolved entries will be retried.':'合格术语已保存并显示，仅重试尚未通过检查的条目。',
+ 'Some entries still need review. Valid terminology has been saved; retry extraction to continue.':'部分条目仍需复核，合格术语已经保存；再次提取可继续处理剩余条目。',
+ 'The model returned an invalid terminology structure. This batch remains pending.':'模型返回的术语结构不符合要求，正在缩小批次重试。',
  'The model returned an invalid terminology structure. This batch remains pending. Retry extraction; see request details for the exact format error.':'模型返回的术语结构不符合要求，本批仍保留待处理。可重新尝试，并在请求详情查看具体格式错误。',
 
  'Translation accepted and locked':'译文已采用并锁定。','invalid_output':'输出格式不符','Enter a nonempty translation without NUL characters, or choose Leave blank.':'请填写有效译文，或选择“明确留空”。','The model returned translations instead of source=target terminology. This batch is still pending. Use a smaller batch or a model that follows term extraction instructions, then retry.':'模型返回了整句译文，没有按“原文=译名”提取术语。本批未标记完成；请缩小批次或更换模型后重试。',
@@ -44,6 +48,7 @@ const zh:Record<string,string>={
 const http:Record<string,string>={'400':'请求参数不被接受，请检查模型、输出上限和 JSON 模式。','401':'认证失败，请检查 API 密钥。','403':'访问被拒绝，请检查模型权限及接口地址。','404':'接口或模型不存在，请检查地址和模型名。','429':'请求频率或额度已达限制，请检查提供商配额后继续。'};
 export function aiMessage(value:string|undefined,language:string):string {
  if(!value)return '';if(language==='en')return ({'batch.automatic':'Automatic batching','batch.configured':'Configured batch limit','batch.input':'Input capacity','batch.output':'Output capacity','batch.adaptive':'Adaptive recovery','batch.remaining':'Remaining entries'} as Record<string,string>)[value]||value;if(zh[value])return zh[value];
+ let partial=value.match(/^Terminology entries kept: (\d+); pending: (\d+)\./);if(partial)return `已保存 ${partial[1]} 条，另有 ${partial[2]} 条待重试或复核。`;
  let split=value.match(/^Invalid output batch split: (\d+) -> (\d+)$/);if(split)return `回复格式有误，已将每批 ${split[1]} 条缩小为 ${split[2]} 条重试。`;
  let m=value.match(/^Single entry truncated \(limit=(\d+), action=(\w+)\): ([\s\S]*)$/);
  if(m)return `单条文本的${zh[m[2]]||m[2]}输出仍被截断（上限 ${m[1]}，条目 ${m[3]}）。已保存进度，请在“模型与提示词”提高输出上限、保存后继续。`;

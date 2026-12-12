@@ -38,7 +38,7 @@ internal static class AiQuality {
     internal static bool Matches(string text,string term) {
         if(string.IsNullOrWhiteSpace(term))return false;
         if(Matchers.Count>8192)Matchers.Clear();
-        return Matchers.GetOrAdd(term,value=>{string p=Regex.Escape(value);if(char.IsAsciiLetterOrDigit(value[0]))p=@"(?<![\p{L}\p{N}_])"+p;if(char.IsAsciiLetterOrDigit(value[^1]))p+=@"(?![\p{L}\p{N}_])";return new Regex(p,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));}).IsMatch(text);
+        return Matchers.GetOrAdd(term,value=>{string p=Regex.Escape(value);if(char.IsAsciiLetter(value[0]))p=@"(?<![\p{L}\p{N}_])(?:\p{N}+(?:[.,]\p{N}+)?)?"+p;else if(char.IsAsciiDigit(value[0]))p=@"(?<![\p{L}\p{N}_])"+p;if(char.IsAsciiLetterOrDigit(value[^1]))p+=@"(?![\p{L}\p{N}_])";return new Regex(p,RegexOptions.IgnoreCase|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));}).IsMatch(text);
     }
     internal static List<AiTerm> Relevant(IEnumerable<AiTerm> terms,AiRow row,string language)=>terms.Where(t=>t.Language==language&&Matches(row.Entry.Original,t.Source)&&(t.Namespace.Length==0||t.Namespace==row.Entry.Namespace)&&(t.Key.Length==0||t.Key==row.Entry.Key)).OrderBy(t=>t.Global).ThenByDescending(t=>t.Source.Length).ToList();
     internal static List<string> Check(string source,string target,IEnumerable<AiTerm> terms,AiRow row,string language) {

@@ -10,6 +10,7 @@ internal sealed class AiTermExtraction {
     public int Empty {get;set;}
     public int Excluded {get;set;}
     public int Remaining {get;set;}
+    public int PendingReview {get;set;}
     public int BatchItems {get;set;}
     public string BatchLimit {get;set;}="automatic";
     public string Detail {get;set;}="";
@@ -19,13 +20,15 @@ internal sealed class AiTermExtraction {
         const string existingRules="\nExisting terminology takes precedence within its language and namespace/key scope. Use preferred/admitted equivalents, preserve non-translatable terms, and avoid deprecated/not-recommended equivalents. Extract missing terms only; do not rename or replace an existing glossary entry. When the text contains an existing term and another useful new term, return only the new term. Draft suggestions are not approved terminology.";
         return new object[]{new{role="system",content=task+existingRules+"\nSource language: "+project.SourceLanguage+"\nTarget language: "+project.TargetLanguage},new{role="user",content=JsonSerializer.Serialize(new{translationGuidance=project.Prompt,rules=project.Rules,background=project.Background,terminology=terms},AiRequestSizing.Compact)},new{role="user",content=JsonSerializer.Serialize(rows.ToDictionary(row=>row.Entry.Id.ToString(),row=>new{source=row.Entry.Original,context=row.SourceContext,ns=row.Entry.Namespace,key=row.Entry.Key}),AiRequestSizing.Compact)}};
     }
-    internal static Dictionary<int,List<(string Source,string Target)>> Parse(string text,List<AiRow> rows) {
+    internal sealed record Batch(Dictionary<int,List<(string Source,string Target)>> Accepted,Dictionary<int,string> Rejected);
+    internal static Batch Parse(string text,List<AiRow> rows) {
         text=text.Trim();if(text.StartsWith("```json\n",StringComparison.OrdinalIgnoreCase)&&text.EndsWith("\n```",StringComparison.Ordinal))text=text[8..^4];
         using var document=JsonDocument.Parse(text);
         if(document.RootElement.ValueKind!=JsonValueKind.Object)throw new FormatException("Expected a terminology JSON object.");
-        var allowed=rows.ToDictionary(row=>row.Entry.Id);var result=new Dictionary<int,List<(string Source,string Target)>>();
+        var allowed=rows.ToDictionary(row=>row.Entry.Id);var result=new Dictionary<int,List<(string Source,string Target)>>();var rejected=new Dictionary<int,string>();var seen=new HashSet<int>();
         foreach(var property in document.RootElement.EnumerateObject()) {
-            if(!int.TryParse(property.Name,out int id)||!allowed.TryGetValue(id,out var row)||result.ContainsKey(id))throw new FormatException("Duplicate, unknown or invalid terminology ID.");
+            if(!int.TryParse(property.Name,out int id)||property.Name!=id.ToString()||!allowed.TryGetValue(id,out var row)||!seen.Add(id))throw new FormatException("Duplicate, unknown or invalid terminology ID.");
+            try {
             if(property.Value.ValueKind!=JsonValueKind.Array||property.Value.GetArrayLength()>8)throw new FormatException("Expected an array of source/target term objects for ID "+id+".");
             var terms=new List<(string Source,string Target)>();
             foreach(var item in property.Value.EnumerateArray()) {
@@ -37,8 +40,9 @@ internal sealed class AiTermExtraction {
                 terms.Add((source,target));
             }
             result.Add(id,terms);
+            }catch(FormatException error){rejected[id]=error.Message;}
         }
-        if(result.Count!=rows.Count)throw new FormatException("Missing term extraction IDs. Retry to continue this batch.");
-        return result;
+        foreach(var row in rows)if(!seen.Contains(row.Entry.Id))rejected[row.Entry.Id]="Missing term extraction ID.";
+        return new(result,rejected);
     }
 }

@@ -220,7 +220,8 @@ internal sealed class AiRunner : IDisposable {
         var summary=new AiTermExtraction{Remaining=remaining.Count};project.TermExtraction=summary;
         var excluded=remaining.Where(r=>AiQuality.NoiseMatch(r.Entry.Original,project.Noise)&&!AiQuality.NoiseMatch(r.Entry.Original,project.Whitelist)).Select(r=>r.Entry.Id).ToHashSet();
         if(excluded.Count>0){project.TermsExtracted.AddRange(excluded);remaining.RemoveAll(r=>excluded.Contains(r.Entry.Id));summary.Excluded=excluded.Count;}
-        void Save(){summary.Remaining=remaining.Count;project.Save();update();}
+        var failures=new Dictionary<int,int>();var deferred=new HashSet<int>();
+        void Save(){summary.Remaining=remaining.Count+deferred.Count;summary.PendingReview=failures.Count;project.Save();update();}
         int formatFailures=0;var batching=new AiTermBatching();
         try {
             if(remaining.Count>0&&project.Provider.ParameterMode=="auto")await RefreshParameters(token,rows:remaining.Take(1),recommendBatch:false,action:"terms");
@@ -231,12 +232,11 @@ internal sealed class AiRunner : IDisposable {
                 string batchLimit="automatic";
                 var rows=await Task.Run(()=>batching.Plan(project,remaining,out batchLimit,token),token);
                 summary.BatchItems=rows.Count;summary.BatchLimit=batchLimit;
-                var decoded=new List<(AiRow Row,List<(string Source,string Target)> Terms)>();
+                AiTermExtraction.Batch parsed;
                 try {
                     var messages=AiTermExtraction.Messages(project,rows);
                     string content=await Call(messages,"terms",token,rows.Count,batchLimit,rows.Select(r=>r.Entry.Id));
-                    var values=AiTermExtraction.Parse(content,rows);
-                    foreach(var row in rows)decoded.Add((row,values[row.Entry.Id]));
+                    parsed=AiTermExtraction.Parse(content,rows);
                 }catch(AiOutputTruncated){if(batching.Reduce(rows.Count)){Save();continue;}Split(rows,"terms");throw;}
                 catch(Exception ex)when(ex is FormatException or JsonException){
                     var log=project.Logs.LastOrDefault(l=>l.Action=="terms");if(log!=null){log.Status="invalid_output";log.Detail=ex.Message;}
@@ -244,7 +244,8 @@ internal sealed class AiRunner : IDisposable {
                     if(formatFailures<3&&batching.Reduce(rows.Count)){Save();continue;}
                     throw new IOException(summary.Detail+" Retry extraction; see request details for the exact format error.");
                 }
-                foreach(var (row,pairs) in decoded){
+                foreach(var row in rows.Where(row=>parsed.Accepted.ContainsKey(row.Entry.Id))){
+                    var pairs=parsed.Accepted[row.Entry.Id];
                     if(pairs.Count==0){summary.Empty++;continue;}
                     foreach(var (source,target) in pairs){
                         var existing=AiQuality.Relevant(project.Terms,row,project.TargetLanguage).Where(t=>t.Source.Equals(source,StringComparison.OrdinalIgnoreCase)).ToList();
@@ -257,9 +258,18 @@ internal sealed class AiRunner : IDisposable {
                         project.Terms.Add(new AiTerm{Source=source,Target=target,Language=project.TargetLanguage,Status="draft",Origin="ai",Context=row.SourceContext,Namespace=scoped?row.Entry.Namespace:"",Key=scoped?row.Entry.Key:"",Note="AI suggestion"});summary.Added++;
                     }
                 }
-                var ids=rows.Select(r=>r.Entry.Id).ToHashSet();project.TermsExtracted.AddRange(ids);remaining.RemoveAll(r=>ids.Contains(r.Entry.Id));summary.Processed+=rows.Count;summary.Detail="";formatFailures=0;batching.Succeeded(rows.Count);project.Save(true);Save();
+                var ids=parsed.Accepted.Keys.ToHashSet();project.TermsExtracted.AddRange(ids);remaining.RemoveAll(r=>ids.Contains(r.Entry.Id));summary.Processed+=ids.Count;
+                foreach(int id in ids)failures.Remove(id);
+                foreach(int id in parsed.Rejected.Keys){failures[id]=failures.GetValueOrDefault(id)+1;if(failures[id]>=3)deferred.Add(id);}
+                remaining.RemoveAll(row=>deferred.Contains(row.Entry.Id));
+                if(parsed.Rejected.Count>0){
+                    var log=project.Logs.Last(l=>l.Action=="terms");log.Status="partial_output";log.Detail=$"Terminology entries kept: {ids.Count}; pending: {parsed.Rejected.Count}. "+parsed.Rejected.First().Value;
+                    summary.Detail="Valid terminology entries have been saved. Only unresolved entries will be retried.";
+                    if(ids.Count==0)batching.Reduce(rows.Count);
+                }else{summary.Detail="";batching.Succeeded(rows.Count);}
+                formatFailures=0;project.Save(true);Save();
             }
-            summary.Status="complete";Save();return summary;
+            summary.Status=deferred.Count>0?"partial":"complete";if(deferred.Count>0)summary.Detail="Some entries still need review. Valid terminology has been saved; retry extraction to continue.";Save();return summary;
         }catch(OperationCanceledException){summary.Status="paused";Save();throw;}
         catch(Exception ex){summary.Status="error";summary.Detail=ex.Message;Save();throw;}
     }
