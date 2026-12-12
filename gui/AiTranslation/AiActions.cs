@@ -67,7 +67,11 @@ internal static class AiActions {
             case "adoptTerms":
                 var terms=m.GetProperty("terms").Deserialize<List<AiTerm>>(AiProject.Json)??[];
                 if(terms.Count>50000||terms.Any(t=>t.Source.Length==0||t.Source.Length>1000||t.Target.Length>1000))throw new IOException("Invalid glossary.");
-                foreach(var t in terms)if(!p.Terms.Any(a=>a.Source==t.Source&&a.Target==t.Target&&a.Namespace==t.Namespace&&a.Key==t.Key&&a.Language==t.Language)){t.Id=Guid.NewGuid().ToString("N");p.Terms.Add(t);}p.Save(true);break;
+                foreach(var t in terms){
+                    var existing=p.Terms.FirstOrDefault(a=>a.Source.Equals(t.Source,StringComparison.OrdinalIgnoreCase)&&a.Target==t.Target&&a.Namespace==t.Namespace&&a.Key==t.Key&&a.Language==t.Language);
+                    if(existing!=null){if(existing.IsAiCandidate)existing.Origin="imported";continue;}
+                    t.Id=Guid.NewGuid().ToString("N");t.Origin="imported";p.Terms.Add(t);
+                }p.Save(true);break;
             case "updateSource":return p.UpdateSource(S(m,"path"));
             case "reuse":return p.Reuse(S(m,"path"));
             case "undo":p.Undo();break;

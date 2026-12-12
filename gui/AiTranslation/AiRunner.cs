@@ -248,8 +248,14 @@ internal sealed class AiRunner : IDisposable {
                 foreach(var (row,pairs) in decoded){
                     if(pairs.Count==0){summary.Empty++;continue;}
                     foreach(var (source,target) in pairs){
-                        if(project.Terms.Any(t=>t.Language==project.TargetLanguage&&t.Source.Equals(source,StringComparison.OrdinalIgnoreCase))){summary.Duplicates++;continue;}
-                        project.Terms.Add(new AiTerm{Source=source,Target=target,Language=project.TargetLanguage,Status="draft",Origin="ai",Context=row.SourceContext,Note="AI suggestion"});summary.Added++;
+                        var existing=AiQuality.Relevant(project.Terms,row,project.TargetLanguage).Where(t=>t.Source.Equals(source,StringComparison.OrdinalIgnoreCase)).ToList();
+                        if(existing.Count>0){
+                            if(existing.Any(t=>(t.Translatable?t.Target:t.Source).Equals(target,StringComparison.OrdinalIgnoreCase)))summary.Duplicates++;
+                            else summary.Conflicts++;
+                            continue;
+                        }
+                        bool scoped=project.Terms.Any(t=>t.Language==project.TargetLanguage&&t.Source.Equals(source,StringComparison.OrdinalIgnoreCase));
+                        project.Terms.Add(new AiTerm{Source=source,Target=target,Language=project.TargetLanguage,Status="draft",Origin="ai",Context=row.SourceContext,Namespace=scoped?row.Entry.Namespace:"",Key=scoped?row.Entry.Key:"",Note="AI suggestion"});summary.Added++;
                     }
                 }
                 var ids=rows.Select(r=>r.Entry.Id).ToHashSet();project.TermsExtracted.AddRange(ids);remaining.RemoveAll(r=>ids.Contains(r.Entry.Id));summary.Processed+=rows.Count;summary.Detail="";formatFailures=0;project.Save(true);Save();

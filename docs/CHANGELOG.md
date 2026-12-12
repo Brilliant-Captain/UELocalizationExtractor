@@ -1,3 +1,8 @@
+# 2.1.0 — 2026-12-12
+
+- Preserve imported terminology during AI candidate regeneration, including imported draft suggestions.
+- Deduplicate terminology by language and applicable scope; keep existing wording and report conflicting candidates.
+
 # 2.0.12 — 2026-12-12
 
 - Add optional update discovery, downloads, GitHub navigation, persistent version skipping and manual checks in About.
