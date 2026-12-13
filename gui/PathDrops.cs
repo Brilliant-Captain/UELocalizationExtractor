@@ -7,7 +7,7 @@ internal record PathDropRequest(string Target="",string Current="",string Mode="
 internal static class PathDrops {
     private static IOException Error(string zh,string en)=>new(UiLanguage.Pick(zh,en));
     internal static string ProjectOutput(string parent,string kind,string field) {
-        string prefix=field=="extractOutput"?"TranslationTables-":kind=="batch"?"TranslationProject-":kind=="mod"?"ModPatch-":"FontOutput-";
+        string prefix=field=="extractOutput"?"TranslationTables-":kind=="batch"?"TranslationProject-":kind=="mod"?"ModPatch-":kind=="texture"?"ImageOutput-":"FontOutput-";
         string name=Path.Combine(parent,prefix+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")),path=name;
         for(int n=2;Directory.Exists(path)||File.Exists(path);n++)path=name+"-"+n;
         return path;
@@ -27,9 +27,9 @@ internal static class PathDrops {
             return candidate;
         }
         switch(request.Target) {
-            case "scan.input":case "unpack.output":case "batch.input":case "batch.container":case "font.input":case "mod.fonts":case "mod.assets":return Folder();
+            case "texture.input":case "texture.workspace":case "scan.input":case "unpack.output":case "batch.input":case "batch.container":case "font.input":case "mod.fonts":case "mod.assets":return Folder();
             case "font.textFile":return FileOf(".locres",".csv",".txt");
-            case "batch.output":case "batch.extractOutput":case "font.output":case "mod.output":
+            case "texture.output":case "batch.output":case "batch.extractOutput":case "font.output":case "mod.output":
                 var parts=request.Target.Split('.');return ProjectOutput(Folder(),parts[0],parts[1]);
             case "scan.baseline":case "text.reference":case "mod.locres":return FileOf(".locres");
             case "ai.input":case "ai.sourceUpdate":return FileOf(".locres",".csv");

@@ -76,10 +76,14 @@ class ModPatchTests(unittest.TestCase):
                 self.assertEqual(r["locresTarget"],"OriginalGame/Content/Localization/Game/en/Game.locres")
     def test_missing_empty_and_invalid_inputs(self):
         empty=self.root/"empty";empty.mkdir();bad=self.root/"wrong.txt";bad.write_text("wrong")
-        for options in [{"fonts":""},{"fonts":str(empty)},{"locres":""},{"locres":str(bad)}]:
+        for options in [{"fonts":""},{"fonts":str(empty)},{"fonts":"","locres":"","assets":""},{"locres":str(bad)}]:
             with self.subTest(options=options):
                 p,r=self.inspect(**options);self.assertEqual(p.returncode,2);self.assertFalse(r["ready"])
         self.locres.write_bytes(b"");p,r=self.inspect();self.assertEqual(p.returncode,2);self.assertFalse(self.output.exists())
+    def test_font_only_patch_accepts_omitted_locres(self):
+        p,r=self.inspect(locres="");self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r["ready"])
+        self.assertEqual(r["locresTarget"],"");self.assertEqual(r["fontCount"],3)
+        self.assertFalse(any(f["kind"]=="locres" for f in r["files"]))
     def test_invalid_font_is_reported(self):
         (self.files/"FixtureGame/Content/UI/Fonts/Original.ufont").write_bytes(b"ttcf"+bytes(96))
         p,r=self.inspect();self.assertEqual(p.returncode,2);self.assertTrue(r["errors"])

@@ -18,7 +18,7 @@ public sealed class ModPatchPreview {
     public int FontCount=>Files.Count(f=>f.Kind=="font");
     public int AssetCount=>Files.Count(f=>f.Kind=="asset"&&Path.GetExtension(f.Path).ToLowerInvariant() is ".uasset" or ".umap");
     public long Bytes=>Files.Sum(f=>f.Bytes);
-    public bool Ready=>Files.Any(f=>f.Kind=="locres")&&Errors.Count==0;
+    public bool Ready=>Files.Count>0&&Errors.Count==0;
 }
 
 internal static class ModPatch {
@@ -73,7 +73,7 @@ internal static class ModPatch {
                 foreach(var file in ProjectFiles.Files(resources).Order(StringComparer.OrdinalIgnoreCase)){
                     token.ThrowIfCancellationRequested();if(Path.GetExtension(file).ToLowerInvariant() is not (".uasset" or ".umap" or ".uexp" or ".ubulk" or ".uptnl"))continue;
                     var relative=ProjectFiles.Relative(Path.GetRelativePath(resources,file));var parts=relative.Split('/');
-                    if(parts.Length<3||!parts[1].Equals("Content",StringComparison.OrdinalIgnoreCase))throw new IOException(L("附加资源需要保留顶层目录与 Content 层级。","Additional resources must retain the project root and Content hierarchy."));
+                    if(parts.Length<3||!(parts[1].Equals("Content",StringComparison.OrdinalIgnoreCase)||(parts[1].Equals("Plugins",StringComparison.OrdinalIgnoreCase)&&Array.Exists(parts,p=>p.Equals("Content",StringComparison.OrdinalIgnoreCase)))))throw new IOException(L("附加资源需要保留顶层目录与 Content 层级。","Additional resources must retain the project root and Content hierarchy."));
                     if(!seen.Add(relative))throw new IOException("Duplicate resource path: "+relative);
                     if(config.Package=="iostore"&&Path.GetExtension(file).ToLowerInvariant() is ".uasset" or ".umap"&&!File.Exists(Path.ChangeExtension(file,".uexp")))throw new IOException(L("IoStore 资源缺少配套 UEXP。","An IoStore resource is missing its companion UEXP."));
                     result.Files.Add(new(Path.GetFullPath(file),relative,"asset",new FileInfo(file).Length,ProjectFiles.Hash(file)));
@@ -84,7 +84,8 @@ internal static class ModPatch {
             result.GameRoots=result.Files.Select(f=>f.Path.Split('/')[0]).Where(s=>!s.Equals("Engine",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
             if(!string.IsNullOrWhiteSpace(config.GameRoot))result.GameRoot=Segment(config.GameRoot,L("游戏顶层名","Game root"));
             else if(result.GameRoots.Count==1)result.GameRoot=result.GameRoots[0];
-            else result.Errors.Add(L("游戏顶层名不唯一或未找到，请根据原目录填写游戏顶层名。","Game root is missing or ambiguous. Enter the game's original root name."));
+            else if(!string.IsNullOrWhiteSpace(config.Locres))result.Errors.Add(L("游戏顶层名不唯一或未找到，请根据原目录填写游戏顶层名。","Game root is missing or ambiguous. Enter the game's original root name."));
+            if(!string.IsNullOrWhiteSpace(config.Locres)){
             var culture=Segment(config.Culture,L("语言目录","Language folder"));
             var filename=Segment(config.LocresName,L("译文目标文件名","Translation filename"));
             if(!Path.GetExtension(filename).Equals(".locres",StringComparison.OrdinalIgnoreCase))throw new IOException(L("译文目标文件名请使用 .locres 后缀。","Translation filename must end in .locres."));
@@ -95,6 +96,8 @@ internal static class ModPatch {
                 result.LocresTarget=ProjectFiles.Relative(result.GameRoot+"/Content/Localization/Game/"+culture+"/"+filename);
                 result.Files.Add(new(Path.GetFullPath(config.Locres),result.LocresTarget,"locres",new FileInfo(config.Locres).Length,ProjectFiles.Hash(config.Locres)));
             }
+            }
+            if(result.Files.Count==0)result.Errors.Add(L("请选择译文、字体或图片资源。","Choose translations, fonts or image resources."));
             if(!string.IsNullOrWhiteSpace(config.Output))ProjectFiles.NewOutput(config.Output,config.Fonts,config.Locres,config.Assets);
         }catch(OperationCanceledException){throw;}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException){result.Errors.Add(ex.Message);}
@@ -119,7 +122,7 @@ internal static class ModPatch {
             }
             token.ThrowIfCancellationRequested();
             var pak=Path.Combine(packageDirectory,config.Name+".pak");
-            log(L("正在打包译文和字体…","Packaging translations and fonts…"));
+            log(L("正在打包补丁资源…","Packaging patch resources…"));
             var plain=files;
             if(config.Package=="iostore"&&preview.AssetCount>0){plain=Path.Combine(staging,".plain");Directory.CreateDirectory(plain);foreach(var file in preview.Files.Where(f=>f.Kind!="asset"))ProjectFiles.Copy(Path.Combine(files,file.Path),Path.Combine(plain,file.Path));}
             var packArgs=new List<string>{"workbench-pack",plain,pak};

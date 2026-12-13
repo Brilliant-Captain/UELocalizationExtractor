@@ -54,6 +54,8 @@ Online translation uses your configured API and its billing. Existing local Open
 
 ## Documentation
 
+- Image localization: discover and preview Texture2D assets, export PNGs, and rebuild edited images without Unreal Editor. See the [image guide](docs/images.en.md).
+
 - [User guide](docs/guide.en.md) / [中文使用说明](docs/guide.zh-CN.md)
 - [AI translation guide](docs/ai-translation.en.md) / [AI 翻译说明](docs/ai-translation.zh-CN.md)
 - [Changelog](docs/CHANGELOG.md)

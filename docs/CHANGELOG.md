@@ -1,3 +1,11 @@
+# 2.2.0 — 2026-12-13
+
+- Add an image localization workbench with texture discovery, thumbnails, enlarged previews and path search.
+- Export full-resolution PNGs with original resource snapshots and path mappings.
+- Rebuild edited images with built-in BCn encoding, preserving asset paths, formats and mip chains.
+- Package image-only patches or combine images, fonts and translations in PAK or IoStore.
+- Add bilingual image guidance and folder drag and drop.
+
 # 2.1.9 — 2026-12-13
 
 - Add dynamic character coverage from the replacement font and retain original characters by default.

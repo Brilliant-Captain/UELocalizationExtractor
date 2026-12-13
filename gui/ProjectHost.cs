@@ -5,6 +5,10 @@ using Microsoft.Win32;
 namespace ExtractorGui;
 internal static class ProjectOperations {
     internal static async Task<object> Run(string action,JsonElement settings,Action<string> log,CancellationToken token){
+        if(action.StartsWith("texture",StringComparison.Ordinal)){
+            var images=settings.Deserialize<TextureConfig>(ProjectFiles.Json)??new();
+            return action switch{"textureScan"=>TextureProject.Scan(images,log,token),"texturePreview"=>TextureProject.Preview(images,token),"textureExport"=>await TextureProject.Export(images,log,token),"textureBuild"=>await TextureProject.Build(images,log,token),_=>throw new ArgumentException("Unknown image operation")};
+        }
         if(action.StartsWith("offlineFont",StringComparison.Ordinal)){
             var config=settings.Deserialize<OfflineFontConfig>(ProjectFiles.Json)??new();
             return action switch{"offlineFontScan"=>OfflineFontProject.Scan(config,log,token),"offlineFontInspect"=>await OfflineFontProject.Inspect(config,log,token),"offlineFontBuild"=>await OfflineFontProject.Build(config,log,token),_=>throw new ArgumentException("Unknown offline font operation")};
@@ -42,7 +46,7 @@ public partial class MainWindow {
     private readonly Dictionary<string,string> _projectOutputs=new();
     private void PickProject(JsonElement message){
         var kind=message.GetProperty("kind").GetString()??"";var field=message.GetProperty("field").GetString()??"";
-        if(kind is not ("batch" or "font" or "mod")||field is not ("input" or "output" or "extractOutput" or "csv" or "container" or "replacement" or "fonts" or "locres" or "textFile" or "assets"))throw new ArgumentException("Unknown picker");
+        if(kind is not ("batch" or "font" or "mod" or "texture")||field is not ("input" or "output" or "extractOutput" or "csv" or "container" or "replacement" or "fonts" or "locres" or "textFile" or "assets" or "workspace"))throw new ArgumentException("Unknown picker");
         var current=message.TryGetProperty("current",out var value)?value.GetString()??"":"";
         bool file=field is "csv" or "replacement" or "locres" or "textFile";
         var history=Path.Combine(Path.GetDirectoryName(_languagePath)!,"workflow-directories.json");Dictionary<string,string> dirs=new();
@@ -58,10 +62,10 @@ public partial class MainWindow {
             var picker=new OpenFolderDialog{ClientGuid=id,InitialDirectory=initial??"",Title=UiLanguage.Pick("选择目录","Choose folder")};
             if(picker.ShowDialog(this)==true)selected=picker.FolderName;
         }
-        if(selected!=null){if(field is "output" or "extractOutput")selected=Path.Combine(selected,(kind=="batch"?"TranslationProject-":kind=="mod"?"ModPatch-":"FontOutput-")+DateTime.Now.ToString("yyyyMMdd-HHmmss"));dirs[key]=Directory.Exists(selected)?selected:Path.GetDirectoryName(selected)!;File.WriteAllText(history,JsonSerializer.Serialize(dirs));Send(new{type="projectPicked",kind,field,path=selected});}
+        if(selected!=null){if(field is "output" or "extractOutput")selected=Path.Combine(selected,(kind=="batch"?"TranslationProject-":kind=="mod"?"ModPatch-":kind=="texture"?"ImageOutput-":"FontOutput-")+DateTime.Now.ToString("yyyyMMdd-HHmmss"));dirs[key]=Directory.Exists(selected)?selected:Path.GetDirectoryName(selected)!;File.WriteAllText(history,JsonSerializer.Serialize(dirs));Send(new{type="projectPicked",kind,field,path=selected});}
     }
     private async Task RunProject(JsonElement message){
-        var action=message.GetProperty("action").GetString()??"";var kind=action.StartsWith("batch")?"batch":action.StartsWith("mod")?"mod":"font";var settings=message.GetProperty("config").Clone();
+        var action=message.GetProperty("action").GetString()??"";var kind=action.StartsWith("texture")?"texture":action.StartsWith("batch")?"batch":action.StartsWith("mod")?"mod":"font";var settings=message.GetProperty("config").Clone();
         _running=true;_cancellation=new();var token=_cancellation.Token;Send(new{type="projectBusy",kind,action});
         try{
             var result=await Task.Run(()=>ProjectOperations.Run(action,settings,line=>Dispatcher.Invoke(()=>Send(new{type="projectLog",kind,text=line})),token),token);

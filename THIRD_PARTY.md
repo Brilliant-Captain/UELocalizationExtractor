@@ -25,3 +25,7 @@ Microsoft.Data.Sqlite 9.0.0 / Microsoft.Data.Sqlite.Core 9.0.0 and System.Securi
 ## Structured asset support
 
 UAssetAPI 1.1.0 (MIT, atenfyr), Newtonsoft.Json 13.0.3 (MIT, James Newton-King), and ZstdSharp.Port 0.8.1 (MIT, Oleg Stepanischev) are pinned NuGet dependencies. Notices are stored in `third_party/structured-licenses` and embedded in the runtime payload. ZstdSharp upstream commit: f8ec37192fa4037b6580a80ce83c5a7664a322f7.
+
+## Texture encoding
+
+BCnEncoder.Net 2.2.1 (Nominom, MIT OR Unlicense; source commit 7173400b43f18e646ba6dc924a070296638b2d9e) and CommunityToolkit.HighPerformance 8.4.0 (MIT, .NET Foundation and contributors) provide managed texture block encoding and decoding. Notices are embedded under `licenses/textures`.
