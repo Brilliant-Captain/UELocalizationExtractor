@@ -5,13 +5,17 @@ using System.Security.Cryptography;
 
 namespace ExtractorGui;
 
-public record OfflineFontConfig(string Input="",string Output="",string Replacement="",string TextFile="",string Characters="",string Version="",string[]? TargetAssets=null,int AtlasSize=4096,int FontSize=0,string RenderMode="auto",string Package="none",string Name="Fonts_P",bool SkipSupplementary=true);
+public record OfflineFontConfig(string Input="",string Output="",string Replacement="",string TextFile="",string Characters="",string Version="",string[]? TargetAssets=null,int AtlasSize=4096,int FontSize=0,string RenderMode="auto",string Package="none",string Name="Fonts_P",bool SkipSupplementary=true,string Coverage="text",bool PreserveExisting=true,int MaxPages=32,int AtlasBudgetMiB=256,bool AutomaticLayout=false);
 public record OfflineFontItem(string Path,bool Supported,string Format,string Mode,int Height,int Pages,int Glyphs,string Sha256,string Error);
+public record OfflineFontLayout(string Path,int Characters,int OriginalCharacters,int GeneratedPages,int TexturePages,long PixelBytes,int Width,int Height,long PixelBudget,int PageLimit,bool Automatic);
 public sealed class OfflineFontPreview {
     public List<OfflineFontItem> Fonts {get;set;}=[];
     public List<string> Errors {get;set;}=[];
     public int Characters {get;set;}
     public string[] SkippedCharacters {get;set;}=[];
+    public int SkippedCharacterCount {get;set;}
+    public int FontSupplementaryCharacters {get;set;}
+    public List<OfflineFontLayout> Layouts {get;set;}=[];
     public bool Ready=>Fonts.Any(f=>f.Supported)&&Errors.Count==0;
 }
 internal static class OfflineFontProject {
@@ -48,7 +52,7 @@ internal static class OfflineFontProject {
     }
     private static HashSet<char> Characters(OfflineFontConfig config,HashSet<string>? skipped=null){
         var result=new HashSet<char>(Enumerable.Range(32,95).Select(i=>(char)i));
-        void Add(string text){foreach(var rune in text.EnumerateRunes()){if(rune.Value>65535){if(!config.SkipSupplementary)throw new IOException(UiLanguage.Pick("离线 Font 字符映射支持 BMP 范围，请移除补充平面字符。","Offline Font character maps support BMP characters. Remove supplementary-plane characters."));skipped?.Add(rune.ToString());continue;}char c=(char)rune.Value;if(!char.IsControl(c)&&c is not ('\uFE0E' or '\uFE0F'))result.Add(c);}}
+        void Add(string text){foreach(var rune in text.EnumerateRunes()){if(rune.Value>65535){if(!config.SkipSupplementary)throw new IOException(UiLanguage.Pick("离线 Font 字符映射支持 BMP 范围，请移除补充平面字符。","Offline Font character maps support BMP characters. Remove supplementary-plane characters."));skipped?.Add(rune.ToString());continue;}char c=(char)rune.Value;if(OfflineFontRasterizer.Usable(c))result.Add(c);}}
         Add(config.Characters);
         if(config.TextFile.Length>0){
             ProjectFiles.Plain(config.TextFile);if(new FileInfo(config.TextFile).Length>64*1024*1024)throw new IOException("Character input exceeds 64 MiB.");
@@ -63,35 +67,63 @@ internal static class OfflineFontProject {
         }
         return result;
     }
+    private static void Validate(OfflineFontConfig config){
+        if(config.Coverage is not ("text" or "font"))throw new IOException("Unknown character coverage mode.");
+        if((!config.AutomaticLayout&&(config.AtlasSize is <256 or >8192||(config.AtlasSize&(config.AtlasSize-1))!=0))||config.FontSize is <0 or >128||(config.FontSize is >0 and <8))throw new IOException("Invalid atlas or font size.");
+        if(!config.AutomaticLayout&&(config.MaxPages is <1 or >256||config.AtlasBudgetMiB is <1 or >1024))throw new IOException(UiLanguage.Pick("图集页数上限应为 1–256，单字库像素预算应为 1–1024 MiB。","The atlas page limit must be 1–256 and the per-font pixel budget 1–1024 MiB."));
+        if(config.Package is not ("none" or "pak" or "iostore")||config.RenderMode is not ("auto" or "alpha" or "gray" or "distance-field"))throw new IOException("Unknown font output mode.");
+        if(!Regex.IsMatch(config.Name,@"^[A-Za-z0-9_-]+_P$"))throw new IOException("Patch name must end in _P.");
+    }
+    private static HashSet<char> Required(OfflineFontConfig config,HashSet<char> requested,OfflineFontAsset asset,OfflineFontRasterizer.TypefaceCoverage coverage){
+        var chars=new HashSet<char>(requested);if(config.Coverage=="font")chars.UnionWith(coverage.Characters);if(config.PreserveExisting)chars.UnionWith(asset.ExistingCharacters());return chars;
+    }
+    private static Task<OfflineFontRasterizer.Plan> Layout(OfflineFontConfig config,OfflineFontAsset asset,string typeface,HashSet<char> chars,CancellationToken token,long? automaticBudget=null){
+        string mode=config.RenderMode=="auto"?asset.Mode:config.RenderMode;int height=config.FontSize==0?asset.PixelHeight:config.FontSize;
+        return OfflineFontRasterizer.Layout(typeface,chars,height,config.AtlasSize,config.MaxPages,config.AutomaticLayout?(automaticBudget??OfflineFontRasterizer.AutomaticPixelBudget()):(long)config.AtlasBudgetMiB*1048576,mode=="alpha"?4:1,token,config.AutomaticLayout);
+    }
     internal static async Task<OfflineFontPreview> Inspect(OfflineFontConfig config,Action<string> log,CancellationToken token){
-        var result=Scan(config,log,token);
+        Validate(config);var result=Scan(config,log,token);
         try{
             if(config.TargetAssets is {Length:0})throw new IOException("Select at least one offline font.");
             if(config.TargetAssets!=null&&result.Fonts.Any(f=>!f.Supported))throw new IOException("One or more selected fonts need a different asset layout.");
-            ProjectFiles.NewOutput(config.Output,config.Input);
+            ProjectFiles.NewOutput(config.Output,config.Input,config.Replacement,config.TextFile);
             ProjectFiles.Plain(config.Replacement);var format=FontProject.Format(config.Replacement);if(!format.Supported)throw new IOException(format.Format);
-            if(config.AtlasSize is <256 or >8192||(config.AtlasSize&(config.AtlasSize-1))!=0||config.FontSize is <0 or >128||(config.FontSize is >0 and <8))throw new IOException("Invalid atlas or font size.");
-            if(config.Package is not ("none" or "pak" or "iostore")||config.RenderMode is not ("auto" or "alpha" or "gray" or "distance-field"))throw new IOException("Unknown font output mode.");
-            if(!Regex.IsMatch(config.Name,@"^[A-Za-z0-9_-]+_P$"))throw new IOException("Patch name must end in _P.");
-            var skipped=new HashSet<string>();var chars=Characters(config,skipped);result.Characters=chars.Count;result.SkippedCharacters=skipped.Order(StringComparer.Ordinal).ToArray();
-            var typeface=CachedTypeface(config.Replacement);foreach(var size in result.Fonts.Where(f=>f.Supported).Select(f=>config.FontSize==0?f.Height:config.FontSize).Distinct()){await OfflineFontRasterizer.Render(typeface,chars,size,config.AtlasSize,token);}
+            var skipped=new HashSet<string>();var requested=Characters(config,skipped);result.SkippedCharacterCount=skipped.Count;result.SkippedCharacters=skipped.Order(StringComparer.Ordinal).Take(32).ToArray();
+            var typeface=CachedTypeface(config.Replacement);var coverage=await OfflineFontRasterizer.Coverage(typeface,token);
+            if(config.Coverage=="font"){
+                result.FontSupplementaryCharacters=coverage.SupplementaryCharacters;
+                if(!config.SkipSupplementary&&coverage.SupplementaryCharacters>0)throw new IOException(UiLanguage.Pick("所选字体含补充平面字符；离线模式请开启跳过选项，或使用运行时字体流程。","The selected font contains supplementary-plane characters. Enable skipping for offline mode, or use runtime fonts."));
+            }
+            var all=new HashSet<char>(requested);long? automaticBudget=config.AutomaticLayout?OfflineFontRasterizer.AutomaticPixelBudget():null;
+            foreach(var item in result.Fonts.Where(f=>f.Supported)){
+                token.ThrowIfCancellationRequested();
+                try{
+                    var asset=OfflineFontAsset.Open(Path.Combine(config.Input,item.Path),config.Version);var original=asset.ExistingCharacters();var chars=Required(config,requested,asset,coverage);all.UnionWith(chars);
+                    log(UiLanguage.Pick($"正在规划字库：{item.Path} · {chars.Count} 字符",$"Planning font: {item.Path} · {chars.Count} characters"));
+                    var plan=await Layout(config,asset,typeface,chars,token,automaticBudget);asset.ValidateWritable(plan.Pages.Count);
+                    result.Layouts.Add(new(item.Path,chars.Count,original.Count,plan.Pages.Count,Math.Max(asset.Textures.Count,plan.Pages.Count),plan.AtlasBytes,plan.Pages.Max(p=>p.Width),plan.Pages.Max(p=>p.Height),plan.PixelBudget,plan.PageLimit,plan.Automatic));
+                }catch(OperationCanceledException){throw;}catch(Exception ex){result.Errors.Add(item.Path+": "+ex.Message);}
+            }
+            result.Characters=all.Count;
         }catch(OperationCanceledException){throw;}catch(Exception ex){result.Errors.Add(ex.Message);}
         return result;
     }
     internal static async Task<object> Build(OfflineFontConfig config,Action<string> log,CancellationToken token){
         var output=ProjectFiles.NewOutput(config.Output,config.Input);var preview=await Inspect(config,log,token);if(!preview.Ready)throw new IOException(string.Join("\n",preview.Errors));
         var parent=Path.GetDirectoryName(output)!;Directory.CreateDirectory(parent);var stage=Path.Combine(parent,".offline-font-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
-        string sourceHash=ProjectFiles.Hash(config.Replacement),textHash=config.TextFile.Length>0?ProjectFiles.Hash(config.TextFile):"";var chars=Characters(config);
+        string sourceHash=ProjectFiles.Hash(config.Replacement),textHash=config.TextFile.Length>0?ProjectFiles.Hash(config.TextFile):"";var requested=Characters(config);
         try{
-            var ttf=CachedTypeface(config.Replacement);var cache=new Dictionary<int,OfflineFontRasterizer.Atlas>();var results=new List<object>();
+            var ttf=CachedTypeface(config.Replacement);var coverage=await OfflineFontRasterizer.Coverage(ttf,token);var results=new List<object>();
             foreach(var item in preview.Fonts.Where(f=>f.Supported)){
                 token.ThrowIfCancellationRequested();string source=Path.Combine(config.Input,item.Path);if(StructuredAssets.Hashes(source)!=item.Sha256)throw new IOException("Source font resource changed after preflight.");
-                var asset=OfflineFontAsset.Open(source,config.Version);int height=config.FontSize==0?item.Height:config.FontSize;
-                if(!cache.TryGetValue(height,out var atlas)){log(UiLanguage.Pick("正在绘制字体图集…","Rendering font atlas…"));atlas=await OfflineFontRasterizer.Render(ttf,chars,height,config.AtlasSize,token);cache[height]=atlas;}
-                var mount=MountPath(config.Input,item.Path);var dest=Path.Combine(stage,"assets",mount);asset.Replace(atlas,config.RenderMode,dest,config.Package=="iostore");
+                var asset=OfflineFontAsset.Open(source,config.Version);var chars=Required(config,requested,asset,coverage);var plan=await Layout(config,asset,ttf,chars,token,preview.Layouts.Single(p=>p.Path==item.Path).PixelBudget);
+                log(UiLanguage.Pick("正在绘制字体图集…","Rendering font atlas…"));var atlases=await OfflineFontRasterizer.Render(plan,log,token);
+                var mount=MountPath(config.Input,item.Path);var dest=Path.Combine(stage,"assets",mount);asset.Replace(atlases,config.RenderMode,dest,config.Package=="iostore",token);
                 foreach(var suffix in new[]{".uasset",".uexp",".ubulk",".uptnl"}){var peer=Path.ChangeExtension(source,suffix);if(File.Exists(peer)){ProjectFiles.Copy(peer,Path.Combine(stage,"originals",Path.ChangeExtension(mount,suffix)));if(suffix is ".ubulk" or ".uptnl")ProjectFiles.Copy(peer,Path.ChangeExtension(dest,suffix));}}
-                var image=Path.Combine(stage,"atlases",Path.ChangeExtension(mount,".png"));Directory.CreateDirectory(Path.GetDirectoryName(image)!);OfflineFontRasterizer.SavePreview(atlas,image);
-                if(StructuredAssets.Hashes(source)!=item.Sha256)throw new IOException("Source font resource changed during generation.");results.Add(new{asset=item.Path,characters=atlas.Glyphs.Count,width=atlas.Width,height=atlas.Height,mode=config.RenderMode=="auto"?item.Mode:config.RenderMode,sourceSha256=item.Sha256});log(item.Path);
+                for(int i=0;i<atlases.Pages.Count;i++){
+                    token.ThrowIfCancellationRequested();var image=Path.Combine(stage,"atlases",atlases.Pages.Count==1?Path.ChangeExtension(mount,".png"):Path.ChangeExtension(mount,null)+$".page-{i+1:D3}.png");Directory.CreateDirectory(Path.GetDirectoryName(image)!);OfflineFontRasterizer.SavePreview(atlases.Pages[i],image);
+                }
+                if(StructuredAssets.Hashes(source)!=item.Sha256)throw new IOException("Source font resource changed during generation.");results.Add(new{asset=item.Path,characters=chars.Count,glyphRecords=atlases.Glyphs.Count,pages=atlases.Pages.Count,texturePages=asset.Textures.Count,pixelBytes=plan.AtlasBytes,pixelBudget=plan.PixelBudget,automatic=plan.Automatic,width=plan.Pages.Max(p=>p.Width),height=plan.Pages.Max(p=>p.Height),mode=config.RenderMode=="auto"?item.Mode:config.RenderMode,sourceSha256=item.Sha256});log(item.Path);
             }
             string? package=null;
             if(config.Package!="none"){
@@ -100,7 +132,7 @@ internal static class OfflineFontProject {
                 else{await ContainerUnpacker.Backend(["to-zen",Path.Combine(stage,"assets"),package,"--version",config.Version],"",log,token);await ContainerUnpacker.Backend(["verify",package],"",log,token);var empty=Path.Combine(stage,".companion");Directory.CreateDirectory(empty);var pak=Path.Combine(stage,"companion.pak");await ContainerUnpacker.Backend(["workbench-pack",empty,pak],"",log,token);File.Move(pak,Path.ChangeExtension(package,".pak"),true);Directory.Delete(empty);}
             }
             if(ProjectFiles.Hash(config.Replacement)!=sourceHash||(config.TextFile.Length>0&&ProjectFiles.Hash(config.TextFile)!=textHash))throw new IOException("Font or character input changed during generation.");
-            var result=new{status="complete",output,fonts=results.Count,items=results,characters=chars.Count,skippedCharacters=preview.SkippedCharacters,package=package==null?null:Path.Combine(output,"mod",Path.GetFileName(package)),sourceFilesUnchanged=true,mode="offline"};
+            var result=new{status="complete",output,fonts=results.Count,items=results,characters=preview.Characters,coverage=config.Coverage,automaticLayout=config.AutomaticLayout,preserveExisting=config.PreserveExisting,skippedCharacters=preview.SkippedCharacters,skippedCharacterCount=preview.SkippedCharacterCount,fontSupplementaryCharacters=preview.FontSupplementaryCharacters,package=package==null?null:Path.Combine(output,"mod",Path.GetFileName(package)),sourceFilesUnchanged=true,mode="offline"};
             await ProjectFiles.Save(Path.Combine(stage,"font-build.json"),result,token);token.ThrowIfCancellationRequested();Directory.Move(stage,output);return result;
         }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
     }

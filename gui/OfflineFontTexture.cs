@@ -79,6 +79,27 @@ internal sealed class OfflineFontTexture {
         }
         return match;
     }
+    internal OfflineFontTexture Duplicate(UAsset asset,string name){
+        int index=asset.Exports.Count;var source=asset.Exports[ExportIndex];var copy=(Export)source.Clone();copy.Asset=asset;copy.ObjectName=new FName(asset,name);copy.Extras=source.Extras.ToArray();
+        if(source is RawExport raw&&copy is RawExport cloned)cloned.Data=raw.Data.ToArray();
+        else if(source is NormalExport normal&&copy is NormalExport clonedNormal)clonedNormal.Data=normal.Data.Select(p=>(UAssetAPI.PropertyTypes.Objects.PropertyData)p.Clone()).ToList();
+        else throw new IOException("Unsupported font texture export type.");
+        FPackageIndex Remap(FPackageIndex value)=>new(value.Index==ExportIndex+1?index+1:value.Index);
+        copy.SerializationBeforeSerializationDependencies=(source.SerializationBeforeSerializationDependencies??[]).Select(Remap).ToList();
+        copy.CreateBeforeSerializationDependencies=(source.CreateBeforeSerializationDependencies??[]).Select(Remap).ToList();
+        copy.SerializationBeforeCreateDependencies=(source.SerializationBeforeCreateDependencies??[]).Select(Remap).ToList();
+        copy.CreateBeforeCreateDependencies=(source.CreateBeforeCreateDependencies??[]).Select(Remap).ToList();
+        if(asset.DependsMap is {Count:>0}){
+            if(asset.DependsMap.Count!=index)throw new IOException("Font export dependency table differs from export count.");
+            asset.DependsMap.Add(asset.DependsMap[ExportIndex].Select(v=>v==ExportIndex+1?index+1:v).ToArray());
+        }
+        if(ResourceIndex>=0){
+            var resource=asset.DataResources[ResourceIndex];resource.OuterIndex=Remap(resource.OuterIndex);
+            int resourceIndex=asset.DataResources.Count;asset.DataResources.Add(resource);
+            var bytes=copy is RawExport rawCopy?rawCopy.Data:copy.Extras;Put32(bytes,DataOffset-4,resourceIndex);
+        }
+        asset.Exports.Add(copy);return Read(asset,index);
+    }
     internal void Replace(UAsset asset,int width,int height,byte[] pixels,bool gray){
         if(asset.Exports[ExportIndex] is NormalExport normal){
             var imported=normal.Data.OfType<StructPropertyData>().FirstOrDefault(p=>p.Name.ToString()=="ImportedSize");

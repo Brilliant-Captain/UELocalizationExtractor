@@ -1,4 +1,5 @@
 using System.IO;
+using System.Security.Cryptography;
 using UAssetAPI;
 using UAssetAPI.ExportTypes;
 using UAssetAPI.PropertyTypes.Objects;
@@ -28,6 +29,7 @@ internal sealed class OfflineFontAsset {
             if(Textures.Any(t=>t.ExportIndex==index))throw new IOException("Shared font atlas references need a dedicated layout.");
             Textures.Add(OfflineFontTexture.Read(Asset,index));
         }
+        if(Textures.Count>256)throw new IOException("Offline fonts support at most 256 atlas page references.");
         Target=Textures[0];Mode=Target.Gray?"gray":"alpha";
         if(Get(font,"ImportOptions") is StructPropertyData options){
             if(Get(options,"bUseDistanceFieldAlpha") is BoolPropertyData distance&&distance.Value&&Target.Gray)Mode="distance-field";
@@ -45,39 +47,78 @@ internal sealed class OfflineFontAsset {
         var header=new UAsset(path,false,StructuredAssets.Version(version),null,CustomSerializationFlags.SkipLoadingExports|CustomSerializationFlags.SkipPreloadDependencyLoading);
         return header.Exports.Any(e=>OfflineFontTexture.Class(header,e)=="Font");
     }
-    internal void Replace(OfflineFontRasterizer.Atlas atlas,string mode,string destination,bool split=false){
+    internal HashSet<char> ExistingCharacters(){
+        var array=((ArrayPropertyData)Get(Font,"Characters")!).Value;
+        bool remapped=Get(Font,"IsRemapped") is IntPropertyData value&&value.Value!=0;
+        var mapping=new Dictionary<ushort,int>();
+        if(remapped){int count=BitConverter.ToInt32(Font.Extras);for(int i=0;i<count;i++){
+            ushort code=BitConverter.ToUInt16(Font.Extras,4+i*4),index=BitConverter.ToUInt16(Font.Extras,6+i*4);
+            if(index>=array.Length||!mapping.TryAdd(code,index))throw new IOException("Invalid or duplicate offline font character mapping.");
+        }}else{if(array.Length>65536)throw new IOException("Offline font character array exceeds BMP capacity.");for(int i=0;i<array.Length;i++)mapping.Add((ushort)i,i);}
+        var result=new HashSet<char>();
+        foreach(var pair in mapping){
+            if(array[pair.Value] is not StructPropertyData item||item.Value.OfType<FontCharacterPropertyData>().SingleOrDefault() is not {} glyph)throw new IOException("Unsupported font character record.");
+            var g=glyph.Value;if(g.USize<0||g.VSize<0)throw new IOException("Invalid font glyph dimensions.");if(g.TextureIndex>=Textures.Count)throw new IOException("Font character references an invalid atlas page.");
+            if(OfflineFontRasterizer.Usable((char)pair.Key)&&(g.USize>0||g.VSize>0))result.Add((char)pair.Key);
+        }
+        return result;
+    }
+    internal void ValidateWritable(int generatedPages){
         if(!Asset.VerifyBinaryEquality())throw new IOException(UiLanguage.Pick("原字体资源存在未覆盖的序列化差异。","The source font contains unsupported serialization differences."));
+        if(generatedPages>Textures.Count&&Asset.DependsMap is {Count:>0}&&Asset.DependsMap.Count!=Asset.Exports.Count)throw new IOException("Font export dependency table differs from export count.");
+        foreach(var page in Textures.Take(generatedPages))if(Asset.Exports[page.ExportIndex] is RawExport&&page.ImportedSizeOffset<0)throw new IOException(UiLanguage.Pick("图集尺寸属性尚未适配，请保留此资源并使用其他布局适配器。","The atlas dimension properties need a different layout adapter."));
+    }
+    internal void Replace(OfflineFontRasterizer.AtlasSet atlases,string mode,string destination,bool split=false,CancellationToken token=default){
+        if(!Asset.VerifyBinaryEquality())throw new IOException(UiLanguage.Pick("原字体资源存在未覆盖的序列化差异。","The source font contains unsupported serialization differences."));
+        ValidateWritable(atlases.Pages.Count);
+        if(atlases.Pages.Count is <1 or >256)throw new IOException("Invalid font atlas page count.");
         if(split)Asset.UseSeparateBulkDataFiles=true;
         if(mode=="auto")mode=Mode;if(mode is not ("alpha" or "gray" or "distance-field"))throw new IOException("Unknown font rendering mode.");
-        var array=(ArrayPropertyData)Get(Font,"Characters")!;
-        var prototype=(StructPropertyData)array.Value[0];var character=(FontCharacterPropertyData)prototype.Value[0];
-        array.Value=atlas.Glyphs.Select(g=>{
+        var pages=(ArrayPropertyData)Get(Font,"Textures")!;var references=pages.Value.ToList();int originalTexture=Target.ExportIndex+1;
+        var names=Asset.Exports.Select(e=>e.ObjectName.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        while(Textures.Count<atlases.Pages.Count){
+            token.ThrowIfCancellationRequested();string prefix=Font.ObjectName+"_AtlasPage"+(Textures.Count+1).ToString("D3"),name=prefix;for(int n=2;!names.Add(name);n++)name=prefix+"_"+n;
+            var texture=Target.Duplicate(Asset,name);Textures.Add(texture);var reference=(ObjectPropertyData)pages.Value[0].Clone();reference.Value=new FPackageIndex(texture.ExportIndex+1);references.Add(reference);
+            void Add(List<FPackageIndex>? list){if(list?.Any(p=>p.Index==originalTexture)==true)list.Add(new FPackageIndex(texture.ExportIndex+1));}
+            Add(Font.SerializationBeforeSerializationDependencies);Add(Font.CreateBeforeSerializationDependencies);Add(Font.SerializationBeforeCreateDependencies);Add(Font.CreateBeforeCreateDependencies);
+            int fontIndex=Asset.Exports.IndexOf(Font);
+            if(Asset.DependsMap is {Count:>0}&&Asset.DependsMap[fontIndex].Contains(originalTexture))Asset.DependsMap[fontIndex]=Asset.DependsMap[fontIndex].Append(texture.ExportIndex+1).ToArray();
+        }
+        pages.Value=references.ToArray();pages.IsZero=false;
+        var array=(ArrayPropertyData)Get(Font,"Characters")!;var prototype=(StructPropertyData)array.Value[0];var character=(FontCharacterPropertyData)prototype.Value[0];
+        array.Value=atlases.Glyphs.Select(g=>{
             var p=(StructPropertyData)prototype.Clone();var c=(FontCharacterPropertyData)character.Clone();
-            c.Value=new FFontCharacter{StartU=g.X,StartV=g.Y,USize=g.Width,VSize=g.Height,TextureIndex=0,VerticalOffset=g.VerticalOffset};p.Value=[c];p.IsZero=false;return (PropertyData)p;
+            c.Value=new FFontCharacter{StartU=g.X,StartV=g.Y,USize=g.Width,VSize=g.Height,TextureIndex=checked((byte)g.Page),VerticalOffset=g.VerticalOffset};p.Value=[c];p.IsZero=false;return (PropertyData)p;
         }).ToArray();array.IsZero=false;
         using(var stream=new MemoryStream()){
-            using var writer=new BinaryWriter(stream);writer.Write(atlas.Glyphs.Count);for(int i=0;i<atlas.Glyphs.Count;i++){writer.Write(atlas.Glyphs[i].Code);writer.Write(checked((ushort)i));}Font.Extras=stream.ToArray();
+            using var writer=new BinaryWriter(stream);writer.Write(atlases.Glyphs.Count);for(int i=0;i<atlases.Glyphs.Count;i++){writer.Write(atlases.Glyphs[i].Code);writer.Write(checked((ushort)i));}Font.Extras=stream.ToArray();
         }
         if(Get(Font,"IsRemapped") is IntPropertyData mapped){mapped.Value=1;mapped.IsZero=false;}else Font["IsRemapped"]=new IntPropertyData(new FName(Asset,"IsRemapped")){Value=1};
         if(Get(Font,"ImportOptions") is StructPropertyData options){
-            if(Get(options,"FontName") is StrPropertyData name){name.Value=new FString(atlas.Family);name.IsZero=false;}
-            if(Get(options,"bUseDistanceFieldAlpha") is BoolPropertyData distance){distance.Value=mode=="distance-field";distance.IsZero=false;}
+            if(Get(options,"Height") is FloatPropertyData fontHeight&&Math.Round(fontHeight.Value*4/3)!=atlases.PixelHeight){fontHeight.Value=atlases.PixelHeight*0.75f;fontHeight.IsZero=false;}
+            if(Get(options,"FontName") is StrPropertyData name){name.Value=new FString(atlases.Family);name.IsZero=false;}
+            if(Get(options,"bUseDistanceFieldAlpha") is BoolPropertyData distance){distance.Value=mode=="distance-field";distance.IsZero=false;}else if(mode=="distance-field")options["bUseDistanceFieldAlpha"]=new BoolPropertyData(new FName(Asset,"bUseDistanceFieldAlpha")){Value=true};
             void Dimension(string name,int value){if(Get(options,name) is IntPropertyData property){property.Value=value;property.IsZero=false;}else options[name]=new IntPropertyData(new FName(Asset,name)){Value=value};}
-            Dimension("TexturePageWidth",atlas.Width);Dimension("TexturePageMaxHeight",atlas.Height);
+            Dimension("TexturePageWidth",atlases.Pages.Max(p=>p.Width));Dimension("TexturePageMaxHeight",atlases.Pages.Max(p=>p.Height));
         }
-        var pixels=OfflineFontRasterizer.Pixels(atlas,mode!="alpha",mode=="distance-field");Target.Replace(Asset,atlas.Width,atlas.Height,pixels,mode!="alpha");
-        // Measure the new export positions before updating absolute legacy pointers.
-        using(Asset.WriteData()){}
-        foreach(var texture in Textures)texture.Commit(Asset);
+        var hashes=new List<byte[]>();
+        for(int i=0;i<atlases.Pages.Count;i++){
+            token.ThrowIfCancellationRequested();var atlas=atlases.Pages[i];var pixels=OfflineFontRasterizer.Pixels(atlas,mode!="alpha",mode=="distance-field",token);hashes.Add(SHA256.HashData(pixels));Textures[i].Replace(Asset,atlas.Width,atlas.Height,pixels,mode!="alpha");
+        }
+        // Retain unused original exports and references; existing material references remain valid.
+        using(Asset.WriteData()){}foreach(var texture in Textures)texture.Commit(Asset);
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);Asset.Write(destination);
-        var after=Open(destination,version);
-        if(!after.Asset.VerifyBinaryEquality())throw new IOException("Font resource readback differs.");
-        var block=after.Target;if(block.Width!=atlas.Width||block.Height!=atlas.Height||!block.Bytes.AsSpan(block.DataOffset,block.DataSize).SequenceEqual(pixels))throw new IOException("Font atlas readback differs.");
-        var glyphs=((ArrayPropertyData)Get(after.Font,"Characters")!).Value;if(glyphs.Length!=atlas.Glyphs.Count||!after.Font.Extras.SequenceEqual(Font.Extras))throw new IOException("Font character map readback differs.");
-        foreach(var glyph in glyphs.Cast<StructPropertyData>().SelectMany(p=>p.Value).OfType<FontCharacterPropertyData>()){
-            var value=glyph.Value;if(value.TextureIndex!=0||value.StartU<0||value.StartV<0||value.USize<0||value.VSize<0||(long)value.StartU+value.USize>block.Width||(long)value.StartV+value.VSize>block.Height)throw new IOException("Font glyph UV bounds differ from the atlas dimensions.");
+        var after=Open(destination,version);if(!after.Asset.VerifyBinaryEquality())throw new IOException("Font resource readback differs.");
+        for(int i=0;i<atlases.Pages.Count;i++){
+            token.ThrowIfCancellationRequested();var atlas=atlases.Pages[i];var block=after.Textures[i];
+            if(block.Width!=atlas.Width||block.Height!=atlas.Height||!SHA256.HashData(block.Bytes.AsSpan(block.DataOffset,block.DataSize)).SequenceEqual(hashes[i]))throw new IOException("Font atlas readback differs.");
+            if(after.Asset.Exports[block.ExportIndex] is RawExport&&block.ImportedSizeOffset<0)throw new IOException("Imported texture dimensions differ from the atlas dimensions.");
+            if(mode=="alpha"&&block.Format!="PF_B8G8R8A8")throw new IOException("The atlas Alpha channel was not preserved.");
         }
-        if(after.Asset.Exports[block.ExportIndex] is RawExport&&block.ImportedSizeOffset<0)throw new IOException("Imported texture dimensions differ from the atlas dimensions.");
-        if(mode=="alpha"&&block.Format!="PF_B8G8R8A8")throw new IOException("The atlas Alpha channel was not preserved.");
+        var glyphs=((ArrayPropertyData)Get(after.Font,"Characters")!).Value;if(glyphs.Length!=atlases.Glyphs.Count||!after.Font.Extras.SequenceEqual(Font.Extras))throw new IOException("Font character map readback differs.");
+        foreach(var glyph in glyphs.Cast<StructPropertyData>().SelectMany(p=>p.Value).OfType<FontCharacterPropertyData>()){
+            var value=glyph.Value;if(value.TextureIndex>=atlases.Pages.Count)throw new IOException("Invalid rebuilt font atlas page reference.");var block=after.Textures[value.TextureIndex];
+            if(value.StartU<0||value.StartV<0||value.USize<0||value.VSize<0||(long)value.StartU+value.USize>block.Width||(long)value.StartV+value.VSize>block.Height)throw new IOException("Font glyph UV bounds differ from the atlas dimensions.");
+        }
     }
 }

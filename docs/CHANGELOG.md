@@ -1,3 +1,11 @@
+# 2.1.9 — 2026-12-13
+
+- Add dynamic character coverage from the replacement font and retain original characters by default.
+- Generate multiple atlas pages with automatic sizing, page counts and memory-aware pixel budgets.
+- Keep manual atlas settings available for specific constraints.
+- Complete bilingual dynamic font messages and refresh existing messages when switching languages.
+- Align offline font labels and controls with the shared form layout.
+
 # 2.1.8 — 2026-12-13
 
 - Keep interface, executable properties and command-line versions synchronized.
