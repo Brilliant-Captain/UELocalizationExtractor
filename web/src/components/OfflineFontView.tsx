@@ -32,7 +32,7 @@ export function OfflineFontView({disabled,onRuntime,onPackage}:{disabled:boolean
  },[t]);
  const blocked=disabled||busy;
  const run=(action:string)=>send({type:"projectRun",action,config:action==="offlineFontScan"?{...config,targetAssets:null}:config});
- const path=(key:"input"|"output"|"replacement"|"textFile",label:string)=><div className="field"><Label htmlFor={"offline-font-"+key}>{t(label)}</Label><div className="field-row"><Input id={"offline-font-"+key} value={config[key]} onChange={e=>change(key,e.target.value)}/><Button variant="outline" size="icon" title={t(label)} onClick={()=>send({type:"projectPick",kind:"font",field:key,current:config[key]})}><FolderOpen size={14}/></Button></div></div>;
+ const path=(key:"input"|"output"|"replacement"|"textFile",label:string)=><div className="field"><Label htmlFor={"offline-font-"+key}>{t(label)}</Label><div className="field-row"><Input data-path-drop={"font."+key} data-default-path-drop={key==="input"?"true":undefined} id={"offline-font-"+key} value={config[key]} onChange={e=>change(key,e.target.value)}/><Button variant="outline" size="icon" title={t(label)} onClick={()=>send({type:"projectPick",kind:"font",field:key,current:config[key]})}><FolderOpen size={14}/></Button></div></div>;
  const mode=(value:string)=>t(value==="alpha"?"Alpha 透明度":value==="distance-field"?"距离场（灰度）":"灰度覆盖");
  const ready=!!config.input&&!!config.version&&!!config.output&&!!config.replacement&&config.targetAssets.length>0&&!!(config.textFile||config.characters.trim());
  return <div className="grid-main" id="offline-font-view"><Card className="p-6 gap-0 shadow-none"><div className="section-number mono">FONT / ASSETS</div><div className="card-title">{t("离线字库")}</div>

@@ -7,6 +7,12 @@ p.add_argument('--crt', required=True)
 p.add_argument('--unpack', required=True)
 a = p.parse_args()
 r = Path(__file__).resolve().parents[1]
+version = (r / 'VERSION').read_text().strip()
+stamp = r / 'web/dist/version.json'
+if not stamp.is_file() or json.loads(stamp.read_text()).get('version') != version:
+    raise SystemExit('Frontend version differs from VERSION. Rebuild the frontend before packaging.')
+if not (r / 'web/dist/index.html').is_file():
+    raise SystemExit('Frontend entry point missing. Rebuild the frontend before packaging.')
 engine, crt = Path(a.engine), Path(a.crt)
 files = {'engine/UELocalizationExtractor.Core.exe': engine, 'engine/capstone.dll':r/'third_party/capstone/capstone.dll', 'licenses/capstone-LICENSE.TXT':r/'third_party/capstone/LICENSE.TXT'}
 files['unpack/retoc.exe']=Path(a.unpack)

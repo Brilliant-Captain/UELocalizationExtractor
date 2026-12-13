@@ -41,6 +41,7 @@ internal static class Program {
             if(!gui&&args[0]=="--ai-translation")return AiActions.Cli(args);
             if(!gui&&args[0]=="--text-workbench")return TextWorkbench.Cli(args);
             if(!gui&&args[0]=="--translation-format")return TranslationFormats.Cli(args);
+            if(!gui&&(args.SequenceEqual(new[]{"--version"})||args.SequenceEqual(new[]{"--cli","--version"}))){Console.WriteLine("UELocalizationExtractor Workbench "+ApplicationUpdates.CurrentVersion);return 0;}
             Bundle.Ensure();
             if(!gui&&args[0]=="--project")return ProjectOperations.Cli(args);
             if(!gui&&args[0]=="--scan-aes")return AesScanner.Cli(args);

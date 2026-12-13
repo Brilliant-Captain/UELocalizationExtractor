@@ -1034,7 +1034,7 @@ int run_cli(int argc, wchar_t ** argv)
 	for (size_t i = 0; i < argc; ++i)
 		args.emplace_back(argv[i]);
 
-	if (args.size()==2 && args[1]==L"--version") { std::cout << "UELocalizationExtractor Workbench 1.6.0\n"; return 0; }
+	if (args.size()==2 && args[1]==L"--version") { std::cout << "UELocalizationExtractor Workbench " UELE_VERSION "\n"; return 0; }
 	if (args.size()==2 && (args[1]==L"--help" || args[1]==L"-h")) { print_help(); return 0; }
 	if (args.size() < 3)
 	{

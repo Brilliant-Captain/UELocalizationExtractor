@@ -45,7 +45,7 @@ public partial class MainWindow : Window {
             Browser.CoreWebView2.NewWindowRequested+=(_,a)=>a.Handled=true;
             Browser.CoreWebView2.NavigationStarting+=(_,a)=>{if(!IsLocal(a.Uri))a.Cancel=true;};
             Browser.CoreWebView2.WebMessageReceived+=OnMessage;
-            Browser.CoreWebView2.Navigate("https://workbench.local/index.html");
+            Browser.CoreWebView2.Navigate("https://workbench.local/index.html?v="+Path.GetFileName(Bundle.Root));
             if(_smoke){await Task.Delay(TimeSpan.FromSeconds(50));if(!_finishing){File.WriteAllText(_args[2]+".gui-test-error.txt","WebView smoke timed out. ready="+_ready);Application.Current.Shutdown(1);}}
         }catch(Exception ex){
             Loading.Text=UiLanguage.Pick("界面需要 Microsoft Edge WebView2 Runtime。请安装后重试。\n","Microsoft Edge WebView2 Runtime is required. Install it and try again.\n")+ex.Message;

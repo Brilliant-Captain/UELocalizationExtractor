@@ -107,7 +107,7 @@ public partial class MainWindow {
                             await Task.Run(() => doc.Merge(_textMerge, Str("mode"), true));
                         Send(new { type = "textNotice", text = changes == 0 ? "没有匹配的修改" : "合并检查完成" }); break;
                     case "import":
-                        var csv = PickTextFile("CSV (*.csv)|*.csv"); if (csv == null) break;
+                        var csv = droppedPath ?? PickTextFile("CSV (*.csv)|*.csv"); if (csv == null) break;
                         int imported = await Task.Run(() => doc.ImportCsv(csv, false));
                         if (imported > 0 && ConfirmText($"导入 {imported} 条文本修改？空译文也会作为修改导入。", $"Import {imported} text changes? Empty translations are imported too."))
                             await Task.Run(() => doc.ImportCsv(csv, true)); break;

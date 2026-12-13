@@ -1,4 +1,6 @@
 {
+  "松开鼠标，打开项目": "Drop to open the project",
+  "松开鼠标，导入文件": "Drop to import the file",
   "任务开始 · {0}": "Task started · {0}",
   "完成 · 耗时 {0}": "Completed · elapsed {0}",
   "任务已取消": "Task cancelled",

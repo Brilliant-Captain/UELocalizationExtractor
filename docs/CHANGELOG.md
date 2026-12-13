@@ -1,3 +1,10 @@
+# 2.1.8 — 2026-12-13
+
+- Keep interface, executable properties and command-line versions synchronized.
+- Refresh bundled interface resources when switching application versions.
+- Add drag and drop to offline font paths, AI project opening and file imports, prompt text, and workbench CSV imports.
+- Improve drop target selection and file type feedback.
+
 # 2.1.5 — 2026-12-12
 
 - Add a persistent, project-specific glossary validation option and recheck eligible review translations during bulk acceptance.

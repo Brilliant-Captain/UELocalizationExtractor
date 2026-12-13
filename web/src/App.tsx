@@ -1,5 +1,5 @@
 import {SoftwareUpdate} from './components/SoftwareUpdate';
-import {version as appVersion} from '../package.json';
+import {appVersion} from './lib/app-version';
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {Package,FolderOpen,FileOutput,ArrowRight,Square,Clock3,Files,FileCheck2,Split,Terminal,Settings2,Info,ChevronRight,ScanText,ExternalLink,RotateCcw,CheckCircle2} from "lucide-react";
 import {Button} from "@/components/ui/button";

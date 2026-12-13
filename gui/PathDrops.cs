@@ -32,7 +32,14 @@ internal static class PathDrops {
             case "batch.output":case "batch.extractOutput":case "font.output":case "mod.output":
                 var parts=request.Target.Split('.');return ProjectOutput(Folder(),parts[0],parts[1]);
             case "scan.baseline":case "text.reference":case "mod.locres":return FileOf(".locres");
-            case "ai.input":return FileOf(".locres");
+            case "ai.input":case "ai.sourceUpdate":return FileOf(".locres",".csv");
+            case "ai.background":case "ai.rules":case "ai.prompt":case "ai.reviewPrompt":return FileOf(".txt",".md");
+            case "ai.open":
+                string project=Folder();
+                if(!File.Exists(Path.Combine(project,"project.db")))throw Error("请选择包含 project.db 的 AI 项目文件夹。","Choose an AI project folder containing project.db.");
+                return project;
+            case "text.open":return FileOf(".locres",".uasset",".umap");
+            case "text.import":return FileOf(".csv");
             case "ai.project":return Folder();
             case "ai.reuse":return FileOf(".locres",".csv");
             case "ai.terms":return FileOf(".json",".csv",".md",".txt");
@@ -67,20 +74,21 @@ internal static class PathDrops {
 public partial class MainWindow {
     private async Task HandlePathDrop(CoreWebView2WebMessageReceivedEventArgs args,JsonElement message) {
         try {
-            if(_running)throw new IOException(UiLanguage.Pick("请等待当前任务完成后再拖入文件。","Wait for the current task before dropping a file."));
+            if(_running||_aiActive||_aiWorker)throw new IOException(UiLanguage.Pick("请等待当前任务完成后再拖入文件。","Wait for the current task before dropping a file."));
             if(args.AdditionalObjects.Count!=1)throw new IOException(UiLanguage.Pick("请每次拖入一个文件或文件夹。","Drop one file or folder at a time."));
             string dropped=args.AdditionalObjects[0] switch {CoreWebView2File f=>f.Path,CoreWebView2FileSystemHandle h=>h.Path,_=>""};
             if(string.IsNullOrWhiteSpace(dropped))throw new IOException("Missing native file or folder path.");
             var request=message.Deserialize<PathDropRequest>(Json)??new();
             string path=await Task.Run(()=>PathDrops.Resolve(dropped,request));
-            if(_running)throw new IOException(UiLanguage.Pick("请等待当前任务完成后再拖入文件。","Wait for the current task before dropping a file."));
+            if(_running||_aiActive||_aiWorker)throw new IOException(UiLanguage.Pick("请等待当前任务完成后再拖入文件。","Wait for the current task before dropping a file."));
             if(request.Target.StartsWith("scan.")) {
                 string field=request.Target[5..];
                 if(field=="input")_directoryHistory.RememberInput(path);else if(field=="output")_directoryHistory.RememberOutput(path);else if(field=="baseline")_directoryHistory.RememberBaseline(path);else if(field=="nativeFile")_directoryHistory.RememberNative(path);
                 Send(new{type="picked",field,path});
             } else if(request.Target.StartsWith("unpack.")){string field=request.Target[7..];_directoryHistory.RememberUnpack(path,field=="output");Send(new{type="unpackPicked",field,path});}
             else if(request.Target=="aes.program"){_directoryHistory.RememberAes(path);Send(new{type="aesPicked",path});}
-            else if(request.Target.StartsWith("ai.")){if(_aiActive)throw new IOException("Pause the AI task first.");Send(new{type="aiPicked",field=request.Target[3..],path,text=""});}
+            else if(request.Target.StartsWith("ai."))await AcceptAiPath(request.Target[3..],path);
+            else if(request.Target is "text.open" or "text.import")await HandleTextWorkbench(JsonSerializer.SerializeToElement(new{op=request.Target[5..]}),path);
             else if(request.Target.StartsWith("translation."))Send(new{type="translationPicked",field=request.Target[12..],path});
             else if(request.Target=="text.reference"){_textMerge=path;_textPlan=null;Send(new{type="textMergeFile",path});}
             else if(request.Target=="text.filter"){_textFilter=path;_textPlan=null;Send(new{type="textFilterFile",path});}
