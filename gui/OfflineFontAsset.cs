@@ -62,6 +62,8 @@ internal sealed class OfflineFontAsset {
         if(Get(Font,"ImportOptions") is StructPropertyData options){
             if(Get(options,"FontName") is StrPropertyData name){name.Value=new FString(atlas.Family);name.IsZero=false;}
             if(Get(options,"bUseDistanceFieldAlpha") is BoolPropertyData distance){distance.Value=mode=="distance-field";distance.IsZero=false;}
+            void Dimension(string name,int value){if(Get(options,name) is IntPropertyData property){property.Value=value;property.IsZero=false;}else options[name]=new IntPropertyData(new FName(Asset,name)){Value=value};}
+            Dimension("TexturePageWidth",atlas.Width);Dimension("TexturePageMaxHeight",atlas.Height);
         }
         var pixels=OfflineFontRasterizer.Pixels(atlas,mode!="alpha",mode=="distance-field");Target.Replace(Asset,atlas.Width,atlas.Height,pixels,mode!="alpha");
         // Measure the new export positions before updating absolute legacy pointers.
@@ -72,6 +74,10 @@ internal sealed class OfflineFontAsset {
         if(!after.Asset.VerifyBinaryEquality())throw new IOException("Font resource readback differs.");
         var block=after.Target;if(block.Width!=atlas.Width||block.Height!=atlas.Height||!block.Bytes.AsSpan(block.DataOffset,block.DataSize).SequenceEqual(pixels))throw new IOException("Font atlas readback differs.");
         var glyphs=((ArrayPropertyData)Get(after.Font,"Characters")!).Value;if(glyphs.Length!=atlas.Glyphs.Count||!after.Font.Extras.SequenceEqual(Font.Extras))throw new IOException("Font character map readback differs.");
+        foreach(var glyph in glyphs.Cast<StructPropertyData>().SelectMany(p=>p.Value).OfType<FontCharacterPropertyData>()){
+            var value=glyph.Value;if(value.TextureIndex!=0||value.StartU<0||value.StartV<0||value.USize<0||value.VSize<0||(long)value.StartU+value.USize>block.Width||(long)value.StartV+value.VSize>block.Height)throw new IOException("Font glyph UV bounds differ from the atlas dimensions.");
+        }
+        if(after.Asset.Exports[block.ExportIndex] is RawExport&&block.ImportedSizeOffset<0)throw new IOException("Imported texture dimensions differ from the atlas dimensions.");
         if(mode=="alpha"&&block.Format!="PF_B8G8R8A8")throw new IOException("The atlas Alpha channel was not preserved.");
     }
 }

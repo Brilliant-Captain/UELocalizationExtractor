@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using UAssetAPI;
 using UAssetAPI.ExportTypes;
+using UAssetAPI.PropertyTypes.Structs;
 using UAssetAPI.UnrealTypes;
 
 namespace ExtractorGui;
@@ -11,6 +12,7 @@ internal sealed class OfflineFontTexture {
     internal int ExportIndex,Prefix,StringOffset,StringEnd,DataOffset,DataSize,Width,Height,NameOffset,SkipOffset,NoneOffset,ResourceIndex=-1,LegacyCountOffset,LegacyDiskOffset,LegacyOffset;
     internal bool WideBulk,AbsoluteSkip,AbsoluteBulk,RelativeBulk;
     internal string Format="";
+    internal int ImportedSizeOffset=-1;
     internal byte[] Bytes=[];
     internal bool Gray=>Format is "PF_G8" or "PF_R8";
     private static int I32(byte[] b,int p)=>BinaryPrimitives.ReadInt32LittleEndian(b.AsSpan(p,4));
@@ -66,15 +68,30 @@ internal sealed class OfflineFontTexture {
             }catch(Exception ex)when(ex is ArgumentOutOfRangeException or OverflowException or IOException){}
         }
         if(matches.Count!=1)throw new IOException(UiLanguage.Pick("字体图集不是受支持的单层内联纹理：","The font atlas is not a supported single-mip inline texture: ")+export.ObjectName);
-        return matches[0];
+        var match=matches[0];
+        if(export is RawExport){
+            // The raw property stream precedes the cooked platform data. A unique source-size pair
+            // identifies its retained ImportedSize without changing unrelated properties.
+            var dimensions=new List<int>();
+            for(int n=0;n+8<=Math.Max(0,match.NameOffset-12);n++)if(I32(bytes,n)==match.Width&&I32(bytes,n+4)==match.Height)dimensions.Add(n);
+            if(dimensions.Count>1)throw new IOException("Ambiguous imported texture dimensions.");
+            if(dimensions.Count==1)match.ImportedSizeOffset=dimensions[0];
+        }
+        return match;
     }
     internal void Replace(UAsset asset,int width,int height,byte[] pixels,bool gray){
+        if(asset.Exports[ExportIndex] is NormalExport normal){
+            var imported=normal.Data.OfType<StructPropertyData>().FirstOrDefault(p=>p.Name.ToString()=="ImportedSize");
+            var point=imported?.Value.OfType<IntPointPropertyData>().SingleOrDefault();
+            if(point!=null){point.Value=[width,height];point.IsZero=false;imported!.IsZero=false;}
+        }else if(ImportedSizeOffset<0)throw new IOException("Imported texture dimensions need a property-aware adapter.");
         var format=gray?"PF_G8":"PF_B8G8R8A8";if(pixels.Length!=Size(format,width,height))throw new IOException("Font atlas pixel size differs.");
         var name=Encoding.ASCII.GetBytes(format+"\0");int stringDelta=4+name.Length-(StringEnd-StringOffset),delta=stringDelta+pixels.Length-DataSize;
         var updated=new byte[checked(Bytes.Length+delta)];Bytes.AsSpan(0,StringOffset).CopyTo(updated);Put32(updated,StringOffset,name.Length);name.CopyTo(updated,StringOffset+4);
         Bytes.AsSpan(StringEnd,DataOffset-StringEnd).CopyTo(updated.AsSpan(StringEnd+stringDelta));pixels.CopyTo(updated,DataOffset+stringDelta);Bytes.AsSpan(DataOffset+DataSize).CopyTo(updated.AsSpan(DataOffset+stringDelta+pixels.Length));
         Bytes=updated;DataOffset+=stringDelta;StringEnd+=stringDelta;NoneOffset+=delta;LegacyCountOffset+=stringDelta;LegacyDiskOffset+=stringDelta;LegacyOffset+=stringDelta;DataSize=pixels.Length;Width=width;Height=height;Format=format;
         Put32(Bytes,StringOffset-12,width);Put32(Bytes,StringOffset-8,height);Put32(Bytes,DataOffset+DataSize,width);Put32(Bytes,DataOffset+DataSize+4,height);
+        if(ImportedSizeOffset>=0){Put32(Bytes,ImportedSizeOffset,width);Put32(Bytes,ImportedSizeOffset+4,height);}
         int ni=asset.AddNameReference(new FString(format));Put32(Bytes,NameOffset,ni);
         if(ResourceIndex>=0){var r=asset.DataResources[ResourceIndex];r.SerialSize=r.RawSize=pixels.Length;r.SerialOffset=Prefix+DataOffset;asset.DataResources[ResourceIndex]=r;}
         else if(WideBulk){Put64(Bytes,LegacyCountOffset,pixels.Length);Put64(Bytes,LegacyDiskOffset,pixels.Length);}
