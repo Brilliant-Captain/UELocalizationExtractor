@@ -27,7 +27,8 @@ internal static class PathDrops {
             return candidate;
         }
         switch(request.Target) {
-            case "scan.input":case "unpack.output":case "batch.input":case "batch.container":case "font.input":case "mod.fonts":return Folder();
+            case "scan.input":case "unpack.output":case "batch.input":case "batch.container":case "font.input":case "mod.fonts":case "mod.assets":return Folder();
+            case "font.textFile":return FileOf(".locres",".csv",".txt");
             case "batch.output":case "batch.extractOutput":case "font.output":case "mod.output":
                 var parts=request.Target.Split('.');return ProjectOutput(Folder(),parts[0],parts[1]);
             case "scan.baseline":case "text.reference":case "mod.locres":return FileOf(".locres");

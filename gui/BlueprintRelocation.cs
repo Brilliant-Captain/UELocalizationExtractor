@@ -6,11 +6,11 @@ using UAssetAPI.Kismet.Bytecode.Expressions;
 namespace ExtractorGui;
 
 internal static class BlueprintRelocation {
-    internal sealed record Layout(List<(KismetExpression Node,uint Offset)> Nodes,uint End);
+    internal sealed record Layout(List<(KismetExpression Node,uint Offset)> Nodes,uint End,Dictionary<KismetExpression,uint> Ends);
     internal static Layout Locate(UAsset asset,FunctionExport function){
         var nodes=new List<(KismetExpression,uint)>();uint end=0;
         foreach(var expression in function.ScriptBytecode??[])expression.Visit(asset,ref end,(node,offset)=>nodes.Add((node,offset)));
-        return new(nodes,end);
+        return new(nodes,end,nodes.ToDictionary(n=>n.Item1,n=>checked(n.Item2+n.Item1.GetSize(asset))));
     }
     internal static void Apply(UAsset before,UAsset after){
         var maps=new Dictionary<int,Dictionary<uint,uint>>();
@@ -23,6 +23,10 @@ internal static class BlueprintRelocation {
                 var a=old.Nodes[n].Node;var z=updated.Nodes[n].Node;
                 if(a.Token!=z.Token&&!(a is EX_StringConst&&z is EX_UnicodeStringConst))throw new IOException("Blueprint instruction type changed");
                 map[old.Nodes[n].Offset]=updated.Nodes[n].Offset;
+                // Switch end targets can precede an unvisited terminator, so retain expression ends too.
+                var boundary=old.Ends[a];var target=updated.Ends[z];
+                if(map.TryGetValue(boundary,out var prior)&&prior!=target)throw new IOException("Ambiguous Blueprint expression boundary");
+                map[boundary]=target;
             }
             maps[i+1]=map;
             uint Move(uint value)=>map.TryGetValue(value,out var target)?target:throw new IOException($"Unresolved Blueprint jump {oldFunction.ObjectName} @ {value}");

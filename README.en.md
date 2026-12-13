@@ -70,3 +70,5 @@ Translation formats: a separate page converts UnrealLocres CSV to PO and normali
 - Separate MOD packaging page combines translated locres and replaced fonts with automatic game paths, as single PAK or IoStore.
 
 [Structured assets and dynamic menus](docs/structured-assets.en.md)
+
+Offline font rendering and rebuilding are built in, without an Unreal Engine installation. See the [offline font guide](docs/offline-fonts.en.md).

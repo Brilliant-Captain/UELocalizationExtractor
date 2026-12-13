@@ -30,12 +30,17 @@ internal static class FontProject {
     internal static async Task<FontManifest> Collect(string input,string output,Action<string>? log,CancellationToken token,string? recordedSource=null){
         input=Path.GetFullPath(input);output=ProjectFiles.NewOutput(output,input);
         if(!Directory.Exists(input))throw new DirectoryNotFoundException(input);
-        var files=ProjectFiles.Files(input).Where(p=>Path.GetExtension(p).Equals(".ufont",StringComparison.OrdinalIgnoreCase)).Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        // Recollecting a font workspace must retain manifest paths, not its originals/ backup layer.
+        var existing=File.Exists(Path.Combine(input,"fonts.json"))?Read(input):null;
+        var files=existing==null
+            ?ProjectFiles.Files(input).Where(p=>Path.GetExtension(p).Equals(".ufont",StringComparison.OrdinalIgnoreCase)).Select(p=>(File:p,Relative:ProjectFiles.Relative(Path.GetRelativePath(input,p))))
+            :existing.Fonts.Select(f=>(File:Path.Combine(input,"originals",ProjectFiles.Relative(f.Path)),Relative:ProjectFiles.Relative(f.Path)));
+        var sources=files.OrderBy(f=>f.Relative,StringComparer.OrdinalIgnoreCase).ToArray();
         var parent=Path.GetDirectoryName(output)!;Directory.CreateDirectory(parent);var staging=Path.Combine(parent,".fonts-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(staging);
         try{
             var entries=new List<FontEntry>();
-            foreach(var file in files){token.ThrowIfCancellationRequested();var rel=ProjectFiles.Relative(Path.GetRelativePath(input,file));var kind=Format(file);var hash=ProjectFiles.Hash(file);ProjectFiles.Copy(file,Path.Combine(staging,"originals",rel));if(ProjectFiles.Hash(file)!=hash)throw new IOException("Source font changed during collection.");entries.Add(new(rel,hash,new FileInfo(file).Length,kind.Format,kind.Supported));log?.Invoke(rel);}
-            var manifest=new FontManifest(recordedSource??input,entries);await ProjectFiles.Save(Path.Combine(staging,"fonts.json"),manifest,token);
+            foreach(var (file,rel) in sources){token.ThrowIfCancellationRequested();var kind=Format(file);var hash=ProjectFiles.Hash(file);ProjectFiles.Copy(file,Path.Combine(staging,"originals",rel));if(ProjectFiles.Hash(file)!=hash)throw new IOException("Source font changed during collection.");entries.Add(new(rel,hash,new FileInfo(file).Length,kind.Format,kind.Supported));log?.Invoke(rel);}
+            var manifest=new FontManifest(recordedSource??existing?.Source??input,entries);await ProjectFiles.Save(Path.Combine(staging,"fonts.json"),manifest,token);
             token.ThrowIfCancellationRequested();Directory.Move(staging,output);return manifest;
         }finally{if(Directory.Exists(staging))Directory.Delete(staging,true);}
     }

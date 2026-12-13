@@ -272,5 +272,22 @@
   "Update download checksum mismatch.": "更新下载文件校验未通过。",
   "Update response exceeds limit.": "更新响应大小超过上限。",
   "Wait for the current task before dropping a file.": "请等待当前任务完成后再拖入文件。",
-  "Zen packaging needs the original UTOC or Paks folder.": "Zen 打包需要选择原始 UTOC 或 Paks 目录。"
+  "Zen packaging needs the original UTOC or Paks folder.": "Zen 打包需要选择原始 UTOC 或 Paks 目录。",
+  "Unversioned properties need matching schema mappings; raw exports were not parsed.": "无版本属性需要匹配的属性映射；原始导出块尚未解析。",
+  "Some exports remain raw data; check the engine version and serialization support.": "部分导出块仍是原始数据，请检查引擎版本和序列化适配。",
+  "Select at least one offline font.": "请至少选择一套离线字库。",
+  "One or more selected fonts need a different asset layout.": "部分所选字库需要额外的格式适配。",
+  "Invalid atlas or font size.": "图集尺寸或字号无效。",
+  "Unknown font output mode.": "字体输出模式无效。",
+  "Character input exceeds 64 MiB.": "字符来源文件超过 64 MiB。",
+  "Character CSV is empty.": "字符来源 CSV 为空。",
+  "Character CSV needs translation, text, or source.": "CSV 需要 translation、text 或 source 列。",
+  "Character CSV column count differs.": "字符来源 CSV 的列数不一致。",
+  "Choose a Locres, CSV, or UTF-8 text file for the character set.": "请选择 Locres、CSV 或 UTF-8 文本作为字符来源。",
+  "Source font resource changed after preflight.": "预检后原字体资源发生变化。",
+  "Font or character input changed during generation.": "生成期间字体或字符来源文件发生变化。",
+  "Unsupported font character map layout.": "字体字符映射布局尚未适配。",
+  "Invalid font texture reference.": "字体纹理引用无效。",
+  "Shared font atlas references need a dedicated layout.": "共享图集引用需要单独适配。",
+  "Unsupported font atlas pixel format:": "字体图集像素格式尚未适配："
 }

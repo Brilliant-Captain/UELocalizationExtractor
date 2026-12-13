@@ -7,16 +7,16 @@ import {Label} from "@/components/ui/label";
 import {useI18n} from "../i18n";
 const bridge=(window as any).chrome?.webview;
 const send=(message:any)=>bridge?.postMessage(message);
-const initial={fonts:"",locres:"",output:"",package:"pak",version:"",name:"LocalizationFonts_P",gameRoot:"",culture:"en",locresName:"Game.locres"};
+const initial={assets:"",fonts:"",locres:"",output:"",package:"pak",version:"",name:"LocalizationFonts_P",gameRoot:"",culture:"en",locresName:"Game.locres"};
 type Preview={ready:boolean;fontRoot:string;gameRoot:string;gameRoots:string[];locresTarget:string;fontCount:number;bytes:number;errors:string[];files:{path:string;kind:string;bytes:number}[]};
 type Result={output:string;packageDirectory:string;gameRoot:string;locresTarget:string;fontCount:number;fileCount:number;packages:{name:string;path:string;bytes:number;sha256:string}[]};
-export function ModPatchView({disabled,fontDirectory,locresFile}:{disabled:boolean;fontDirectory:{path:string}|null;locresFile?:{path:string}|null}){
+export function ModPatchView({disabled,fontDirectory,locresFile}:{disabled:boolean;fontDirectory:{path:string;assets?:boolean}|null;locresFile?:{path:string}|null}){
  const {t}=useI18n();
  const [config,setConfig]=useState(initial),[busy,setBusy]=useState(false),[preview,setPreview]=useState<Preview|null>(null),[result,setResult]=useState<Result|null>(null),[error,setError]=useState(""),[status,setStatus]=useState("准备就绪"),[logs,setLogs]=useState<string[]>([]);
  const viewport=useRef<HTMLDivElement>(null),[follow,setFollow]=useState(true);
  const change=(patch:Partial<typeof initial>)=>{setConfig(c=>({...c,...patch}));setPreview(null);setResult(null);setError("");setStatus("准备就绪")};
  useEffect(()=>{if(locresFile)change({locres:locresFile.path})},[locresFile]);
- useEffect(()=>{if(fontDirectory)change({fonts:fontDirectory.path,output:""})},[fontDirectory]);
+ useEffect(()=>{if(fontDirectory)change({... (fontDirectory.assets?{assets:fontDirectory.path,package:"iostore"}:{fonts:fontDirectory.path}),output:""})},[fontDirectory]);
  useEffect(()=>{
   const receive=(event:any)=>{const m=event.data;if(m.kind!=="mod")return;
    if(m.type==="projectConfig")change(m.config);
@@ -33,11 +33,12 @@ export function ModPatchView({disabled,fontDirectory,locresFile}:{disabled:boole
  useLayoutEffect(()=>{if(follow&&viewport.current)viewport.current.scrollTop=viewport.current.scrollHeight},[logs,follow]);
  const locked=disabled||busy;
  const run=(action:string)=>send({type:"projectRun",action,config});
- const path=(key:"fonts"|"locres"|"output",label:string,placeholder:string)=><div className="field"><Label className="field-label" htmlFor={"mod-"+key}>{t(label)}</Label><div className="field-row"><Input data-path-drop={"mod."+key} data-default-path-drop={key==="fonts"?"true":undefined} id={"mod-"+key} value={config[key]} placeholder={t(placeholder)} onChange={e=>change({[key]:e.target.value})}/><Button variant="outline" size="icon" aria-label={t(label)} title={t(label)} onClick={()=>send({type:"projectPick",kind:"mod",field:key,current:config[key]})}><FolderOpen size={14}/></Button></div></div>;
+ const path=(key:"fonts"|"locres"|"output"|"assets",label:string,placeholder:string)=><div className="field"><Label className="field-label" htmlFor={"mod-"+key}>{t(label)}</Label><div className="field-row"><Input data-path-drop={"mod."+key} data-default-path-drop={key==="fonts"?"true":undefined} id={"mod-"+key} value={config[key]} placeholder={t(placeholder)} onChange={e=>change({[key]:e.target.value})}/><Button variant="outline" size="icon" aria-label={t(label)} title={t(label)} onClick={()=>send({type:"projectPick",kind:"mod",field:key,current:config[key]})}><FolderOpen size={14}/></Button></div></div>;
  return <div id="mod-view" className="grid-main">
   <Card className="p-6 shadow-none gap-0 min-w-0"><div className="section-number mono">{t("补丁打包")}</div><h2 className="card-title">{t("译文与字体合并打包")}</h2>
    <fieldset disabled={locked} className="border-0 p-0 min-w-0">
     {path("fonts","替换后的字体目录（可选）","选择字体替换输出目录，或其中的 files 目录")}
+    {path("assets","附加资源目录（可选）","选择离线字库输出目录，或其中的 assets 目录")}
     {path("locres","翻译完成的 locres","选择最终译文文件")}
     {path("output","新建补丁输出目录","选择新的独立输出目录")}
     <div className="two-fields"><div className="field"><Label className="field-label" htmlFor="mod-package">{t("打包方式")}</Label><select id="mod-package" className="w-full rounded border p-2 text-xs" value={config.package} onChange={e=>change({package:e.target.value})}><option value="pak">{t("单 PAK 补丁")}</option><option value="iostore">{t("IoStore 三件套")}</option></select></div><div className="field"><Label className="field-label" htmlFor="mod-version">{t("引擎版本")}</Label><select id="mod-version" className="w-full rounded border p-2 text-xs" value={config.version} onChange={e=>change({version:e.target.value})}><option value="">{t(config.package==="iostore"?"请选择游戏引擎版本":"默认 PAK 格式")}</option>{["UE4_25","UE4_26","UE4_27",...Array.from({length:9},(_,n)=>"UE5_"+n)].map(v=><option key={v}>{v}</option>)}</select></div></div>

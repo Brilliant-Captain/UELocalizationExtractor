@@ -5,6 +5,10 @@ using Microsoft.Win32;
 namespace ExtractorGui;
 internal static class ProjectOperations {
     internal static async Task<object> Run(string action,JsonElement settings,Action<string> log,CancellationToken token){
+        if(action.StartsWith("offlineFont",StringComparison.Ordinal)){
+            var config=settings.Deserialize<OfflineFontConfig>(ProjectFiles.Json)??new();
+            return action switch{"offlineFontScan"=>OfflineFontProject.Scan(config,log,token),"offlineFontInspect"=>await OfflineFontProject.Inspect(config,log,token),"offlineFontBuild"=>await OfflineFontProject.Build(config,log,token),_=>throw new ArgumentException("Unknown offline font operation")};
+        }
         if(action=="modInspect")return ModPatch.Inspect(settings.Deserialize<ModPatchConfig>(ProjectFiles.Json)??new(),log,token);
         if(action=="modBuild")return await ModPatch.Build(settings.Deserialize<ModPatchConfig>(ProjectFiles.Json)??new(),log,token);
         if(action.StartsWith("batch")){
@@ -29,7 +33,7 @@ internal static class ProjectOperations {
             using var doc=JsonDocument.Parse(File.ReadAllText(args[2]));
             var result=Run(args[1],doc.RootElement,line=>Console.Error.WriteLine(line),cancel.Token).GetAwaiter().GetResult();
             Console.WriteLine(JsonSerializer.Serialize(result,ProjectFiles.Json));
-            return (result is BatchPreview preview&&!preview.Ready)||(result is ModPatchPreview modPreview&&!modPreview.Ready)?2:0;
+            return (result is BatchPreview preview&&!preview.Ready)||(result is ModPatchPreview modPreview&&!modPreview.Ready)||(result is OfflineFontPreview fontPreview&&!fontPreview.Ready)?2:0;
         }catch(OperationCanceledException){Console.Error.WriteLine("Cancelled.");return 130;}
         catch(Exception ex){Console.Error.WriteLine(ContainerUnpacker.Redact(ex.Message,""));return 1;}
     }
@@ -38,9 +42,9 @@ public partial class MainWindow {
     private readonly Dictionary<string,string> _projectOutputs=new();
     private void PickProject(JsonElement message){
         var kind=message.GetProperty("kind").GetString()??"";var field=message.GetProperty("field").GetString()??"";
-        if(kind is not ("batch" or "font" or "mod")||field is not ("input" or "output" or "extractOutput" or "csv" or "container" or "replacement" or "fonts" or "locres"))throw new ArgumentException("Unknown picker");
+        if(kind is not ("batch" or "font" or "mod")||field is not ("input" or "output" or "extractOutput" or "csv" or "container" or "replacement" or "fonts" or "locres" or "textFile" or "assets"))throw new ArgumentException("Unknown picker");
         var current=message.TryGetProperty("current",out var value)?value.GetString()??"":"";
-        bool file=field is "csv" or "replacement" or "locres";
+        bool file=field is "csv" or "replacement" or "locres" or "textFile";
         var history=Path.Combine(Path.GetDirectoryName(_languagePath)!,"workflow-directories.json");Dictionary<string,string> dirs=new();
         try{if(File.Exists(history))dirs=JsonSerializer.Deserialize<Dictionary<string,string>>(File.ReadAllText(history))??new();}catch(IOException){}catch(JsonException){}
         var key=kind+"."+field;var initial=Directory.Exists(current)?current:File.Exists(current)?Path.GetDirectoryName(current):dirs.GetValueOrDefault(key);
@@ -48,6 +52,7 @@ public partial class MainWindow {
         var id=new Guid(System.Security.Cryptography.MD5.HashData(Encoding.UTF8.GetBytes("Workbench."+key)));
         if(file){
             var picker=new OpenFileDialog{ClientGuid=id,CheckFileExists=true,InitialDirectory=initial??"",Title=field=="locres"?UiLanguage.Pick("选择翻译完成的 locres","Choose translated locres"):field=="csv"?UiLanguage.Pick("选择已填写译文的 CSV","Choose translated CSV"):UiLanguage.Pick("选择替换字体","Choose replacement font"),Filter=field=="locres"?"LOCRES (*.locres)|*.locres":field=="csv"?"CSV (*.csv)|*.csv":"Fonts (*.ttf;*.otf;*.ufont)|*.ttf;*.otf;*.ufont"};
+            if(field=="textFile"){picker.Title=UiLanguage.Pick("选择字符来源","Choose character source");picker.Filter="Text resources (*.locres;*.csv;*.txt)|*.locres;*.csv;*.txt";}
             if(picker.ShowDialog(this)==true)selected=picker.FileName;
         }else{
             var picker=new OpenFolderDialog{ClientGuid=id,InitialDirectory=initial??"",Title=UiLanguage.Pick("选择目录","Choose folder")};

@@ -80,7 +80,12 @@ internal static class BlueprintDisplayMap {
         foreach(var (function,old) in oldLayouts){
             var now=BlueprintRelocation.Locate(asset,function);var positions=now.Nodes.ToDictionary(n=>n.Node,n=>n.Offset);
             var map=new Dictionary<uint,uint>{{old.End,now.End}};
-            foreach(var (node,offset) in old.Nodes)map[offset]=positions[replacements.GetValueOrDefault(node,node)];
+            foreach(var (node,offset) in old.Nodes){
+                var retained=replacements.GetValueOrDefault(node,node);map[offset]=positions[retained];
+                var boundary=old.Ends[node];var target=now.Ends[retained];
+                if(map.TryGetValue(boundary,out var prior)&&prior!=target)throw new IOException("Ambiguous display-map expression boundary");
+                map[boundary]=target;
+            }
             maps[asset.Exports.IndexOf(function)+1]=map;
             uint Move(uint value)=>map.TryGetValue(value,out var target)?target:throw new IOException("Unresolved display-map jump: "+value);
             foreach(var (node,_) in old.Nodes){

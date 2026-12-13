@@ -1,0 +1,954 @@
+{
+  "schemas": [
+    {
+      "name": "CompositeFallbackFont",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 2,
+      "properties": [
+        {
+          "index": 0,
+          "name": "Typeface",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "Typeface"
+          }
+        },
+        {
+          "index": 1,
+          "name": "ScalingFactor",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CompositeFont",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 4,
+      "properties": [
+        {
+          "index": 0,
+          "name": "DefaultTypeface",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "Typeface"
+          }
+        },
+        {
+          "index": 1,
+          "name": "FallbackTypeface",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "CompositeFallbackFont"
+          }
+        },
+        {
+          "index": 2,
+          "name": "SubTypefaces",
+          "schemaIndex": 2,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ArrayProperty",
+            "inner": {
+              "type": "StructProperty",
+              "struct": "CompositeSubFont"
+            }
+          }
+        },
+        {
+          "index": 3,
+          "name": "bEnableAscentDescentOverride",
+          "schemaIndex": 3,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CompositeSubFont",
+      "parent": "CompositeFallbackFont",
+      "module": null,
+      "parentModule": null,
+      "count": 2,
+      "properties": [
+        {
+          "index": 0,
+          "name": "CharacterRanges",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ArrayProperty",
+            "inner": {
+              "type": "StructProperty",
+              "struct": "Int32Range"
+            }
+          }
+        },
+        {
+          "index": 1,
+          "name": "Cultures",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Font",
+      "parent": "Object",
+      "module": null,
+      "parentModule": null,
+      "count": 16,
+      "properties": [
+        {
+          "index": 0,
+          "name": "FontCacheType",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "EnumProperty",
+            "enum": "EFontCacheType",
+            "inner": {
+              "type": "ByteProperty"
+            }
+          }
+        },
+        {
+          "index": 1,
+          "name": "Characters",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ArrayProperty",
+            "inner": {
+              "type": "StructProperty",
+              "struct": "FontCharacter"
+            }
+          }
+        },
+        {
+          "index": 2,
+          "name": "Textures",
+          "schemaIndex": 2,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ArrayProperty",
+            "inner": {
+              "type": "ObjectProperty"
+            }
+          }
+        },
+        {
+          "index": 3,
+          "name": "IsRemapped",
+          "schemaIndex": 3,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 4,
+          "name": "EmScale",
+          "schemaIndex": 4,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 5,
+          "name": "Ascent",
+          "schemaIndex": 5,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 6,
+          "name": "Descent",
+          "schemaIndex": 6,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 7,
+          "name": "Leading",
+          "schemaIndex": 7,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 8,
+          "name": "Kerning",
+          "schemaIndex": 8,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 9,
+          "name": "ImportOptions",
+          "schemaIndex": 9,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "FontImportOptionsData"
+          }
+        },
+        {
+          "index": 10,
+          "name": "NumCharacters",
+          "schemaIndex": 10,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 11,
+          "name": "MaxCharHeight",
+          "schemaIndex": 11,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ArrayProperty",
+            "inner": {
+              "type": "IntProperty"
+            }
+          }
+        },
+        {
+          "index": 12,
+          "name": "ScalingFactor",
+          "schemaIndex": 12,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 13,
+          "name": "LegacyFontSize",
+          "schemaIndex": 13,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 14,
+          "name": "LegacyFontName",
+          "schemaIndex": 14,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "NameProperty"
+          }
+        },
+        {
+          "index": 15,
+          "name": "CompositeFont",
+          "schemaIndex": 15,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "CompositeFont"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FontCharacter",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 6,
+      "properties": [
+        {
+          "index": 0,
+          "name": "StartU",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 1,
+          "name": "StartV",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 2,
+          "name": "USize",
+          "schemaIndex": 2,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 3,
+          "name": "VSize",
+          "schemaIndex": 3,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 4,
+          "name": "TextureIndex",
+          "schemaIndex": 4,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ByteProperty"
+          }
+        },
+        {
+          "index": 5,
+          "name": "VerticalOffset",
+          "schemaIndex": 5,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FontData",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 5,
+      "properties": [
+        {
+          "index": 0,
+          "name": "FontFilename",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        },
+        {
+          "index": 1,
+          "name": "Hinting",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "EnumProperty",
+            "enum": "EFontHinting",
+            "inner": {
+              "type": "ByteProperty"
+            }
+          }
+        },
+        {
+          "index": 2,
+          "name": "LoadingPolicy",
+          "schemaIndex": 2,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "EnumProperty",
+            "enum": "EFontLoadingPolicy",
+            "inner": {
+              "type": "ByteProperty"
+            }
+          }
+        },
+        {
+          "index": 3,
+          "name": "SubFaceIndex",
+          "schemaIndex": 3,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 4,
+          "name": "FontFaceAsset",
+          "schemaIndex": 4,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ObjectProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "FontImportOptionsData",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 29,
+      "properties": [
+        {
+          "index": 0,
+          "name": "FontName",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        },
+        {
+          "index": 1,
+          "name": "Height",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 2,
+          "name": "bEnableAntialiasing",
+          "schemaIndex": 2,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 3,
+          "name": "bEnableBold",
+          "schemaIndex": 3,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 4,
+          "name": "bEnableItalic",
+          "schemaIndex": 4,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 5,
+          "name": "bEnableUnderline",
+          "schemaIndex": 5,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 6,
+          "name": "bAlphaOnly",
+          "schemaIndex": 6,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 7,
+          "name": "CharacterSet",
+          "schemaIndex": 7,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "EnumProperty",
+            "enum": "EFontImportCharacterSet",
+            "inner": {
+              "type": "ByteProperty"
+            }
+          }
+        },
+        {
+          "index": 8,
+          "name": "Chars",
+          "schemaIndex": 8,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        },
+        {
+          "index": 9,
+          "name": "UnicodeRange",
+          "schemaIndex": 9,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        },
+        {
+          "index": 10,
+          "name": "CharsFilePath",
+          "schemaIndex": 10,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        },
+        {
+          "index": 11,
+          "name": "CharsFileWildcard",
+          "schemaIndex": 11,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StrProperty"
+          }
+        },
+        {
+          "index": 12,
+          "name": "bCreatePrintableOnly",
+          "schemaIndex": 12,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 13,
+          "name": "bIncludeASCIIRange",
+          "schemaIndex": 13,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 14,
+          "name": "ForegroundColor",
+          "schemaIndex": 14,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "LinearColor"
+          }
+        },
+        {
+          "index": 15,
+          "name": "bEnableDropShadow",
+          "schemaIndex": 15,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 16,
+          "name": "TexturePageWidth",
+          "schemaIndex": 16,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 17,
+          "name": "TexturePageMaxHeight",
+          "schemaIndex": 17,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 18,
+          "name": "XPadding",
+          "schemaIndex": 18,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 19,
+          "name": "YPadding",
+          "schemaIndex": 19,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 20,
+          "name": "ExtendBoxTop",
+          "schemaIndex": 20,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 21,
+          "name": "ExtendBoxBottom",
+          "schemaIndex": 21,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 22,
+          "name": "ExtendBoxRight",
+          "schemaIndex": 22,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 23,
+          "name": "ExtendBoxLeft",
+          "schemaIndex": 23,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 24,
+          "name": "bEnableLegacyMode",
+          "schemaIndex": 24,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 25,
+          "name": "Kerning",
+          "schemaIndex": 25,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 26,
+          "name": "bUseDistanceFieldAlpha",
+          "schemaIndex": 26,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "BoolProperty"
+          }
+        },
+        {
+          "index": 27,
+          "name": "DistanceFieldScaleFactor",
+          "schemaIndex": 27,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        },
+        {
+          "index": 28,
+          "name": "DistanceFieldScanRadiusScale",
+          "schemaIndex": 28,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Int32Range",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 2,
+      "properties": [
+        {
+          "index": 0,
+          "name": "LowerBound",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "Int32RangeBound"
+          }
+        },
+        {
+          "index": 1,
+          "name": "UpperBound",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "Int32RangeBound"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Int32RangeBound",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 2,
+      "properties": [
+        {
+          "index": 0,
+          "name": "Type",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "EnumProperty",
+            "enum": "ERangeBoundTypes",
+            "inner": {
+              "type": "ByteProperty"
+            }
+          }
+        },
+        {
+          "index": 1,
+          "name": "Value",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "IntProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LinearColor",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 4,
+      "properties": [
+        {
+          "index": 0,
+          "name": "R",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 1,
+          "name": "G",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 2,
+          "name": "B",
+          "schemaIndex": 2,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        },
+        {
+          "index": 3,
+          "name": "A",
+          "schemaIndex": 3,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "FloatProperty"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Object",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 0,
+      "properties": []
+    },
+    {
+      "name": "Typeface",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 1,
+      "properties": [
+        {
+          "index": 0,
+          "name": "Fonts",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "ArrayProperty",
+            "inner": {
+              "type": "StructProperty",
+              "struct": "TypefaceEntry"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "TypefaceEntry",
+      "parent": null,
+      "module": null,
+      "parentModule": null,
+      "count": 2,
+      "properties": [
+        {
+          "index": 0,
+          "name": "Name",
+          "schemaIndex": 0,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "NameProperty"
+          }
+        },
+        {
+          "index": 1,
+          "name": "Font",
+          "schemaIndex": 1,
+          "arrayIndex": 0,
+          "arraySize": 1,
+          "data": {
+            "type": "StructProperty",
+            "struct": "FontData"
+          }
+        }
+      ]
+    }
+  ],
+  "enums": {
+    "EFontCacheType": {
+      "0": "Offline",
+      "1": "Runtime",
+      "2": "EFontCacheType_MAX"
+    },
+    "EFontHinting": {
+      "0": "Default",
+      "1": "Auto",
+      "2": "AutoLight",
+      "3": "Monochrome",
+      "4": "None",
+      "5": "EFontHinting_MAX"
+    },
+    "EFontImportCharacterSet": {
+      "0": "FontICS_Default",
+      "1": "FontICS_Ansi",
+      "2": "FontICS_Symbol",
+      "3": "FontICS_MAX"
+    },
+    "EFontLoadingPolicy": {
+      "0": "LazyLoad",
+      "1": "Stream",
+      "2": "Inline",
+      "3": "EFontLoadingPolicy_MAX"
+    },
+    "ERangeBoundTypes": {
+      "0": "Exclusive",
+      "1": "Inclusive",
+      "2": "Open",
+      "3": "ERangeBoundTypes_MAX"
+    }
+  }
+}

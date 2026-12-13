@@ -22,6 +22,12 @@ pub fn get_package_name(data: &[u8], container_header_version: EIoContainerHeade
     FZenPackageHeader::get_package_name(&mut Cursor::new(data), container_header_version)
 }
 
+fn package_has_verse_cells(version: Option<FPackageFileVersion>, header: EIoContainerHeaderVersion) -> bool {
+    version.map_or(header >= EIoContainerHeaderVersion::SoftPackageReferencesOffset, |v| {
+        v.file_version_ue5 >= EUnrealEngineObjectUE5Version::VerseCells as i32
+    })
+}
+
 #[derive(Debug, Copy, Clone, Default, PartialEq, Eq)]
 pub struct FZenPackageSummary {
     pub has_versioning_info: u32,
@@ -853,8 +859,8 @@ impl FZenPackageHeader {
     pub fn get_package_name<S: Read + Seek>(s: &mut S, container_header_version: EIoContainerHeaderVersion) -> Result<String> {
         let summary: FZenPackageSummary = FZenPackageSummary::deserialize(s, container_header_version)?;
         let name_map = if container_header_version > EIoContainerHeaderVersion::Initial {
-            let _versioning_info: Option<FZenPackageVersioningInfo> = if summary.has_versioning_info != 0 { Some(s.de()?) } else { None };
-            if container_header_version >= EIoContainerHeaderVersion::SoftPackageReferencesOffset {
+            let versioning_info: Option<FZenPackageVersioningInfo> = if summary.has_versioning_info != 0 { Some(s.de()?) } else { None };
+            if package_has_verse_cells(versioning_info.as_ref().map(|v| v.package_file_version), container_header_version) {
                 let _cell_import_map_offset: i32 = s.de()?;
                 let _cell_export_map_offset: i32 = s.de()?;
             }
@@ -873,12 +879,11 @@ impl FZenPackageHeader {
         let summary: FZenPackageSummary = FZenPackageSummary::deserialize(s, header_version)?;
         let optional_versioning_info: Option<FZenPackageVersioningInfo> = if summary.has_versioning_info != 0 { Some(s.de()?) } else { None };
 
-        // For UE PackageVersion >= EUnrealEngineObjectUE5Version::VERSE_CELLS is checked here, however at this point we do not know the package file version for the package
-        // We do know the container header version though, and VERSE_CELLS is introduced as a part of UE 5.6, which ships with header_version == EIoContainerHeaderVersion::SoftPackageReferencesOffset
-        // so we can check for that instead and get the correct result without having to know the engine version at this point
+        // A newer container may contain older versioned packages. Their own version takes precedence.
+        let optional_package_version = optional_versioning_info.as_ref().map(|x| x.package_file_version).or(package_version_override);
         let cell_import_map_offset: i32;
         let cell_export_map_offset: i32;
-        if header_version >= EIoContainerHeaderVersion::SoftPackageReferencesOffset {
+        if package_has_verse_cells(optional_package_version, header_version) {
             cell_import_map_offset = s.de()?;
             cell_export_map_offset = s.de()?;
         } else {
@@ -893,8 +898,6 @@ impl FZenPackageHeader {
             let names_buffer: Vec<u8> = s.de_ctx(summary.name_map_names_size as usize)?;
             FNameMap::create_from_names(EMappedNameType::Package, read_name_batch_parts(&names_buffer)?)
         };
-
-        let optional_package_version = optional_versioning_info.as_ref().map(|x| x.package_file_version).or(package_version_override);
 
         let has_bulk_data: bool = if let Some(package_version) = optional_package_version.as_ref() {
             package_version.file_version_ue5 >= EUnrealEngineObjectUE5Version::DataResources as i32

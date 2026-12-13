@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ExtractorGui;
 
-public record ModPatchConfig(string Fonts="",string Locres="",string Output="",string Package="pak",string Version="",string Name="LocalizationFonts_P",string GameRoot="",string Culture="en",string LocresName="Game.locres");
+public record ModPatchConfig(string Fonts="",string Locres="",string Output="",string Package="pak",string Version="",string Name="LocalizationFonts_P",string GameRoot="",string Culture="en",string LocresName="Game.locres",string Assets="");
 public record ModPatchFile(string Source,string Path,string Kind,long Bytes,string Sha256);
 public sealed class ModPatchPreview {
     public string FontRoot {get;set;}="";
@@ -16,6 +16,7 @@ public sealed class ModPatchPreview {
     public List<ModPatchFile> Files {get;set;}=[];
     public List<string> Errors {get;set;}=[];
     public int FontCount=>Files.Count(f=>f.Kind=="font");
+    public int AssetCount=>Files.Count(f=>f.Kind=="asset"&&Path.GetExtension(f.Path).ToLowerInvariant() is ".uasset" or ".umap");
     public long Bytes=>Files.Sum(f=>f.Bytes);
     public bool Ready=>Files.Any(f=>f.Kind=="locres")&&Errors.Count==0;
 }
@@ -56,6 +57,7 @@ internal static class ModPatch {
                 token.ThrowIfCancellationRequested();
                 if(!Path.GetExtension(file).Equals(".ufont",StringComparison.OrdinalIgnoreCase))continue;
                 var relative=ProjectFiles.Relative(prefix+Path.GetRelativePath(root,file).Replace('\\','/'));
+                if(relative.StartsWith("originals/",StringComparison.OrdinalIgnoreCase)&&!relative.StartsWith("originals/Content/",StringComparison.OrdinalIgnoreCase))throw new IOException(L("字体路径包含多余的 originals 备份层，请从原字体工程重新替换。","Font paths contain an extra originals backup layer. Replace fonts from the original font workspace."));
                 if(!relative.Contains('/'))throw new IOException(L("字体目录缺少游戏顶层名称，请选择保留原层级的替换目录。","Font paths are missing the game root. Select the replacement directory with its original hierarchy."));
                 if(!seen.Add(relative))throw new IOException(L("字体路径重复：","Duplicate font path: ")+relative);
                 var format=FontProject.Format(file);
@@ -65,6 +67,20 @@ internal static class ModPatch {
                 log(relative);
             }
             if(root.Length>0&&result.FontCount==0)result.Errors.Add(L("所选目录中没有替换后的 .ufont 文件。","No replaced .ufont files found in the selected folder."));
+            if(!string.IsNullOrWhiteSpace(config.Assets)){
+                var resources=Path.GetFullPath(config.Assets);if(Directory.Exists(Path.Combine(resources,"assets")))resources=Path.Combine(resources,"assets");ProjectFiles.Plain(resources);
+                if(!Directory.Exists(resources))throw new DirectoryNotFoundException(resources);
+                foreach(var file in ProjectFiles.Files(resources).Order(StringComparer.OrdinalIgnoreCase)){
+                    token.ThrowIfCancellationRequested();if(Path.GetExtension(file).ToLowerInvariant() is not (".uasset" or ".umap" or ".uexp" or ".ubulk" or ".uptnl"))continue;
+                    var relative=ProjectFiles.Relative(Path.GetRelativePath(resources,file));var parts=relative.Split('/');
+                    if(parts.Length<3||!parts[1].Equals("Content",StringComparison.OrdinalIgnoreCase))throw new IOException(L("附加资源需要保留顶层目录与 Content 层级。","Additional resources must retain the project root and Content hierarchy."));
+                    if(!seen.Add(relative))throw new IOException("Duplicate resource path: "+relative);
+                    if(config.Package=="iostore"&&Path.GetExtension(file).ToLowerInvariant() is ".uasset" or ".umap"&&!File.Exists(Path.ChangeExtension(file,".uexp")))throw new IOException(L("IoStore 资源缺少配套 UEXP。","An IoStore resource is missing its companion UEXP."));
+                    result.Files.Add(new(Path.GetFullPath(file),relative,"asset",new FileInfo(file).Length,ProjectFiles.Hash(file)));
+                }
+                if(result.AssetCount==0)result.Errors.Add(L("附加资源目录中没有 Uasset 或 Umap。","No Uasset or Umap files were found in the additional resource folder."));
+                if(string.IsNullOrWhiteSpace(config.Version))result.Errors.Add(L("附加资源需要选择引擎版本。","Choose an engine version for additional resources."));
+            }
             result.GameRoots=result.Files.Select(f=>f.Path.Split('/')[0]).Where(s=>!s.Equals("Engine",StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
             if(!string.IsNullOrWhiteSpace(config.GameRoot))result.GameRoot=Segment(config.GameRoot,L("游戏顶层名","Game root"));
             else if(result.GameRoots.Count==1)result.GameRoot=result.GameRoots[0];
@@ -79,13 +95,13 @@ internal static class ModPatch {
                 result.LocresTarget=ProjectFiles.Relative(result.GameRoot+"/Content/Localization/Game/"+culture+"/"+filename);
                 result.Files.Add(new(Path.GetFullPath(config.Locres),result.LocresTarget,"locres",new FileInfo(config.Locres).Length,ProjectFiles.Hash(config.Locres)));
             }
-            if(!string.IsNullOrWhiteSpace(config.Output))ProjectFiles.NewOutput(config.Output,config.Fonts,config.Locres);
+            if(!string.IsNullOrWhiteSpace(config.Output))ProjectFiles.NewOutput(config.Output,config.Fonts,config.Locres,config.Assets);
         }catch(OperationCanceledException){throw;}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException){result.Errors.Add(ex.Message);}
         return result;
     }
     internal static async Task<object> Build(ModPatchConfig config,Action<string> log,CancellationToken token) {
-        var output=ProjectFiles.NewOutput(config.Output,config.Fonts,config.Locres);
+        var output=ProjectFiles.NewOutput(config.Output,config.Fonts,config.Locres,config.Assets);
         var preview=Inspect(config,log,token);
         if(!preview.Ready)throw new IOException(string.Join("\n",preview.Errors));
         var parent=Path.GetDirectoryName(output)!;Directory.CreateDirectory(parent);
@@ -104,23 +120,26 @@ internal static class ModPatch {
             token.ThrowIfCancellationRequested();
             var pak=Path.Combine(packageDirectory,config.Name+".pak");
             log(L("正在打包译文和字体…","Packaging translations and fonts…"));
-            var packArgs=new List<string>{"workbench-pack",files,pak};
+            var plain=files;
+            if(config.Package=="iostore"&&preview.AssetCount>0){plain=Path.Combine(staging,".plain");Directory.CreateDirectory(plain);foreach(var file in preview.Files.Where(f=>f.Kind!="asset"))ProjectFiles.Copy(Path.Combine(files,file.Path),Path.Combine(plain,file.Path));}
+            var packArgs=new List<string>{"workbench-pack",plain,pak};
             if(config.Version is "UE4_25" or "UE4_26")packArgs.AddRange(["--version","V8B"]);
             var packed=await ContainerUnpacker.Backend(packArgs,"",log,token);
             using(var report=JsonDocument.Parse(packed.Trim().Split('\n').Last())){
-                if(!report.RootElement.GetProperty("readbackVerified").GetBoolean()||report.RootElement.GetProperty("files").GetInt32()!=preview.Files.Count)throw new IOException("PAK readback verification failed");
+                int expected=config.Package=="iostore"?preview.Files.Count(f=>f.Kind!="asset"):preview.Files.Count;
+                if(!report.RootElement.GetProperty("readbackVerified").GetBoolean()||report.RootElement.GetProperty("files").GetInt32()!=expected)throw new IOException("PAK readback verification failed");
             }
             if(config.Package=="iostore") {
-                // locres and ufont are loose files read through the companion PAK.
-                // The versioned IoStore container holds no cooked asset exports.
+                // Loose files remain in the companion PAK; cooked resources use IoStore.
                 var utoc=Path.ChangeExtension(pak,".utoc");
                 await ContainerUnpacker.Backend(["to-zen",files,utoc,"--version",config.Version],"",log,token);
                 await ContainerUnpacker.Backend(["verify",utoc],"",log,token);
                 if(!File.Exists(utoc)||!File.Exists(Path.ChangeExtension(utoc,".ucas")))throw new IOException("IoStore companion files are missing");
             }
+            if(plain!=files)Directory.Delete(plain,true);
             foreach(var file in preview.Files){token.ThrowIfCancellationRequested();if(ProjectFiles.Hash(file.Source)!=file.Sha256)throw new IOException(L("输入文件在打包时发生变化：","Input changed during packaging: ")+file.Path);}
             var packages=Directory.GetFiles(packageDirectory).Order(StringComparer.OrdinalIgnoreCase).Select(path=>new{name=Path.GetFileName(path),path=Path.Combine(output,"mod",Path.GetFileName(path)),bytes=new FileInfo(path).Length,sha256=ProjectFiles.Hash(path)}).ToArray();
-            var result=new{status="complete",output,packageDirectory=Path.Combine(output,"mod"),package=config.Package,version=config.Version,gameRoot=preview.GameRoot,locresTarget=preview.LocresTarget,fontCount=preview.FontCount,fileCount=preview.Files.Count,packages,readbackVerified=true,originalsUnchanged=true,files=preview.Files};
+            var result=new{status="complete",output,packageDirectory=Path.Combine(output,"mod"),package=config.Package,version=config.Version,gameRoot=preview.GameRoot,locresTarget=preview.LocresTarget,fontCount=preview.FontCount,assetCount=preview.AssetCount,fileCount=preview.Files.Count,packages,readbackVerified=true,originalsUnchanged=true,files=preview.Files};
             await ProjectFiles.Save(Path.Combine(staging,"patch.json"),result,token);
             string installPath=preview.GameRoot+"/Content/Paks/~mods";
             string install="安装说明 / Installation\n\n"+

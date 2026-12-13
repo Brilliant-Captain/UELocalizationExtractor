@@ -78,7 +78,7 @@ internal static class StructuredAssets {
     internal static async Task<object> Extract(BatchConfig config,Action<string> log,CancellationToken token){
         var version=Version(config.Version);var input=Path.GetFullPath(config.Input);var output=ProjectFiles.NewOutput(config.Output,input);
         var parent=Path.GetDirectoryName(output)!;Directory.CreateDirectory(parent);var stage=Path.Combine(parent,".structured-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(stage);
-        int records=0,review=0,controls=0,files=0;var failures=new List<object>();var samples=new List<object>();
+        int records=0,review=0,controls=0,files=0;var failures=new List<object>();var samples=new List<object>();var unsupported=new List<AssetParseCoverage.Issue>();
         try{
             using(var main=new StreamWriter(Path.Combine(stage,"Game.structured.csv"),false,new UTF8Encoding(true)))
             using(var extra=new StreamWriter(Path.Combine(stage,"Game.structured-review.csv"),false,new UTF8Encoding(true))){
@@ -87,19 +87,21 @@ internal static class StructuredAssets {
                     token.ThrowIfCancellationRequested();var relative=Path.GetRelativePath(input,file).Replace('\\','/');
                     if(!relative.Contains(config.AssetFilter.Replace('\\','/'),StringComparison.OrdinalIgnoreCase))continue;
                     try{
-                        var hash=Hashes(file);var headerHash=ProjectFiles.Hash(file);var data=Json(new UAsset(file,version));var found=Entries(data);if(Hashes(file)!=hash)throw new IOException("Source changed during extraction");
+                        var hash=Hashes(file);var headerHash=ProjectFiles.Hash(file);var asset=new UAsset(file,version);var coverage=AssetParseCoverage.Inspect(asset,relative);
+                        var data=Json(asset);var found=Entries(data);if(Hashes(file)!=hash)throw new IOException("Source changed during extraction");
                         int at=0;foreach(var entry in found){
                             var values=new[]{relative,(at++).ToString(System.Globalization.CultureInfo.InvariantCulture),entry.Source,"",entry.Kind,relative+"|"+entry.Locator,entry.Locator,entry.Category,entry.Export,entry.Row,entry.Field,entry.Context,config.Version,headerHash,hash,relative+"|"+entry.Locator,relative};
                             await (entry.Category=="display"?main:extra).WriteLineAsync(string.Join(",",values.Select(Quote)));
                             if(entry.Category=="display"){records++;if(samples.Count<12)samples.Add(new{asset=relative,table=entry.Export,row=entry.Row,field=entry.Field,source=entry.Source,context=entry.Context});}else{review++;if(entry.Category=="control")controls++;}
                         }
+                        if(coverage!=null){unsupported.Add(coverage);log(relative+": "+coverage.Reason);}
                         files++;
                     }catch(OperationCanceledException){throw;}catch(Exception ex){failures.Add(new{asset=relative,error=ex.Message});log(relative+": "+ex.Message);}
                     if(files%25==0)log($"{files} assets, {records} display texts, {review} review candidates");
                 }
             }
             if(files==0&&failures.Count==0)throw new IOException("No .uasset/.umap files matched the asset filter");
-            var result=new{input,status=failures.Count==0?"complete":"completed_with_errors",output,csv=Path.Combine(output,"Game.structured.csv"),reviewCsv=Path.Combine(output,"Game.structured-review.csv"),records,reviewRecords=review,controlRecords=controls,files,failedAssets=failures,sampleEntries=samples,sourceFilesUnchanged=true,engineVersion=config.Version,textMode="structured"};
+            var result=new{input,status=failures.Count>0?"completed_with_errors":unsupported.Count>0?"completed_with_warnings":"complete",output,csv=Path.Combine(output,"Game.structured.csv"),reviewCsv=Path.Combine(output,"Game.structured-review.csv"),records,reviewRecords=review,controlRecords=controls,files,fullyParsedAssets=files-unsupported.Count,unsupportedAssets=unsupported,failedAssets=failures,sampleEntries=samples,sourceFilesUnchanged=true,engineVersion=config.Version,textMode="structured"};
             await ProjectFiles.Save(Path.Combine(stage,"extraction.json"),result,token);token.ThrowIfCancellationRequested();Directory.Move(stage,output);return result;
         }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
     }

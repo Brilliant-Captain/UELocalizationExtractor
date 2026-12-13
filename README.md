@@ -55,6 +55,7 @@
 - 自动定位可支持的静态文本，保留源文、身份、偏移、来源和校验值。
 - 批量 CSV 回填，验证占位符和原始数据，保存原文件备份。
 - .ufont 独立收集与统一替换，保留原路径和原文件名。
+- 离线字库：内置字形绘制、图集通道匹配和资源重建，无需安装虚幻引擎；支持与译文合包。
 - 中文 / English 即时切换、记住语言选择，内置双语使用说明。
 - 单 EXE 提供 GUI 和 CLI，支持取消与独立结果目录。
 
@@ -64,7 +65,8 @@
 
 - [中文使用说明](docs/guide.zh-CN.md) / [English guide](docs/guide.en.md)
 - [AI 翻译说明](docs/ai-translation.zh-CN.md) / [AI translation guide](docs/ai-translation.en.md)
-  [结构化资产与动态菜单说明](docs/structured-assets.zh-CN.md)
+- [结构化资产与动态菜单说明](docs/structured-assets.zh-CN.md)
+- [离线字库说明](docs/offline-fonts.zh-CN.md)
 - [更新记录](docs/CHANGELOG.md)
 - [从源码构建](docs/build.md)
 - [贡献指南](CONTRIBUTING.md)
