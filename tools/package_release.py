@@ -6,8 +6,8 @@ def package(exe,out):
  version=(ROOT/"VERSION").read_text().strip();out.mkdir(parents=True,exist_ok=True)
  name=f"UELocalizationExtractor-{version}-win-x64.zip";archive=out/name
  members={"UELocalizationExtractor.exe":exe,"启动.cmd":ROOT/"启动.cmd","VERSION":ROOT/"VERSION","tools/launch.ps1":ROOT/"tools/launch.ps1","LICENSE":ROOT/"LICENSE"}
- for name in ["README.md","README.en.md","CONTRIBUTING.md","THIRD_PARTY.md","RAW_TEXT_SIGNATURES.md"]:
-  members[name]=ROOT/name
+ for filename in ["README.md","README.en.md","CONTRIBUTING.md","THIRD_PARTY.md","RAW_TEXT_SIGNATURES.md"]:
+  members[filename]=ROOT/filename
  # Root documentation is shared with the repository; nested working notes are excluded.
  for path in sorted((ROOT/"docs").glob("*.md")):
   members["docs/"+path.name]=path

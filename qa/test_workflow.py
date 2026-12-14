@@ -14,6 +14,12 @@ def font(marker=0):
  b=bytearray(100);struct.pack_into(">IHHHH",b,0,0x10000,4,64,2,0)
  for i,name in enumerate([b"head",b"cmap",b"maxp",b"name"]):struct.pack_into(">4sIII",b,12+16*i,name,0,76+4*i,4)
  b[99]=marker;return bytes(b)
+
+def geometry_font(payload=None):
+ data=font() if payload is None else payload
+ # One face, one glyph; one closing linear edge with one x/y coordinate pair.
+ geometry=struct.pack('<iii',1,0,1)+struct.pack('<iBiiiii',1,4,1,0,1,0,2)+struct.pack('<i',1)+b'\x19'+struct.pack('<ihh',2,10,20)
+ return struct.pack('<i',len(data))+data+geometry
 def pak(path,entries):
  data=b"";rows=[]
  for name,payload in entries:
@@ -109,6 +115,44 @@ class WorkflowTests(unittest.TestCase):
   proc,r=self.project("fontReplace",{"input":str(project),"output":str(self.output),"replacement":str(replacement),"pack":True});self.assertEqual(proc.returncode,0,proc.stderr)
   actual=(self.output/"files/Game/Fonts/Wrapped.ufont").read_bytes();self.assertEqual(struct.unpack_from("<I",actual)[0],len(font(55)));self.assertEqual(actual[4:-4],font(55));self.assertEqual(actual[-4:],bytes(4))
   self.assertEqual(p.read_bytes(),wrapped)
+ def test_ufont_geometry_and_stale_manifest_are_supported(self):
+  original=geometry_font();path=self.input/'Game/Fonts/Geometry.ufont';path.parent.mkdir(parents=True);path.write_bytes(original)
+  project=self.root/'fonts';p,r=self.project('fontCollect',{'input':str(self.input),'output':str(project)});self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['fonts'][0]['supported'])
+  manifest=project/'fonts.json';saved=json.loads(manifest.read_text(encoding='utf-8-sig'));saved['fonts'][0].update(supported=False,format='Unsupported or wrapped font data');manifest.write_text(json.dumps(saved));manifest_before=manifest.read_bytes()
+  p,r=self.project('fontRead',{'input':str(project)});self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['fonts'][0]['supported']);self.assertEqual(manifest.read_bytes(),manifest_before)
+  replacement=self.root/'new.ttf';replacement.write_bytes(font(66))
+  p,r=self.project('fontReplace',{'input':str(project),'output':str(self.output),'replacement':str(replacement),'pack':True});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['geometryCachesCleared'],1)
+  expected=struct.pack('<i',100)+font(66)+bytes(4)
+  self.assertEqual((self.output/'files/Game/Fonts/Geometry.ufont').read_bytes(),expected)
+  self.assertEqual((project/'originals/Game/Fonts/Geometry.ufont').read_bytes(),original);self.assertEqual(manifest.read_bytes(),manifest_before)
+  unpacked=self.root/'unpacked';p=subprocess.run([str(EXE),'--unpack',r['package'],str(unpacked),'--mode','pak'],capture_output=True,text=True,encoding='utf-8',timeout=120);self.assertEqual(p.returncode,0,p.stderr)
+  self.assertEqual((unpacked/'Game/Fonts/Geometry.ufont').read_bytes(),expected)
+ def test_ufont_geometry_input_and_noop_preserve_cache(self):
+  original=geometry_font();path=self.input/'Game/Fonts/Geometry.ufont';path.parent.mkdir(parents=True);path.write_bytes(original)
+  project=self.root/'fonts';p,r=self.project('fontCollect',{'input':str(self.input),'output':str(project)});self.assertEqual(p.returncode,0,p.stderr)
+  replacement=self.root/'replacement.ufont';replacement.write_bytes(original)
+  p,r=self.project('fontReplace',{'input':str(project),'output':str(self.output),'replacement':str(replacement),'pack':False});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['geometryCachesCleared'],0)
+  self.assertEqual((self.output/'files/Game/Fonts/Geometry.ufont').read_bytes(),original)
+  replacement.write_bytes(geometry_font(font(77)))
+  output=self.root/'second';p,r=self.project('fontReplace',{'input':str(project),'output':str(output),'replacement':str(replacement),'pack':False});self.assertEqual(p.returncode,0,p.stderr);self.assertEqual(r['geometryCachesCleared'],1)
+  self.assertEqual((output/'files/Game/Fonts/Geometry.ufont').read_bytes(),struct.pack('<i',100)+font(77)+bytes(4))
+ def test_ufont_invalid_geometry_blocks_forged_supported_flag(self):
+  original=geometry_font();mutations={'truncated':original[:-1],'trailing':original+b'x','empty_trailing':struct.pack('<i',100)+font()+bytes(4)+b'unknown'}
+  for name,at,value in [('faces',104,-1),('face_boolean',108,2),('glyph_count',112,0x7fffffff),('contour_count',121,-1),('contour_start',125,2),('coordinate_length',137,3)]:
+   b=bytearray(original);struct.pack_into('<i',b,at,value);mutations[name]=bytes(b)
+  b=bytearray(original);b[120]=3;mutations['flags']=bytes(b)
+  b=bytearray(original);struct.pack_into('>I',b,24,100);mutations['font_table_escapes_payload']=bytes(b)
+  for name,data in mutations.items():
+   with self.subTest(name=name):
+    source=self.root/name;source.mkdir();path=source/'Game/Fonts/Invalid.ufont';path.parent.mkdir(parents=True);path.write_bytes(data)
+    project=self.root/(name+'.fonts');p,r=self.project('fontCollect',{'input':str(source),'output':str(project)});self.assertEqual(p.returncode,0,p.stderr);self.assertFalse(r['fonts'][0]['supported'])
+    manifest=project/'fonts.json';saved=json.loads(manifest.read_text(encoding='utf-8-sig'));saved['fonts'][0]['supported']=True;manifest.write_text(json.dumps(saved))
+    replacement=self.root/'new.ttf';replacement.write_bytes(font(1));output=self.root/(name+'-output')
+    p,r=self.project('fontReplace',{'input':str(project),'output':str(output),'replacement':str(replacement),'pack':False});self.assertEqual(p.returncode,1);self.assertIn('Invalid.ufont',p.stderr);self.assertFalse(output.exists());self.assertEqual(path.read_bytes(),data)
+ def test_ufont_multiple_geometry_faces(self):
+  one=geometry_font()[108:];data=struct.pack('<i',100)+font()+struct.pack('<i',2)+one+one
+  path=self.input/'Game/Fonts/Multiple.ufont';path.parent.mkdir(parents=True);path.write_bytes(data)
+  p,r=self.project('fontCollect',{'input':str(self.input),'output':str(self.output)});self.assertEqual(p.returncode,0,p.stderr);self.assertTrue(r['fonts'][0]['supported'])
  def test_font_invalid_ttc_and_tampered_original(self):
   config=self.fonts();p,r=self.project("fontCollect",config);self.assertEqual(p.returncode,0,p.stderr)
   replacement=self.root/"collection.ttf";replacement.write_bytes(b"ttcf"+bytes(96))

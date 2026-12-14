@@ -18,7 +18,9 @@ Follow the font resources actually referenced by the widget. Replacing runtime f
 3. Choose a new output directory. Originals remain under `originals`; replacements use `files` with the same relative paths and filenames.
 4. Send the replacement output or its `files` directory to Patch packaging, optionally alongside translated Locres.
 
-Recognized inputs include SFNT/OTF and supported length-wrapped UFONT data. Original font workspaces must go through replacement before being selected for packaging.
+Recognized inputs include SFNT/OTF, length-wrapped UFONT and UFONT with preprocessed glyph geometry. Changing glyph data clears the original font's geometry cache; identical font data preserves the original contents. Original font workspaces must go through replacement before being selected for packaging.
+
+Existing `.fonts` workspaces can be reopened directly. After checking original-file hashes, the application refreshes format recognition using its current support. There is no need to edit `fonts.json` or unpack again. Unknown or incomplete files are listed by path and reason before replacement.
 
 The font replacement page can generate a font PAK. Whether that PAK can load independently depends on the target. When IoStore is required, use Patch packaging to generate a full triple; see [packaging](packaging.en.md).
 

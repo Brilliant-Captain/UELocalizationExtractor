@@ -2,6 +2,12 @@
 
 [中文目录](index.zh-CN.md) · [English index](index.en.md)
 
+## 2.2.1 — 2026-12-14
+
+支持带预处理字形几何数据的 UFONT，替换字体时处理旧几何缓存；旧字体工程自动重新识别格式，错误信息列出具体文件。补齐双语操作与打包维护说明。
+
+Support UFONT with preprocessed glyph geometry and handle outdated geometry caches during replacement. Refresh format recognition in existing font workspaces and identify unsupported files individually. Expand bilingual workflow and packaging documentation.
+
 ## 2.2.0 — 2026-12-13
 
 图片扫描、PNG 导出与回填、纹理格式保留，以及独立或组合图片补丁。

@@ -24,6 +24,10 @@ class DistributionTests(unittest.TestCase):
  def test_portable_zip_contains_launchable_executable(self):
   sys_path=str(ROOT/"tools");import sys;sys.path.insert(0,sys_path);import package_release
   archive=package_release.package(EXE,self.root/"packages")
+  checksums={line.split(None,1)[1].strip():line.split(None,1)[0] for line in (archive.parent/'SHA256SUMS.txt').read_text().splitlines()}
+  self.assertEqual(set(checksums),{EXE.name,archive.name})
+  self.assertEqual(checksums[archive.name],hashlib.sha256(archive.read_bytes()).hexdigest())
+  self.assertEqual(checksums[EXE.name],hashlib.sha256(EXE.read_bytes()).hexdigest())
   folder=self.root/"解压运行 with spaces";folder.mkdir()
   with zipfile.ZipFile(archive) as z:z.extractall(folder)
   self.assertEqual(hashlib.sha256((folder/EXE.name).read_bytes()).hexdigest(),hashlib.sha256(EXE.read_bytes()).hexdigest())
