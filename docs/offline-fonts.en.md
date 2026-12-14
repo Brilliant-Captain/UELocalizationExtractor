@@ -1,5 +1,7 @@
 # Offline fonts
 
+[简体中文](offline-fonts.zh-CN.md) · [Documentation](index.en.md)
+
 Choose **Offline fonts (Font / atlas)** in the font workspace. Glyph rendering, asset rebuilding, and packaging are built in; Unreal Engine and Python are not required.
 
 1. Select the original unpacked assets and engine version. Retain the `Project/Content` hierarchy, or select the `Content` folder directly.
@@ -29,3 +31,5 @@ Outputs contain `originals`, rebuilt `assets`, `atlases` previews (multiple page
 Use **Use for patch packaging** to add the output as additional assets and combine it with translations and runtime fonts. Runtime UFONT replacement and offline font rebuilding remain separate workflows.
 
 For command-line configurations, set `automaticLayout: true` to enable automatic planning. Existing configurations without this field retain their manual settings.
+
+[Packaging and component maintenance](packaging.en.md) · [Troubleshooting](troubleshooting.en.md)

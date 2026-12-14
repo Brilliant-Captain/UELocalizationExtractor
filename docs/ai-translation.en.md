@@ -1,5 +1,7 @@
 # AI translation
 
+[简体中文](ai-translation.zh-CN.md) · [Documentation](index.en.md)
+
 AI Translation creates local projects for source Locres, game background, translation rules, terminology, candidates and resumable jobs. The desktop application sends selected text and context to the provider you configure.
 
 ## Setup
@@ -18,7 +20,7 @@ Endpoint/model profiles save connection settings, model choices, limits and prot
 
 Translation and review prompts have separate global libraries. Select a template and save settings to apply it to the project and use it as the default for new projects. **Save as template** creates a reusable entry. Custom templates can be updated, renamed or deleted; built-ins can be copied. Library changes do not silently replace prompt text already stored in projects.
 
-The built-in Hy-MT English-to-Simplified-Chinese prompt is a translation template, independent of the output protocol. Automatic output is the default for new API profiles. It sends up to three logged, budgeted probe requests, trying JSON Schema, JSON Object and prompt-only output. A valid mapping is cached for seven days per endpoint, model and reasoning configuration. Changing credentials clears detection; Test connection probes again. Explicit format rejection or invalid probe output permits fallback; authentication, network and unrelated parameter errors do not. A successful probe does not guarantee schema enforcement or translation quality. Invalid automatic batches are split while strict local validation remains enabled. Existing manual selections are preserved. JSON Object and JSON Schema require endpoint support; JSON Schema also requires a compatible model. This is a general structured-output capability, not a Hy-MT-specific switch. LM Studio has been verified with JSON Schema. Schema overhead is included in input budgeting, and local validation remains enabled.
+The built-in Hy-MT English-to-Simplified-Chinese prompt is a translation template, independent of the output protocol. Automatic output is the default for new API profiles. It sends up to three logged, budgeted probe requests, trying JSON Schema, JSON Object and prompt-only output. A valid mapping is cached for seven days per endpoint, model and reasoning configuration. Changing credentials clears detection; Test connection probes again. Explicit format rejection or invalid probe output permits fallback; authentication, network and unrelated parameter errors do not. A successful probe does not guarantee schema enforcement or translation quality. Invalid automatic batches are split while strict local validation remains enabled. Existing manual selections are preserved. JSON Object and JSON Schema require endpoint support; JSON Schema also requires a compatible model. This is a general structured-output capability, not a Hy-MT-specific switch. Structured-output support depends on the service version, configuration and selected model. Schema overhead is included in input budgeting, and local validation remains enabled.
 
 For short local translation batches, edit the model defaults in LM Studio: disable **Automatic Optimize Based on Hardware**, set **Context Length** to **8192** and **Max Concurrent Predictions** to **1**, then reload. Save each quantized model file separately. Context caches and concurrency consume memory beyond model weights; request budgets and model-load context are different settings.
 
@@ -64,7 +66,7 @@ Prompts keep stable rules/background prefixes and use compact JSON without empty
 
 New profiles default to automatic budgets; existing profiles retain their manual values. In Batch & cost, choose Automatic and save, or refresh model limits explicitly. Batch, input and output values can be locked separately.
 
-LM Studio v1/v0 and Ollama adapters read loaded context windows, not advertised training maxima. Compatible model catalogs supply context and separate input/output caps, including OpenRouter top-provider metadata. Missing metadata falls back to a dated official-host/model-ID catalog or an explicitly labeled conservative 8192-token estimate. Current official snapshots cover verified GPT-4.1/GPT-4o IDs and selected DeepSeek IDs; third-party aliases are not treated as official endpoints. Optional manual context/output overrides remain bounded by smaller reported limits.
+LM Studio v1/v0 and Ollama adapters read loaded context windows, not advertised training maxima. Compatible model catalogs supply context and separate input/output caps, including OpenRouter top-provider metadata. Missing metadata falls back to a dated official-host/model-ID catalog or an explicitly labeled conservative 8192-token estimate. Current official snapshots cover specific GPT-4.1/GPT-4o IDs and selected DeepSeek IDs; third-party aliases are not treated as official endpoints. Optional manual context/output overrides remain bounded by smaller reported limits.
 
 Local metadata is refreshed after five seconds during active work; cloud metadata is cached for 24 hours. Endpoint/model/reasoning changes invalidate it. Discovery uses metadata reads, not large generation probes.
 

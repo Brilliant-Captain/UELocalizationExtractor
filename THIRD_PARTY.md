@@ -1,4 +1,21 @@
-# Third-party provenance
+# 第三方组件 / Third-party components
+
+[许可范围 / License scope](docs/LICENSE-NOTES.md)
+
+以下组件的版权和许可各自保留，相关声明随程序提供。组件名称、版本、提交标识与原文许可保持原样。
+
+The components below retain their own copyright and licenses. Their notices accompany the application; names, versions, commit identifiers and license texts remain unchanged.
+
+| 用途 / Purpose | 组件 / Components |
+| --- | --- |
+| 文本提取 / Text extraction | UE4TextExtractor, Capstone, ICU |
+| 容器处理 / Containers | retoc, repak, oozextract |
+| 资源编辑 / Asset editing | UE4LocalizationsTool, UAssetAPI, Newtonsoft.Json, ZstdSharp.Port |
+| 图形界面 / Interface | React, shadcn/ui, WebView2 |
+| 项目存储 / Project storage | Microsoft.Data.Sqlite, SQLitePCLRaw, ProtectedData |
+| 纹理编解码 / Textures | BCnEncoder.Net, CommunityToolkit.HighPerformance |
+
+## 来源与许可 / Provenance and licenses
 
 - Extraction core: VD42/UE4TextExtractor, base commit 37991af3c0ec824cac31ce0eba360931707fec8d. Original MIT NON-AI license retained at LICENSE; it is not standard MIT.
 - retoc: vendored 0.1.5 code with UE5.8 extensions and documented integration changes, MIT. The snapshot is not asserted to equal an upstream release commit. See third_party/retoc/WORKBENCH-CHANGES.md.
@@ -10,8 +27,6 @@
 - Microsoft WebView2 SDK: its own license; system Runtime required for GUI.
 - Unreal Engine icon: devicons/devicon unrealengine-original.svg; identifies the target engine, no affiliation with Epic Games.
 - AESDumpster: external website link only. No upstream source/signature/exclusion database is redistributed in this repository. Local scanning uses independently written C7 store decoding and container validation.
-
-QA fixtures are synthetic or supplied by repak's test suite.
 
 ## UE4LocalizationsTool
 

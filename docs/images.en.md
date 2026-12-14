@@ -1,5 +1,7 @@
 # Image localization
 
+[简体中文](images.zh-CN.md) · [Documentation](index.en.md)
+
 The image workbench scans unpacked assets, exports PNGs and rebuilds edited textures in a separate output folder. Unreal Editor and external texture converters are not required.
 
 1. Unpack the assets. In **Image localization**, choose the asset folder and matching engine version. Retain the original project, Content and plugin hierarchy.
@@ -20,3 +22,5 @@ Keep the complete image project, including its original resource snapshots. Each
 - Virtual textures, cubes, arrays, volumes, some legacy offset layouts and custom serialization require separate adapters. Assets with missing companion data are also marked as other layouts.
 - Up to 32 megapixels per image, 10,000 discovered textures and 2,000 exported images per operation. Split large collections into batches.
 - Final placement, material appearance and MOD loading depend on the target application.
+
+[Packaging and component maintenance](packaging.en.md) · [Troubleshooting](troubleshooting.en.md)

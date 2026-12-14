@@ -1,5 +1,7 @@
 # Structured asset text and display mappings
 
+[简体中文](structured-assets.zh-CN.md) · [Documentation](index.en.md)
+
 Open Batch translation and packaging → Processing mode.
 
 Choose an extracted asset root, engine version and new output directory. Preserve the `Project/Content/...` hierarchy. Optional path filters such as `Tables/` or `Widgets/` narrow the scan.
@@ -20,3 +22,5 @@ Outputs contain rebuilt resources, original backups, input worksheets and verifi
 Reading a package header does not prove that its properties and Blueprint bytecode were parsed. Raw exports produce a visible coverage warning. The report lists affected assets, reasons, export counts and sample names under `unsupportedAssets`; `fullyParsedAssets` excludes packages containing raw exports. Unversioned properties generally require matching schema mappings. Zero rows do not prove that an asset has no text.
 
 Use **Extract all text candidates** to collect ordinary dropdown strings in `Game.fixed-text.csv`. These strings have no localization identity and are not included in Locres. They may also be used by comparisons, defaults or network parameters. Runtime enum names, class names and text baked into images need separate handling; a matching Locres phrase does not prove that every display uses that entry.
+
+[Packaging and component maintenance](packaging.en.md) · [Troubleshooting](troubleshooting.en.md)

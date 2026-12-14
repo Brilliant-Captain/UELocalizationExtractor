@@ -1,0 +1,153 @@
+# 命令行参考
+
+[English](cli.en.md) · [文档目录](index.zh-CN.md)
+
+GUI 与命令行共用同一个 EXE。以下 PowerShell 示例从 EXE 所在目录运行；JSON 配置以 UTF-8 保存，示例路径需替换为现有输入与新的独立输出。`UE5_6` 仅为示例版本。
+
+```powershell
+.\UELocalizationExtractor.exe --version
+```
+
+## 容器读取与解包
+
+```powershell
+.\UELocalizationExtractor.exe --inspect-containers "D:/Project/Content/Paks"
+.\UELocalizationExtractor.exe --unpack "D:/Project/Content/Paks" "D:/Localization/Extracted" --version UE5_6
+.\UELocalizationExtractor.exe --unpack "D:/Localization/Translation_P.pak" "D:/Localization/PakFiles" --mode pak
+```
+
+IoStore 输入默认处理同级完整容器目录，保持基础内容、global、补丁和分卷可用。`--mode pak` 只读取指定 PAK，适合普通文件提取，不代表其 IoStore 资源也已处理。可用选项：`--mode auto|pak|directory`、`--version`、`--filter`、`--language en`。加密输入用 `--aes-stdin` 从标准输入提供密钥。
+
+## 批量提取与回填
+
+```powershell
+.\UELocalizationExtractor.exe --project batchExtract extract.json
+.\UELocalizationExtractor.exe --project batchInspect rebuild.json
+.\UELocalizationExtractor.exe --project batchBuild rebuild.json
+```
+
+`extract.json`:
+
+```json
+{
+  "input": "D:/Localization/Extracted",
+  "output": "D:/Localization/Worksheets"
+}
+```
+
+`rebuild.json`:
+
+```json
+{
+  "input": "D:/Localization/Extracted",
+  "csv": "D:/Localization/Worksheets/Game.fixed-text.csv",
+  "output": "D:/Localization/Rebuilt",
+  "textMode": "strings",
+  "version": "UE5_6",
+  "package": "none",
+  "reviewed": true
+}
+```
+
+`reviewed: true` 表示词表中的非键控候选已人工核对用途，应在审阅后设置。`textMode` 可为 `strings`、`structured`、`display-map`；后两种请使用对应流程生成的词表。`package` 可为 `none`、`pak`、`iostore`；需要原容器上下文时填写 `container`。资源筛选使用 `assetFilter`，显示目标使用 `targetAssets`。
+
+## 补丁打包
+
+```powershell
+.\UELocalizationExtractor.exe --project modInspect package.json
+.\UELocalizationExtractor.exe --project modBuild package.json
+```
+
+`package.json`:
+
+```json
+{
+  "fonts": "D:/Localization/ReplacedFonts/files",
+  "locres": "D:/Localization/Translation/Game.locres",
+  "assets": "",
+  "output": "D:/Localization/TranslationPackage",
+  "package": "iostore",
+  "version": "UE5_6",
+  "name": "TranslationFonts_P",
+  "gameRoot": "SampleProject",
+  "culture": "en",
+  "locresName": "Game.locres"
+}
+```
+
+仅打资源包时留空 `fonts`、`locres`，把 `assets` 设为保留项目层级的资源目录；仅打译文时留空 `fonts`、`assets`。`package: "iostore"` 生成同名三件套，三者一起安装。选择 `pak` 前确认目标支持独立 PAK。每次构建使用新输出目录，日常只重建变化的组件。
+
+## 运行时字体
+
+```powershell
+.\UELocalizationExtractor.exe --project fontCollect fonts.json
+.\UELocalizationExtractor.exe --project fontRead fonts.json
+.\UELocalizationExtractor.exe --project fontReplace replacement.json
+```
+
+`fonts.json`:
+
+```json
+{
+  "input": "D:/Localization/Extracted",
+  "output": "D:/Localization/Collected.fonts"
+}
+```
+
+`replacement.json`:
+
+```json
+{
+  "input": "D:/Localization/Collected.fonts",
+  "output": "D:/Localization/ReplacedFonts",
+  "replacement": "D:/Localization/Fonts/Replacement.ttf",
+  "pack": false
+}
+```
+
+将替换结果的 `files` 目录交给补丁打包。离线图集使用独立的 `offlineFontScan`、`offlineFontInspect`、`offlineFontBuild` 操作，配置项见 [离线字库](offline-fonts.zh-CN.md)。
+
+## 文本工作台与格式转换
+
+```powershell
+.\UELocalizationExtractor.exe --text-workbench text.json
+```
+
+`text.json`:
+
+```json
+{
+  "input": "D:/Localization/Translation/Game.locres",
+  "export": {
+    "path": "D:/Localization/Translation/entries.json",
+    "format": "json"
+  }
+}
+```
+
+```powershell
+.\UELocalizationExtractor.exe --translation-format format.json
+```
+
+`format.json`:
+
+```json
+{
+  "mode": "csvToPo",
+  "input": "D:/Localization/Translation/entries.csv",
+  "output": "D:/Localization/Translation/entries.po",
+  "header": "auto",
+  "normalize": true,
+  "csvEncoding": "utf-8"
+}
+```
+
+此处导出 JSON，保留词表身份与哈希。工作台还支持 `output` 另存、`importCsv`、`exportCsv` 和按条目 `id` 的 `edits`。完整编辑语义见 [文本说明](text.zh-CN.md)。
+
+## 扩展静态扫描
+
+```powershell
+.\UELocalizationExtractor.exe "D:/Localization/Extracted" "D:/Localization/Tables/Game.locres" -raw-text-signatures=all -all-uexps --all-strings
+```
+
+`-raw-text-signatures` 扩大带身份布局的扫描范围，`--all-strings` 增加普通字符串候选，两者不是同一种提取。详情见 [签名说明](../RAW_TEXT_SIGNATURES.md)。结构化项目操作通常将结果写到标准输出，将进度或错误写到标准错误；脚本应检查退出码后读取对应输出文件。

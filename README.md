@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="README.en.md">English</a> ·
-  <a href="docs/guide.zh-CN.md">操作说明</a> ·
+  <a href="docs/index.zh-CN.md">操作说明</a> ·
   <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest">下载 Windows 运行包</a> ·
   <a href="https://discord.gg/2cWbAahVsn">Discord</a>
 </p>
@@ -25,55 +25,39 @@
 
 ## 下载与启动
 
-1. 打开 [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest)，下载 **UELocalizationExtractor-版本号-win-x64.zip**。
-2. 将 ZIP 完整解压到一个文件夹。
-3. 双击 **UELocalizationExtractor.exe** 或 **启动.cmd**。
+1. 从 [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest) 下载 `UELocalizationExtractor-版本号-win-x64.zip`。
+2. 完整解压，双击 **UELocalizationExtractor.exe**；也可使用 `启动.cmd`。
+3. 图形界面需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。日常使用无需安装 Python、Rust、Node、.NET SDK 或虚幻引擎编辑器。
 
-运行包已包含程序，日常使用无需安装 Python、Rust、Node 或 .NET SDK。图形界面需要 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。
+GUI 与 CLI 共用一个 EXE。程序会自动释放内置运行组件到本机缓存，无需单独配置解包、字体或纹理工具。提取、编辑和打包可离线使用；在线 AI 翻译访问你配置的模型服务，并按提供商规则计费。
 
-## 使用流程
+GitHub 的 `Source code` 压缩包是源码。需要直接运行时请选择 `win-x64.zip`；源码目录的启动脚本也可联网下载对应版本运行包。
 
-1. **游戏解包**：选择 PAK 或 IoStore 容器，检测 AES 后解包；字体自动收集到同级 .fonts 工程。
-2. **批量回填 → 自动提取全部文本候选**：生成含路径、偏移、原文和文件哈希的 CSV。
-3. **翻译**：填写 CSV 的 translation 列，保留其他列；或在 **AI 翻译** 页载入原文 Locres、简介和规则，使用术语库、旧译文和模型服务完成翻译。
-4. **预检并生成**：批量回填到独立工程，按所选格式输出 PAK 或 IoStore。
+## 按任务使用
 
-有本地化身份的资源、配置和 EXE/DLL 文本分别输出 locres。无键固定文本、相邻 FString 和普通字符串候选输出 CSV。普通字符串可能是内部标识，填写译文前请核对用途。
+| 目标 | 入口 | 操作说明 |
+| --- | --- | --- |
+| 读取 PAK / IoStore、生成待译文本 | 解包、资源提取、批量回填 | [操作指南](docs/guide.zh-CN.md) |
+| 编辑 Locres、复用旧译文、转换词表 | 文本工作台、翻译格式 | [文本编辑与格式](docs/text.zh-CN.md) |
+| 使用模型翻译和管理术语 | AI 翻译 | [AI 翻译](docs/ai-translation.zh-CN.md) |
+| 处理属性、数据表和显示映射 | 批量回填与打包 | [结构化资产](docs/structured-assets.zh-CN.md) |
+| 替换运行时字体或生成离线图集 | 字体工程 | [字体选择](docs/fonts.zh-CN.md) · [离线字库](docs/offline-fonts.zh-CN.md) |
+| 修改图片内的文字 | 图片汉化 | [图片操作](docs/images.zh-CN.md) |
+| 生成安装包并独立维护各组件 | 补丁打包 | [打包与维护](docs/packaging.zh-CN.md) |
 
-## 主要功能
+建议先保留完整容器依赖并解包，再提取和处理文本；按需要补齐字体与图片，最后选择适合目标程序的补丁格式。已拥有译文或替换资源时，可直接进入补丁打包。
 
-- 图片汉化：扫描 Texture2D、预览并导出 PNG，编辑后直接生成替换资源；无需安装虚幻引擎编辑器。详见 [图片汉化说明](docs/images.zh-CN.md)。
+普通字符串候选可能用于标识、比较或参数，不一定是显示文字。静态扫描也不覆盖所有运行时拼接、图片文字和自定义资源布局。详见 [格式与依赖知识](docs/concepts.zh-CN.md) 和 [常见问题](docs/troubleshooting.zh-CN.md)。
 
-- **AI 翻译**：本地项目、简介与规则、术语库、旧译复用、暂停恢复、批量留空/保留原文/重新待译，以及回读验证的 Locres / CSV / 术语报告导出。
-- **软件级模型配置**：模型、接口、密钥和调用参数跨项目恢复；支持推理协议适配、缓存用量、请求日志、五位小数预算与动态批次。详见 [AI 翻译说明](docs/ai-translation.zh-CN.md)。
+## 文档导航
 
-- 文本工作台：直接编辑 Locres / Uasset / Umap，支持查找替换、撤销重做、合并与哈希管理；另存校验后接入补丁打包。
+- [完整中文目录](docs/index.zh-CN.md) · [English documentation](docs/index.en.md)
+- [命令行参考](docs/cli.zh-CN.md) · [容器支持范围](docs/container-support.md)
+- [更新记录](docs/CHANGELOG.md) · [从源码构建](docs/build.md) · [参与维护](CONTRIBUTING.md)
+- [许可范围](docs/LICENSE-NOTES.md) · [第三方组件](THIRD_PARTY.md)
 
-- 补丁打包独立页：合并译文 locres 与替换字体，自动构造游戏目录，生成单 PAK 或 IoStore MOD。
+## 许可与联系
 
-- 独立翻译格式页：CSV 转 PO、Unreal PO 上下文修正，免装 Python。
+项目保留上游 [MIT NON-AI License](LICENSE)，含 AI 训练用途限制，不等同于标准 MIT 或 OSI 认可的许可。依赖组件遵循各自许可。
 
-- PAK / UTOC / UCAS 解包、分卷检查、AES 检测和候选校验。
-- 自动定位可支持的静态文本，保留源文、身份、偏移、来源和校验值。
-- 批量 CSV 回填，验证占位符和原始数据，保存原文件备份。
-- .ufont 独立收集与统一替换，保留原路径和原文件名。
-- 离线字库：内置字形绘制、图集通道匹配和资源重建，无需安装虚幻引擎；支持与译文合包。
-- 中文 / English 即时切换、记住语言选择，内置双语使用说明。
-- 单 EXE 提供 GUI 和 CLI，支持取消与独立结果目录。
-
-静态提取不保证覆盖动态生成文字、图片文字或未知序列化结构。普通候选扫描每文件最多 20,000 条、全局最多 1,000,000 条，达到预算会在报告中注明。回填兼容范围和输出文件见 [操作说明](docs/guide.zh-CN.md)。
-
-## 文档
-
-- [中文使用说明](docs/guide.zh-CN.md) / [English guide](docs/guide.en.md)
-- [AI 翻译说明](docs/ai-translation.zh-CN.md) / [AI translation guide](docs/ai-translation.en.md)
-- [结构化资产与动态菜单说明](docs/structured-assets.zh-CN.md)
-- [离线字库说明](docs/offline-fonts.zh-CN.md)
-- [更新记录](docs/CHANGELOG.md)
-- [从源码构建](docs/build.md)
-- [贡献指南](CONTRIBUTING.md)
-- [许可范围](docs/LICENSE-NOTES.md) / [第三方组件](THIRD_PARTY.md)
-
-本项目保留上游 [MIT NON-AI License](LICENSE)。该许可包含 AI 训练用途限制，不等同于标准 MIT 或 OSI 认可的许可；依赖组件使用各自许可。
-
-QQ 群：1080203709 · B站：https://space.bilibili.com/261836236
+毕星索汉化组 / Bistarso Localization Team · [Discord](https://discord.gg/2cWbAahVsn) · QQ 群：1080203709 · [B站](https://space.bilibili.com/261836236)

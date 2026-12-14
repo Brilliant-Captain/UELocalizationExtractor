@@ -5,10 +5,12 @@ ROOT=Path(__file__).resolve().parents[1]
 def package(exe,out):
  version=(ROOT/"VERSION").read_text().strip();out.mkdir(parents=True,exist_ok=True)
  name=f"UELocalizationExtractor-{version}-win-x64.zip";archive=out/name
- members={"UELocalizationExtractor.exe":exe,"启动.cmd":ROOT/"启动.cmd","VERSION":ROOT/"VERSION","tools/launch.ps1":ROOT/"tools/launch.ps1","README.md":ROOT/"docs/runtime.zh-CN.md","README.en.md":ROOT/"docs/runtime.en.md","LICENSE":ROOT/"LICENSE","THIRD_PARTY.md":ROOT/"THIRD_PARTY.md","docs/guide.zh-CN.md":ROOT/"docs/guide.zh-CN.md","docs/guide.en.md":ROOT/"docs/guide.en.md","docs/ai-translation.zh-CN.md":ROOT/"docs/ai-translation.zh-CN.md","docs/ai-translation.en.md":ROOT/"docs/ai-translation.en.md"}
- for language in ["zh-CN","en"]:members["docs/structured-assets."+language+".md"]=ROOT/("docs/structured-assets."+language+".md")
- for language in ["zh-CN","en"]:members["docs/offline-fonts."+language+".md"]=ROOT/("docs/offline-fonts."+language+".md")
- for language in ['zh-CN','en']:members['docs/images.'+language+'.md']=ROOT/('docs/images.'+language+'.md')
+ members={"UELocalizationExtractor.exe":exe,"启动.cmd":ROOT/"启动.cmd","VERSION":ROOT/"VERSION","tools/launch.ps1":ROOT/"tools/launch.ps1","LICENSE":ROOT/"LICENSE"}
+ for name in ["README.md","README.en.md","CONTRIBUTING.md","THIRD_PARTY.md","RAW_TEXT_SIGNATURES.md"]:
+  members[name]=ROOT/name
+ # Root documentation is shared with the repository; nested working notes are excluded.
+ for path in sorted((ROOT/"docs").glob("*.md")):
+  members["docs/"+path.name]=path
  with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED) as z:
   for member,path in members.items():z.write(path,member)
  with zipfile.ZipFile(archive) as z:

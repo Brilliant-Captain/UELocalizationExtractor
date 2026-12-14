@@ -1,5 +1,7 @@
 # 离线字库
 
+[English](offline-fonts.en.md) · [文档目录](index.zh-CN.md)
+
 在“字体工程”中选择“离线字库（Font / 图集）”。字形绘制、资源重建及打包均由软件内置模块完成，无需安装虚幻引擎或 Python。
 
 1. 选择原始解包资源目录和引擎版本。目录应保留 `Project/Content` 层级，也可直接选择 `Content` 目录。
@@ -29,3 +31,5 @@
 点击“用于补丁打包”可将输出带入“附加资源目录”，再与译文和运行时字体合并。运行时 UFONT 替换与离线字库重建是独立流程，可根据资源类型选择。
 
 命令行配置使用 `automaticLayout: true` 启用自动规划。未指定该项的已有配置继续使用原有手动参数。
+
+[补丁打包与组件维护](packaging.zh-CN.md) · [常见问题](troubleshooting.zh-CN.md)

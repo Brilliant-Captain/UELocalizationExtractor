@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="README.md">简体中文</a> ·
-  <a href="docs/guide.en.md">User guide</a> ·
+  <a href="docs/index.en.md">User guide</a> ·
   <a href="https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest">Download for Windows</a> ·
   <a href="https://discord.gg/2cWbAahVsn">Discord</a>
 </p>
@@ -25,52 +25,39 @@
 
 ## Download and run
 
-1. Open [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest) and download **UELocalizationExtractor-VERSION-win-x64.zip**.
-2. Extract the entire ZIP into a folder.
-3. Double-click **UELocalizationExtractor.exe** or **启动.cmd**.
+1. Download `UELocalizationExtractor-VERSION-win-x64.zip` from [Releases](https://github.com/Brilliant-Captain/UELocalizationExtractor/releases/latest).
+2. Extract the entire archive and double-click **UELocalizationExtractor.exe**, or use `启动.cmd`.
+3. The GUI requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Normal use needs no Python, Rust, Node, .NET SDK or Unreal Editor installation.
 
-The runtime package includes the application. Python, Rust, Node and the .NET SDK are not required. The GUI needs [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+One EXE provides both GUI and CLI. It extracts embedded components into its local cache; separate unpacking, font or texture tools need no setup. Extraction, editing and packaging work offline. Online AI translation uses your configured model service and its billing rules.
 
-GitHub's automatically generated **Source code (zip/tar.gz)** files contain development sources, without a compiled EXE. Starting with 1.9.2, the source archive's launcher can download and verify the matching official runtime. This requires internet access the first time. For offline use, download the win-x64 runtime package.
+GitHub's `Source code` archives contain development sources. Choose `win-x64.zip` to run the application directly. The source launcher can also download its matching runtime version over the internet.
 
-## Workflow
+## Choose a task
 
-1. **Game unpacking:** select PAK or IoStore containers and detect AES requirements. Fonts are collected into a sibling .fonts workspace.
-2. **Batch translation → Extract all text candidates:** generate CSV worksheets with paths, offsets, source text and file hashes.
-3. **Translate:** fill the CSV translation column and preserve other fields, or open source Locres in **AI Translation** with game context, rules, a glossary and an optional previous translation.
-4. **Preflight and generate:** rebuild assets into an independent project and package as PAK or IoStore.
+| Goal | Application page | Instructions |
+| --- | --- | --- |
+| Read PAK / IoStore and extract text | Unpacking, extraction, batch translation | [User guide](docs/guide.en.md) |
+| Edit Locres, reuse translations and convert worksheets | Text workbench, translation formats | [Text and formats](docs/text.en.md) |
+| Translate with a model and manage terminology | AI Translation | [AI translation](docs/ai-translation.en.md) |
+| Work with properties, data tables and display mappings | Batch translation and packaging | [Structured assets](docs/structured-assets.en.md) |
+| Replace runtime fonts or generate offline atlases | Font workspace | [Choosing fonts](docs/fonts.en.md) · [Offline fonts](docs/offline-fonts.en.md) |
+| Edit text drawn into images | Image localization | [Image guide](docs/images.en.md) |
+| Build installable patches and maintain components separately | Patch packaging | [Packaging and maintenance](docs/packaging.en.md) |
 
-Keyed resource, configuration and native text remain in separate locres outputs. Unkeyed FText and ordinary FString candidates go to CSV. Review ordinary strings before translating: some are internal identifiers.
+Start by unpacking with the full container dependency set, then extract and translate text. Add fonts and images as needed, and choose the package format expected by the target application. Existing translations and replacement resources can go straight to Patch packaging.
 
-The single executable supports GUI/CLI, cancellation, source backups, visible AES candidates, bilingual UI and font replacement preserving paths and filenames. Static scanning does not guarantee discovery of runtime-generated text, images or unknown layouts. Ordinary-candidate limits are 20,000 per file and 1,000,000 overall; limits are reported explicitly.
-
-Text workbench: edit Locres / Uasset / Umap, find and replace, undo/redo, merge entries and manage hashes. Saved results are verified by reading back and can be sent to patch packaging. Asset compatibility follows the integrated parser; newer or custom layouts may be unsupported.
-
-## AI translation
-
-Local projects keep source strings, rules, terminology, candidates and resumable jobs together. Providers, model selections, credentials and request limits are application settings shared across projects. The workspace includes bulk actions, explicit intentional blanks, reasoning adapters, cache usage, request logs and verified exports.
-
-Online translation uses your configured API and its billing. Existing local OpenAI-compatible services are supported. Native provider protocols and reasoning capabilities vary by endpoint and model.
+Ordinary string candidates may be identifiers, comparison values or parameters rather than visible text. Static scanning does not cover all generated text, image lettering or custom layouts. Read [Formats and dependencies](docs/concepts.en.md) and [Troubleshooting](docs/troubleshooting.en.md).
 
 ## Documentation
 
-- Image localization: discover and preview Texture2D assets, export PNGs, and rebuild edited images without Unreal Editor. See the [image guide](docs/images.en.md).
+- [Complete English index](docs/index.en.md) · [中文文档目录](docs/index.zh-CN.md)
+- [CLI reference](docs/cli.en.md) · [Container support](docs/container-support.md)
+- [Changelog](docs/CHANGELOG.md) · [Build from source](docs/build.md) · [Contributing](CONTRIBUTING.md)
+- [License scope](docs/LICENSE-NOTES.md) · [Third-party components](THIRD_PARTY.md)
 
-- [User guide](docs/guide.en.md) / [中文使用说明](docs/guide.zh-CN.md)
-- [AI translation guide](docs/ai-translation.en.md) / [AI 翻译说明](docs/ai-translation.zh-CN.md)
-- [Changelog](docs/CHANGELOG.md)
-- [Build from source](docs/build.md)
-- [Contributing](CONTRIBUTING.md)
-- [License scope](docs/LICENSE-NOTES.md) / [Third-party components](THIRD_PARTY.md)
+## License and contact
 
-The inherited [MIT NON-AI License](LICENSE) includes AI-training restrictions. It is not standard MIT or an OSI-approved license. Dependencies retain their own licenses.
+The inherited [MIT NON-AI License](LICENSE) restricts AI-training use. It is not standard MIT or an OSI-approved license. Dependencies retain their own licenses.
 
-Bistarso Localization Team · QQ 1080203709 · https://space.bilibili.com/261836236
-
-Translation formats: a separate page converts UnrealLocres CSV to PO and normalizes Unreal PO contexts, without Python. See the [guide](docs/guide.en.md#translation-formats).
-
-- Separate MOD packaging page combines translated locres and replaced fonts with automatic game paths, as single PAK or IoStore.
-
-[Structured assets and dynamic menus](docs/structured-assets.en.md)
-
-Offline font rendering and rebuilding are built in, without an Unreal Engine installation. See the [offline font guide](docs/offline-fonts.en.md).
+Bistarso Localization Team · [Discord](https://discord.gg/2cWbAahVsn) · QQ: 1080203709 · [Bilibili](https://space.bilibili.com/261836236)

@@ -1,5 +1,7 @@
 # Container formats / 容器格式
 
+[中文目录](index.zh-CN.md) · [English index](index.en.md)
+
 标准 PAK v1–v15 的读取入口覆盖旧索引、v8 两种标准布局、v9 冻结索引、v10 之后的编码与非编码记录、v12 UTF-8 路径、v13 扁平目录和 v14/v15 扩展包尾。压缩方式包括 Zlib、Gzip、Oodle、Zstd 和 LZ4。加密读取支持 AES-ECB 与带 IV 的 AES-CTR，需要提供正确密钥。
 
 Standard PAK v1–v15 readers cover legacy indexes, both standard v8 layouts, frozen v9 indexes, encoded and nonencoded entries, UTF-8 paths, flat directories and extended trailers. Compression includes Zlib, Gzip, Oodle, Zstd and LZ4. AES-ECB and AES-CTR archives require the correct key.
