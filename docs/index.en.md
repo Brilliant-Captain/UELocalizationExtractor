@@ -28,3 +28,5 @@
 [Changelog](CHANGELOG.md) · [Source build](build.md) · [Contributing](../CONTRIBUTING.md) · [License scope](LICENSE-NOTES.md) · [Third-party components](../THIRD_PARTY.md)
 
 Examples use `SampleProject` as the project root. Preserve the actual resource names, paths, culture directory and engine version when adapting them.
+
+[Audio localization](audio.en.md) · [Native MOD encryption](protection.en.md)

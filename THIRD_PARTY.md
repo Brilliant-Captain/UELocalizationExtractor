@@ -44,3 +44,7 @@ UAssetAPI 1.1.0 (MIT, atenfyr), Newtonsoft.Json 13.0.3 (MIT, James Newton-King),
 ## Texture encoding
 
 BCnEncoder.Net 2.2.1 (Nominom, MIT OR Unlicense; source commit 7173400b43f18e646ba6dc924a070296638b2d9e) and CommunityToolkit.HighPerformance 8.4.0 (MIT, .NET Foundation and contributors) provide managed texture block encoding and decoding. Notices are embedded under `licenses/textures`.
+
+## Audio codec
+
+The Windows x64 Bink Audio adapter uses the SDK supplied with Unreal Engine 5.6. Copyright Epic Games, Inc. All Rights Reserved. It retains the applicable Unreal Engine license terms and is not relicensed under this project’s license. See `third_party/audio/NOTICE.txt`; the notice is embedded in the executable payload.

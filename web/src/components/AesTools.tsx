@@ -32,7 +32,7 @@ export function AesTools({containers,mode,disabled,onUse}:{containers:string;mod
  <div className="flex flex-wrap gap-2 mt-3"><Button id="scan-aes" size="sm" variant="outline" disabled={disabled||busy||!path.trim()} onClick={()=>send({type:"scanAes",path,containers,mode})}><Search size={13}/>{t("扫描本地 AES")}</Button><Button id="cancel-aes" size="sm" variant="outline" disabled={!busy} onClick={()=>send({type:"cancel"})}><Square size={11}/>{t("取消")}</Button></div>
  {busy&&<p id="aes-progress" className="help">{progress?.stage==="validating"?t("正在校验候选密钥"):t("正在扫描本地程序")} {progress&&<span className="mono">{progress.stage==="validating"?progress.completed+"/"+progress.total:Math.min(100,100*progress.completed/Math.max(1,progress.total)).toFixed(1)+"%"}</span>}</p>}
  {error&&<p id="aes-scan-error" className="error text-xs mt-3 break-all whitespace-pre-wrap">{t(error)}</p>}
- {result&&<div id="aes-result" className="mt-3"><p className="help">{t("候选数量")}：{result.candidates.length} · {result.elapsedSeconds.toFixed(1)} s</p>{result.validationNote&&<p className="help">{result.validationNote}</p>}
+ {result&&<div id="aes-result" className="mt-3"><p className="help">{t("候选数量")}：{result.candidates.length} · {result.elapsedSeconds.toFixed(1)} s</p>{result.validationNote&&<p className="help">{t(result.validationNote)}</p>}
  {result.truncated&&<p className="help">{t("候选达到 256 项上限，扫描已停止；这不是完整扫描结果。")}</p>}
  {result.validationLimited&&<p className="help">{t("自动校验仅处理前 32 个候选，其余保持未验证。")}</p>}
  {result.candidates.length===0&&<p className="help">{t("未找到符合特征的候选，可使用下方网站查询。")}</p>}

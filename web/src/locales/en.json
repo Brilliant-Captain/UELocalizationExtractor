@@ -787,5 +787,21 @@
   "正在加载图片预览": "Loading image preview",
   "预览最长边为 1600 像素，导出的 PNG 保持原图分辨率。": "Previews are limited to 1600 pixels on the longest edge. Exported PNGs retain the original resolution.",
   "目录中出现相同资源路径，请选择单个解包目录。": "Duplicate mounted asset paths. Choose a single unpacked directory.",
-  "导入全部文本": "Import all text"
+  "导入全部文本": "Import all text",
+  "音频汉化": "Audio localization",
+  "打包来源": "Packaging source",
+  "译文、字体与资源": "Translations, fonts and assets",
+  "已有 MOD（例如音频输出）": "Existing MOD (such as audio output)",
+  "已有 MOD 目录": "Existing MOD folder",
+  "选择音频生成的 mod 目录，或其上级输出目录": "Choose the audio mod folder or its parent output folder",
+  "保留原 MOD 的容器结构和文件名，仅复制到新输出目录并按需加密。": "Preserve the container structure and filenames; copy to a new output folder and optionally encrypt.",
+  "音频库与原生加密": "Audio library and native encryption",
+  "选择已解包目录或原容器，扫描音频库，在列表中试听原声、指定 WAV 或批量匹配配音。": "Choose an unpacked folder or original container, scan the library, listen to originals and assign or batch-match WAV replacements.",
+  "音频输出交给补丁打包统一设置加密；客户端需要预先注册匹配的 AES 密钥和 GUID，生成新密钥不会自动配置游戏。": "Send audio output to packaging for encryption. The client must already register the matching AES key and GUID; generating a key does not configure the game.",
+  "补丁内容与原生加密": "Patch contents and native encryption",
+  "容器文件": "Container files",
+  "显示前 100 项，完整清单随输出保存。": "Showing the first 100 items; the complete manifest accompanies the output.",
+  "密钥识别完成": "Client key detected",
+  "请选择已验证配置": "Choose a validated profile",
+  "未找到已验证密钥": "No validated key found"
 }

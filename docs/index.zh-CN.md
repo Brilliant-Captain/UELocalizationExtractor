@@ -28,3 +28,5 @@
 [更新记录](CHANGELOG.md) · [源码构建](build.md) · [贡献指南](../CONTRIBUTING.md) · [许可范围](LICENSE-NOTES.md) · [第三方组件](../THIRD_PARTY.md)
 
 示例使用 `SampleProject` 作为项目顶层名。实际使用时保留目标资源的名称、路径、语言目录与引擎版本。
+
+[音频替换汉化](audio.zh-CN.md) · [MOD 原生加密](protection.zh-CN.md)

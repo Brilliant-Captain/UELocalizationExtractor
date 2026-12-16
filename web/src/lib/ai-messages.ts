@@ -49,6 +49,13 @@ const zh:Record<string,string>={
 };
 const http:Record<string,string>={'400':'请求参数不被接受，请检查模型、输出上限和 JSON 模式。','401':'认证失败，请检查 API 密钥。','403':'访问被拒绝，请检查模型权限及接口地址。','404':'接口或模型不存在，请检查地址和模型名。','429':'请求频率或额度已达限制，请检查提供商配额后继续。'};
 export function aiMessage(value:string|undefined,language:string):string {
+ const probes=value?.split(/;\s*/).map(part=>/^(json_schema|json_object|prompt):(validated|unsupported|invalid_output)$/.exec(part));
+ if(probes?.length&&probes.every(Boolean)){
+  const formats:Record<string,[string,string]>={json_schema:['JSON Schema','JSON Schema'],json_object:['JSON 对象','JSON object'],prompt:['仅提示词','Prompt only']};
+  const states:Record<string,[string,string]>={validated:['已通过','validated'],unsupported:['接口未支持','unsupported'],invalid_output:['返回格式不符','invalid output']};
+  const index=language==='en'?1:0;return probes.map(p=>formats[p![1]][index]+' · '+states[p![2]][index]).join('；');
+ }
+
  if(value?.startsWith('operation.')){const names:Record<string,[string,string]>={validation:['正在保存校验设置','Saving validation settings'],accept:['正在校验并采用译文','Checking and accepting translations'],setTermStatus:['正在保存术语状态','Saving glossary statuses'],adoptTerms:['正在导入术语','Importing glossary'],importTerms:['正在读取术语','Reading glossary'],deleteTerms:['正在删除所选术语','Deleting selected terms'],export:['正在导出译文','Exporting translations'],exportTerms:['正在导出术语','Exporting glossary'],undo:['正在撤销修改','Undoing changes'],open:['正在打开项目','Opening project'],create:['正在创建项目','Creating project'],settings:['正在保存设置','Saving settings'],updateSource:['正在更新原文','Updating source'],reuse:['正在复用译文','Reusing translations'],extractTerms:['正在提取术语','Extracting terminology'],run:['正在处理翻译任务','Processing translations']};const name=names[value.slice(10)]||['正在处理项目操作','Processing project operation'];return name[language==='en'?1:0];}
  if(!value)return '';if(language==='en')return ({'batch.automatic':'Automatic batching','batch.configured':'Configured batch limit','batch.input':'Input capacity','batch.output':'Output capacity','batch.adaptive':'Adaptive recovery','batch.remaining':'Remaining entries'} as Record<string,string>)[value]||translate('en',value);if(zh[value])return zh[value];
  let accepted=value.match(/^Accepted translations: (\d+); remaining review: (\d+)$/);if(accepted)return `已采用 ${accepted[1]} 条译文，仍有 ${accepted[2]} 条待复核。`;

@@ -16,6 +16,11 @@ if not (r / 'web/dist/index.html').is_file():
 engine, crt = Path(a.engine), Path(a.crt)
 files = {'engine/UELocalizationExtractor.Core.exe': engine, 'engine/capstone.dll':r/'third_party/capstone/capstone.dll', 'licenses/capstone-LICENSE.TXT':r/'third_party/capstone/LICENSE.TXT'}
 files['unpack/retoc.exe']=Path(a.unpack)
+codec=r/'third_party/audio/BinkAudioCodec.dll'
+if hashlib.sha256(codec.read_bytes()).hexdigest()!='4d52a085e7b2aebf48431cd4ecd1904ae8b560aa751d723b044a9a64b3aaca1b':raise SystemExit('Audio codec checksum mismatch.')
+files['audio/BinkAudioCodec.dll']=codec
+files['licenses/audio/NOTICE.txt']=r/'third_party/audio/NOTICE.txt'
+
 for f in (r/'third_party/unpack-licenses').rglob('*'):
     if f.is_file(): files['licenses/unpack/'+f.relative_to(r/'third_party/unpack-licenses').as_posix()]=f
 for f in (r/'third_party/ai-licenses').glob('*'):

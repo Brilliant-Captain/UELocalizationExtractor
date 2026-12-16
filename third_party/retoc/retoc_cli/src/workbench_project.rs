@@ -127,22 +127,28 @@ fn perform(args:Rebuild)->Result<()>{
 pub fn rebuild(a:Rebuild,_:Arc<Config>)->Result<()>{perform(a)}
 
 #[derive(Parser,Debug)]
-pub struct Pack { input:PathBuf, output:PathBuf, #[arg(long,default_value="V11")] version:repak::Version }
+pub struct Pack { input:PathBuf, output:PathBuf, #[arg(long,default_value="V11")] version:repak::Version, #[arg(long)] encrypt:bool, #[arg(long,default_value="00000000000000000000000000000000")] key_guid:String }
 fn files(root:&Path,dir:&Path,out:&mut Vec<(String,PathBuf)>)->Result<()>{
  for e in std::fs::read_dir(dir)?{let e=e?;let p=e.path();let m=e.file_type()?;
   if m.is_symlink(){bail!("Linked input file");}
   if m.is_dir(){files(root,&p,out)?;}else if m.is_file(){let name=p.strip_prefix(root)?.to_string_lossy().replace('\\',"/");workbench_relative_path(&name)?;out.push((name,p));}
  }Ok(())
 }
-pub fn pack(a:Pack,_:Arc<Config>)->Result<()>{
+pub fn pack(a:Pack,config:Arc<Config>)->Result<()>{
  if a.output.exists(){bail!("PAK output already exists");}
  let mut plan=Vec::new();files(&a.input,&a.input,&mut plan)?;plan.sort();
- let mut writer=repak::PakBuilder::new().writer(BufWriter::new(std::fs::File::create(&a.output)?),a.version,"../../../".to_owned(),None);
+ let key=if a.encrypt {Some(config.aes_keys.values().next().context("AES key required on stdin")?.0.clone())}else{None};
+ let guid=crate::workbench_audio::guid(&a.key_guid)?;
+ let mut builder=repak::PakBuilder::new();if let Some(k)=&key {builder=builder.key(k.clone());}
+ let mut writer=builder.writer(BufWriter::new(std::fs::File::create(&a.output)?),a.version,"../../../".to_owned(),None);
+ if a.encrypt {writer=writer.with_encryption(guid)?;}
+
  for (name,path) in &plan{writer.write_file(name,false,std::fs::read(path)?)?;}writer.write_index()?.flush()?;
- let mut file=BufReader::new(std::fs::File::open(&a.output)?);let pak=repak::PakBuilder::new().reader(&mut file)?;
+ let mut file=BufReader::new(std::fs::File::open(&a.output)?);let mut builder=repak::PakBuilder::new();if let Some(k)=&key {builder=builder.key(k.clone());}let pak=builder.reader(&mut file)?;
+ if pak.encrypted_index()!=a.encrypt||a.encrypt&&pak.encrypted_files().len()!=plan.len(){bail!("PAK encryption coverage differs");}
  if pak.files().len()!=plan.len(){bail!("PAK file count differs");}
  for (name,path) in &plan {if pak.get(name,&mut file)?!=std::fs::read(path)?{bail!("PAK readback differs");}}
- println!("{}",serde_json::json!({"files":plan.len(),"readbackVerified":true}));Ok(())
+ println!("{}",serde_json::json!({"files":plan.len(),"encrypted":a.encrypt,"readbackVerified":true}));Ok(())
 }
 
 
@@ -154,7 +160,8 @@ pub fn zen_pack(a:ZenPack,config:Arc<Config>)->Result<()>{
  let source=iostore::open(&a.source,config)?;
  let version=source.container_file_version().context("missing TOC version")?;
  let hv=source.container_header_version().context("missing container header version")?;
- let mut plan=Vec::new();files(&a.input,&a.input,&mut plan)?;if plan.is_empty(){bail!("No Zen assets");}
+ let mut plan=Vec::new();files(&a.input,&a.input,&mut plan)?;let all_paths:std::collections::HashSet<_>=plan.iter().map(|(n,_)|n.clone()).collect();plan.retain(|(n,_)|n.ends_with(".uasset")||n.ends_with(".umap"));if plan.is_empty(){bail!("No Zen assets");}
+ let mut used_paths=std::collections::HashSet::new();
  let path_map:std::collections::HashMap<_,_>=source.chunks().filter_map(|c|c.path().map(|p|(p.trim_start_matches("../../../").to_owned(),c))).collect();
  let mut writer=IoStoreWriter::new(&a.output,version,Some(hv),"../../../".into())?;
  let mut expected=Vec::new();
@@ -166,15 +173,23 @@ pub fn zen_pack(a:ZenPack,config:Arc<Config>)->Result<()>{
   let original=std::fs::read(a.originals.join(workbench_relative_path(name)?))?;
   if chunk.read()?!=original{bail!("Original container differs from project input: {name}");}
   let store=chunk.container().package_store_entry(retoc::FPackageId(chunk.id().get_chunk_id())).context("Missing original dependencies")?;
+  used_paths.insert(name.clone());
   let bytes=std::fs::read(file)?;
   writer.write_package_chunk(chunk.id(),Some(UEPath::new(&format!("../../../{name}"))),&bytes,&store)?;
   expected.push((chunk.id(),bytes,Some(store.clone())));
   // Preserve all payload companions for this package from the source container.
   for companion in chunk.container().chunks().filter(|c|c.id().get_chunk_id()==chunk.id().get_chunk_id()&&c.id()!=chunk.id()){
-   let bytes=companion.read()?;let path=companion.path();writer.write_chunk(companion.id(),path.as_deref().map(UEPath::new),&bytes)?;
+   let original=companion.read()?;let path=companion.path();let mut bytes=original.clone();
+   if let Some(p)=&path {let name=p.trim_start_matches("../../../");if all_paths.contains(name){
+    let relative=workbench_relative_path(name)?;
+    if std::fs::read(a.originals.join(&relative))?!=original {bail!("Original companion changed: {name}");}
+    bytes=std::fs::read(a.input.join(relative))?;used_paths.insert(name.to_owned());
+   }}
+   writer.write_chunk(companion.id(),path.as_deref().map(UEPath::new),&bytes)?;
    expected.push((companion.id(),bytes,None));
   }
  }
+ if used_paths!=all_paths {bail!("Unmatched replacement companion");}
  writer.finalize()?;
  let result=iostore::open(&a.output,Arc::new(Config::default()))?;
  for (id,bytes,store) in expected{

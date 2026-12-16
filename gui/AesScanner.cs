@@ -90,7 +90,7 @@ internal static class AesScanner {
         double sum=0;foreach(var n in frequency)if(n>0){double p=(double)n/key.Length;sum-=p*Math.Log2(p);}
         return sum;
     }
-    private static AesScanResult Scan(string input,Action<AesProgress>? progress,CancellationToken token) {
+    internal static AesScanResult Scan(string input,Action<AesProgress>? progress,CancellationToken token) {
         token.ThrowIfCancellationRequested();var path=Path.GetFullPath(input);
         if(!File.Exists(path))throw new FileNotFoundException(Say("请选择存在的游戏 EXE/DLL。","Choose an existing game EXE/DLL."));
         using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,Block,FileOptions.SequentialScan);

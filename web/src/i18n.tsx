@@ -17,12 +17,17 @@ const templates=Object.fromEntries(Object.entries(dictionaries).map(([language,d
  }).sort((a,b)=>b.specificity-a.specificity)])) as Record<Language,{pattern:RegExp;names:string[];target:string;specificity:number}[]>;
 export function translate(language:Language,key:string,values:Variables={}){
  const dictionary=dictionaries[language];
- const direct=(s:string)=>{
+ const direct=(s:string,depth=0):string=>{
+  const spacing=/^(\s+)(\S[\s\S]*)$/.exec(s);if(spacing&&depth<4)return spacing[1]+direct(spacing[2],depth+1);
+  const wrapper=prefixes[language].find(k=>/^(ERROR|Error|错误|Unpack backend validation or processing failed|解包引擎检测或处理失败)[:：]\s*$/.test(k)&&s.startsWith(k));
+  if(wrapper&&depth<4)return dictionary[wrapper].replace(/\\n/g,"\n")+direct(s.slice(wrapper.length),depth+1);
+  const file=/^(.*\.(?:uasset|umap|uexp|ubulk|wav|ogg|mp3|flac|binka|csv|json|pak|utoc|ucas))(:\s+|：)(.+)$/i.exec(s);
+  if(file&&depth<4)return file[1]+file[2]+direct(file[3],depth+1);
   if(dictionary[s])return dictionary[s].replace(/\\n/g,"\n");
   for(const template of templates[language]){const match=template.pattern.exec(s);if(match)return template.target.replace(/\\n/g,"\n").replace(/\{(\w+)\}/g,(token,name)=>{const i=template.names.indexOf(name);return i<0?token:match[i+1]});}
-  const prefix=prefixes[language].find(k=>s.startsWith(k)&&(/[:：]$/.test(k)||/^[\s:：—(]/.test(s.slice(k.length))));return prefix?dictionary[prefix].replace(/\\n/g,"\n")+s.slice(prefix.length):s;
+  const prefix=prefixes[language].find(k=>s.startsWith(k)&&(/[:：\s]$/.test(k)||/^[\s:：—(]/.test(s.slice(k.length))));if(!prefix)return s;const tail=s.slice(prefix.length);const nested=/^(ERROR|Error|错误|Unpack backend validation or processing failed|解包引擎检测或处理失败)[:：]\s*$/.test(prefix);return dictionary[prefix].replace(/\\n/g,"\n")+(nested&&depth<4?direct(tail,depth+1):tail);
  };
- const line=(s:string)=>{const result=direct(s);if(result!==s)return result;const asset=/^(.*\.(?:uasset|umap))(:\s+|：)(.+)$/i.exec(s);return asset?asset[1]+asset[2]+direct(asset[3]):s;};
+ const line=(s:string)=>{const result=direct(s);if(result!==s)return result;const asset=/^(.*\.(?:uasset|umap|uexp|ubulk|wav|ogg|mp3|flac|binka|csv|json|pak|utoc|ucas))(:\s+|：)(.+)$/i.exec(s);return asset?asset[1]+asset[2]+direct(asset[3]):s;};
  let value=key.split('\n').map(line).join('\n');
  if(key.startsWith("skipped: "))value=language==="en"?key:"已跳过："+key.slice(9);
  return value.replace(/\{(\w+)\}/g,(match,k)=>values[k]===undefined?match:String(values[k]));

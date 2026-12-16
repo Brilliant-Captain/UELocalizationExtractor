@@ -20,6 +20,7 @@ pub struct IoStoreWriter {
     cas_stream: BufWriter<fs::File>,
     toc: Toc,
     container_header: Option<FIoContainerHeader>,
+    encryption:Option<(crate::AesKey,crate::FGuid)>,
 }
 
 impl IoStoreWriter {
@@ -44,8 +45,10 @@ impl IoStoreWriter {
             cas_stream,
             toc,
             container_header,
+            encryption:None,
         })
     }
+    pub fn with_encryption(mut self,key:crate::AesKey,guid:crate::FGuid)->Self {self.encryption=Some((key,guid));self}
     pub fn write_chunk_raw(&mut self, chunk_id_raw: FIoChunkIdRaw, path: Option<&UEPath>, data: &[u8]) -> Result<()> {
         self.write_chunk(FIoChunkId::from_raw(chunk_id_raw, self.toc.version), path, data)
     }
@@ -62,13 +65,18 @@ impl IoStoreWriter {
 
         let mut hasher = blake3::Hasher::new();
         for block in data.chunks(self.toc.compression_block_size as usize) {
-            self.cas_stream.write_all(block)?;
+            let stored=if let Some((key,_))=&self.encryption {
+                use aes::cipher::BlockEncrypt;
+                let mut bytes=block.to_vec();bytes.resize(align_usize(bytes.len(),16),0);
+                for item in bytes.chunks_exact_mut(16){key.0.encrypt_block(aes::Block::from_mut_slice(item));}
+                self.cas_stream.write_all(&bytes)?;bytes.len()
+            }else{self.cas_stream.write_all(block)?;block.len()};
             hasher.update(block);
             let compressed_size = block.len() as u32;
             let uncompressed_size = block.len() as u32;
             let compression_method_index = 0; // "None"
             self.toc.compression_blocks.push(FIoStoreTocCompressedBlockEntry::new(offset, compressed_size, uncompressed_size, compression_method_index));
-            offset += compressed_size as u64;
+            offset += stored as u64;
         }
         let hash = hasher.finalize();
         let meta = FIoStoreTocEntryMeta {
@@ -118,7 +126,8 @@ impl IoStoreWriter {
             let chunk_id = FIoChunkId::create(container_header.container_id.0, 0, EIoChunkType::ContainerHeader);
             self.write_chunk(chunk_id, None, &chunk_buffer)?;
         }
-        self.toc_stream.ser(&self.toc)?;
+        if let Some((key,guid))=&self.encryption {self.toc.ser_protected(&mut self.toc_stream,Some(key),*guid)?;}else{self.toc_stream.ser(&self.toc)?;}
+        self.toc_stream.flush()?;self.cas_stream.flush()?;
         Ok(())
     }
 }

@@ -61,3 +61,7 @@ Ordinary string candidates may be identifiers, comparison values or parameters r
 The inherited [MIT NON-AI License](LICENSE) restricts AI-training use. It is not standard MIT or an OSI-approved license. Dependencies retain their own licenses.
 
 Bistarso Localization Team · [Discord](https://discord.gg/2cWbAahVsn) · QQ: 1080203709 · [Bilibili](https://space.bilibili.com/261836236)
+
+## Audio and native encryption
+
+Built-in WAV-to-Bink replacement and IoStore mods, with native PAK / IoStore AES-256 encryption. See [audio](docs/audio.en.md) and [encryption](docs/protection.en.md).

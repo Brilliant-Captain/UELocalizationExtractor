@@ -20,7 +20,7 @@ public partial class MainWindow {
             async Task Wait(string js){for(int i=0;i<500;i++){if(JsonSerializer.Deserialize<bool>(await Browser.ExecuteScriptAsync(js)))return;await Task.Delay(25);}throw new TimeoutException(js);}
             async Task<string> Value(string selector)=>JsonSerializer.Deserialize<string>(await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(selector)+").value"))??"";
             async Task Set(string selector,string value,string kind="HTMLInputElement")=>await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector("+JsonSerializer.Serialize(selector)+");Object.getOwnPropertyDescriptor("+kind+".prototype,'value').set.call(n,"+JsonSerializer.Serialize(value)+");n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));})()");
-            async Task Page(string name){await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(name=="extract"?".sidebar .nav":"#"+name+"-navigation")+").click()");await Task.Delay(50);}
+            async Task Page(string name){await Browser.ExecuteScriptAsync("document.querySelector("+JsonSerializer.Serialize(name=="extract"?"#extract-navigation":"#"+name+"-navigation")+").click()");await Task.Delay(50);}
             async Task Drop(string selector,string path) {
                 await Browser.ExecuteScriptAsync("(()=>{document.querySelector('#path-smoke-file')?.remove();const n=document.createElement('input');n.type='file';n.id='path-smoke-file';n.style.display='none';document.body.appendChild(n);})()");
                 using var document=JsonDocument.Parse(await Browser.CoreWebView2.CallDevToolsProtocolMethodAsync("DOM.getDocument","{}"));
@@ -37,8 +37,8 @@ public partial class MainWindow {
             File.Copy(_args[1],Path.Combine(single,"Game.locres"),true);
             var original=TextWorkbench.Open(_args[1]);original.Export(text,"txt");
             await Task.Delay(200);
-            string navigation=JsonSerializer.Deserialize<string>(await Browser.ExecuteScriptAsync("JSON.stringify([...document.querySelectorAll('.sidebar .nav')].slice(0,10).map(n=>n.textContent.trim()))"))??"";
-            if(navigation!=JsonSerializer.Serialize(new[]{"资源提取","游戏解包","图片汉化","字体工程","批量回填","补丁打包","翻译格式","AI 翻译","文本工作台","结果与冲突"},new JsonSerializerOptions{Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping}))throw new IOException("Navigation order mismatch: "+navigation);
+            string navigation=JsonSerializer.Deserialize<string>(await Browser.ExecuteScriptAsync("JSON.stringify([...document.querySelectorAll('.sidebar .nav')].slice(0,11).map(n=>n.textContent.trim()))"))??"";
+            if(navigation!=JsonSerializer.Serialize(new[]{"游戏解包","字体工程","资源提取","补丁打包","图片汉化","音频汉化","批量回填","翻译格式","AI 翻译","文本工作台","结果与冲突"},new JsonSerializerOptions{Encoder=System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping}))throw new IOException("Navigation order mismatch: "+navigation);
             await CheckPath("#input",folder,folder);await CheckPath("#input",program,folder);
             await CheckPath("#output",output,Path.Combine(output,"Game.locres"));await CheckPath("#native-file",program,program);await CheckPath("#baseline",single,Path.Combine(single,"Game.locres"));
             await Page("unpack");await CheckPath("#unpack-input",folder,folder);await CheckPath("#unpack-input",pak,pak);await CheckPath("#unpack-output",output,output);

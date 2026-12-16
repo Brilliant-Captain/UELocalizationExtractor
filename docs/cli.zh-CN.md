@@ -170,3 +170,29 @@ IoStore 输入默认处理同级完整容器目录，保持基础内容、global
 `--ai-usage PROJECT` 接受工程目录或 `project.db`，返回 `usage`（全部历史）和 `runUsage`（本轮）；可用 `--run RUN_ID` 指定轮次。`--ai-translation` 的 JSON 输出也包含这两个字段。
 
 Locres、Uasset、Umap 或 AI 工程可以拖到 EXE 打开；`--gui PATH` 也可打开同一输入。`--cli --help` 保留原生提取器帮助。
+
+## 音频替换与原生加密
+
+```powershell
+./UELocalizationExtractor.exe --project audioInspect audio.json
+./UELocalizationExtractor.exe --project audioBuild audio.json
+```
+
+`audio.json`:
+
+```json
+{
+  "input": "D:/Project/Content/Paks/Main.utoc",
+  "waves": "D:/Localization/Voices",
+  "output": "D:/Localization/AudioMod",
+  "name": "LocalizedAudio_P",
+  "prefix": "",
+  "encryption": "none"
+}
+```
+
+音频流程支持 `audioInspect`、`audioBuild` 和 `audioPreview`。加密参数及标准输入密钥选项见 [原生加密](protection.zh-CN.md)。
+
+## 音频库 CLI
+
+`audioScan` 使用 `library` 指定已解包目录或 UTOC，返回 `catalog` 路径及条目 ID。`audioListen` 使用 `catalog` 与 `selected` 试听原声，返回 MIME 与 Base64 音频。`audioMatch` 使用 `catalog` 与 `waves` 批量匹配，返回 `picks`。将这些 `picks` 与 `catalog`、原始容器 `input`、新目录 `output` 交给 `audioInspect` / `audioBuild` 完成回填。需要加密时，用 `modBuild` 的 `packages` 指向音频输出的 `mod` 目录，在新输出目录完成统一加密。

@@ -7,7 +7,7 @@ internal record PathDropRequest(string Target="",string Current="",string Mode="
 internal static class PathDrops {
     private static IOException Error(string zh,string en)=>new(UiLanguage.Pick(zh,en));
     internal static string ProjectOutput(string parent,string kind,string field) {
-        string prefix=field=="extractOutput"?"TranslationTables-":kind=="batch"?"TranslationProject-":kind=="mod"?"ModPatch-":kind=="texture"?"ImageOutput-":"FontOutput-";
+        string prefix=field=="extractOutput"?"TranslationTables-":kind=="batch"?"TranslationProject-":kind=="mod"?"ModPatch-":kind=="texture"?"ImageOutput-":kind=="audio"?"AudioOutput-":"FontOutput-";
         string name=Path.Combine(parent,prefix+DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")),path=name;
         for(int n=2;Directory.Exists(path)||File.Exists(path);n++)path=name+"-"+n;
         return path;
@@ -28,6 +28,14 @@ internal static class PathDrops {
         }
         switch(request.Target) {
             case "texture.input":case "texture.workspace":case "scan.input":case "unpack.output":case "batch.input":case "batch.container":case "font.input":case "mod.fonts":case "mod.assets":return Folder();
+            case "mod.keyExe":return FileOf(".exe");
+            case "mod.keyReference":return directory?path:FileOf(".pak",".utoc");
+            case "mod.packages":return Folder();
+            case "audio.library":return directory?path:FileOf(".utoc");
+            case "audio.replacement":return FileOf(".wav");
+            case "audio.input":return directory?path:FileOf(".utoc");
+            case "audio.waves":if(!directory)throw Error("请选择 WAV 目录。","Choose a WAV folder.");return path;
+            case "audio.output":return ProjectOutput(Folder(),"audio","output");
             case "font.textFile":return FileOf(".locres",".csv",".txt");
             case "texture.output":case "batch.output":case "batch.extractOutput":case "font.output":case "mod.output":
                 var parts=request.Target.Split('.');return ProjectOutput(Folder(),parts[0],parts[1]);
@@ -93,6 +101,7 @@ public partial class MainWindow {
             else if(request.Target.StartsWith("translation."))Send(new{type="translationPicked",field=request.Target[12..],path});
             else if(request.Target=="text.reference"){_textMerge=path;_textPlan=null;Send(new{type="textMergeFile",path});}
             else if(request.Target=="text.filter"){_textFilter=path;_textPlan=null;Send(new{type="textFilterFile",path});}
+            else if(request.Target=="audio.replacement")Send(new{type="projectPicked",kind="audio",field="replacement",path,audioId=request.Input});
             else {var parts=request.Target.Split('.');Send(new{type="projectPicked",kind=parts[0],field=parts[1],path});}
             Send(new{type="pathDropComplete",target=request.Target,path});
         }catch(Exception ex){Send(new{type="textDropError",text=ex.Message});}

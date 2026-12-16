@@ -61,3 +61,7 @@ GitHub 的 `Source code` 压缩包是源码。需要直接运行时请选择 `wi
 项目保留上游 [MIT NON-AI License](LICENSE)，含 AI 训练用途限制，不等同于标准 MIT 或 OSI 认可的许可。依赖组件遵循各自许可。
 
 毕星索汉化组 / Bistarso Localization Team · [Discord](https://discord.gg/2cWbAahVsn) · QQ 群：1080203709 · [B站](https://space.bilibili.com/261836236)
+
+## 音频与原生加密
+
+内置 WAV → Bink 音频替换与 IoStore MOD 生成；支持 UE 原生 PAK / IoStore AES-256 加密。详见[音频说明](docs/audio.zh-CN.md)与[加密说明](docs/protection.zh-CN.md)。

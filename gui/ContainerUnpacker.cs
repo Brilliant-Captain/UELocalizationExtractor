@@ -70,7 +70,7 @@ internal static class ContainerUnpacker {
         }
         return(directory,null);
     }
-    private static ContainerEntry Header(string path) {
+    internal static ContainerEntry Header(string path) {
         var entry=new ContainerEntry{Path=path,Bytes=new FileInfo(path).Length,Kind=Path.GetExtension(path).Equals(".utoc",StringComparison.OrdinalIgnoreCase)?"IoStore":"PAK"};
         using var file=File.OpenRead(path);
         if(entry.Kind=="IoStore") {
@@ -145,6 +145,14 @@ internal static class ContainerUnpacker {
             result.Notes.Add(Say("未发现 global.utoc；涉及脚本对象的资产转换可能需要该文件。","global.utoc was not found; asset conversion may require its script objects."));
         return result;
     }
+    private static string DisplayBackendLog(string line){
+        if(!line.TrimStart().StartsWith('{'))return line;
+        try{using var json=JsonDocument.Parse(line);var root=json.RootElement;
+            if(root.TryGetProperty("scanned",out var scanned)&&root.TryGetProperty("audio",out var audio))return "Audio metadata scanned: "+scanned.GetRawText()+" assets; found "+audio.GetRawText()+" audio entries.";
+            if(root.TryGetProperty("readbackVerified",out var verified)&&verified.ValueKind==JsonValueKind.True){foreach(var name in new[]{"files","assets","chunks"})if(root.TryGetProperty(name,out var count))return "Readback verified: "+count.GetRawText()+" "+name;}
+            if(root.TryGetProperty("reverseIdentical",out var reverse)&&reverse.ValueKind==JsonValueKind.True&&root.TryGetProperty("edits",out var edits))return "Text rebuild verified: "+edits.GetRawText()+" edits";
+        }catch(JsonException){}return line;
+    }
     internal static async Task<string> Backend(IEnumerable<string> args,string key,Action<string>? log,CancellationToken token) {
         token.ThrowIfCancellationRequested();
         var start=new ProcessStartInfo(Path.Combine(Bundle.Root,"unpack","retoc.exe")){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8,StandardErrorEncoding=Encoding.UTF8};
@@ -153,7 +161,7 @@ internal static class ContainerUnpacker {
         using var process=Process.Start(start)??throw new IOException("Unpack backend did not start.");
         using var cancel=token.Register(()=>{try{if(!process.HasExited)process.Kill(true);}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}});
         var capture=new StringBuilder();var gate=new object();
-        async Task Read(StreamReader reader){while(await reader.ReadLineAsync() is string line){line=Redact(line,key);lock(gate){capture.AppendLine(line);if(capture.Length>131072)capture.Remove(0,capture.Length-65536);}log?.Invoke(line);}}
+        async Task Read(StreamReader reader){while(await reader.ReadLineAsync() is string line){line=Redact(line,key);lock(gate){capture.AppendLine(line);if(capture.Length>131072)capture.Remove(0,capture.Length-65536);}log?.Invoke(DisplayBackendLog(line));}}
         var stdout=Read(process.StandardOutput);var stderr=Read(process.StandardError);
         await process.StandardInput.WriteLineAsync(key);process.StandardInput.Close();
         await Task.WhenAll(stdout,stderr,process.WaitForExitAsync());token.ThrowIfCancellationRequested();

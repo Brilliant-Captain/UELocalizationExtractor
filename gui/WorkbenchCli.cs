@@ -56,12 +56,14 @@ internal static class WorkbenchCli {
         提取与资源 / Extraction and resources:
           --inspect-containers INPUT [--mode auto|pak|directory]
           --unpack INPUT OUTPUT [--aes-stdin] [--version UE5_6] [--filter PATH]
-          --project ACTION SETTINGS.json
+          --project ACTION SETTINGS.json [--source-aes-stdin] [--encryption-key-stdin]
           --scan-aes PROGRAM [--containers PAK_OR_FOLDER] [--summary]
-        Project actions: batchExtract/batchInspect/batchBuild,
+        Project actions: audioScan/audioListen/audioListenReplacement/audioMatch,
+          audioInspect/audioBuild/audioPreview,
+          batchExtract/batchInspect/batchBuild,
           fontCollect/fontRead/fontReplace,
           offlineFontScan/offlineFontInspect/offlineFontBuild,
-          textureScan/texturePreview/textureExport/textureBuild, modInspect/modBuild.
+          textureScan/texturePreview/textureExport/textureBuild, modDetectKey/modInspect/modBuild.
         Native extraction: --cli INPUT_DIRECTORY OUTPUT.locres [OPTIONS]
         Native help: --cli --help
           --version

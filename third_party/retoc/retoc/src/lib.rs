@@ -583,14 +583,22 @@ impl ReadableCtx<Arc<Config>> for Toc {
     }
 }
 impl Writeable for Toc {
-    fn ser<S: Write>(&self, s: &mut S) -> Result<()> {
+    fn ser<S:Write>(&self,s:&mut S)->Result<()> {self.ser_protected(s,None,FGuid::default())}
+}
+impl Toc {
+    pub fn ser_protected<S:Write>(&self,s:&mut S,key:Option<&AesKey>,guid:FGuid)->Result<()> {
         if self.encryption_method==2 {bail!("Writing encrypted IoStore containers is not supported");}
         let mut container_flags = EIoContainerFlags::empty();
 
         container_flags |= EIoContainerFlags::Indexed;
         let mut directory_index_buffer = vec![];
         self.directory_index.ser(&mut Cursor::new(&mut directory_index_buffer))?;
-        // TODO encrypt directory index
+        if let Some(key)=key {
+            use aes::cipher::BlockEncrypt;
+            directory_index_buffer.resize(align_usize(directory_index_buffer.len(),16),0);
+            for block in directory_index_buffer.chunks_exact_mut(16){key.0.encrypt_block(aes::Block::from_mut_slice(block));}
+            container_flags|=EIoContainerFlags::Encrypted;
+        }
 
         let header = FIoStoreTocHeader {
             toc_magic: FIoStoreTocHeader::MAGIC,
@@ -607,9 +615,9 @@ impl Writeable for Toc {
             directory_index_size: directory_index_buffer.len() as u32,
             partition_count: 1,
             container_id: self.container_id,
-            encryption_key_guid: Default::default(),
+            encryption_key_guid: guid,
             container_flags,
-            reserved3: 0,
+            reserved3: if key.is_some()&&(self.version as u8)>=10 {1}else{0},
             reserved4: 0,
             toc_chunk_perfect_hash_seeds_count: 0,
             partition_size: self.partition_size,
@@ -701,9 +709,13 @@ impl Toc {
         self.chunk_id_map.get(&chunk_id).copied().with_context(|| "container does not contain entry for {chunk_id}")
     }
     pub fn read<C: Read + Seek>(&self, cas_stream: &mut C, toc_entry_index: u32) -> Result<Vec<u8>> {
+        self.read_prefix(cas_stream,toc_entry_index,usize::MAX)
+    }
+    pub fn read_prefix<C:Read+Seek>(&self,cas_stream:&mut C,toc_entry_index:u32,limit:usize)->Result<Vec<u8>> {
         let offset_and_length = &self.chunk_offset_lengths[toc_entry_index as usize];
         let offset = offset_and_length.get_offset();
-        let size = offset_and_length.get_length();
+        let size = offset_and_length.get_length().min(limit as u64);
+        if size==0 {return Ok(Vec::new());}
 
         let compression_block_size = self.compression_block_size;
         let first_block_index = (offset / compression_block_size as u64) as usize;
@@ -722,7 +734,8 @@ impl Toc {
         for b in blocks {
             max_buffer = max_buffer.max(align_usize(b.get_compressed_size() as usize, 16));
         }
-        let mut data = vec![0; align_usize(size as usize, 16)];
+        let full_size=blocks.iter().try_fold(0usize,|sum,b|sum.checked_add(b.get_uncompressed_size() as usize).context("Chunk size overflow"))?;
+        let mut data = vec![0; align_usize(full_size, 16)];
         let mut buffer = vec![0; max_buffer];
         let mut cur = 0;
         for (relative_block,block) in blocks.iter().enumerate() {

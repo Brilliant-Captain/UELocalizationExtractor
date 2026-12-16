@@ -170,3 +170,29 @@ The JSON export preserves entry identities and hashes. Text workbench also suppo
 `--ai-usage PROJECT` accepts a directory or `project.db` and returns complete-history `usage` and current `runUsage`; use `--run RUN_ID` to select a run. `--ai-translation` JSON output includes both totals as well.
 
 Drop a Locres, Uasset, Umap or AI project onto the EXE, or use `--gui PATH`, to open it. `--cli --help` retains the native extractor's help.
+
+## Audio replacement and native encryption
+
+```powershell
+./UELocalizationExtractor.exe --project audioInspect audio.json
+./UELocalizationExtractor.exe --project audioBuild audio.json
+```
+
+`audio.json`:
+
+```json
+{
+  "input": "D:/Project/Content/Paks/Main.utoc",
+  "waves": "D:/Localization/Voices",
+  "output": "D:/Localization/AudioMod",
+  "name": "LocalizedAudio_P",
+  "prefix": "",
+  "encryption": "none"
+}
+```
+
+Audio actions are `audioInspect`, `audioBuild` and `audioPreview`. See [native encryption](protection.en.md) for settings and key input options.
+
+## Audio library CLI
+
+`audioScan` accepts an unpacked folder or UTOC in `library` and returns a `catalog` path and entry IDs. `audioListen` uses `catalog` and `selected` to return original audio as MIME and Base64. `audioMatch` matches `catalog` against `waves` and returns `picks`. Pass these picks, the catalog, original container `input` and new `output` to `audioInspect` / `audioBuild`. For encryption, point `modBuild` configuration `packages` at the generated `mod` folder and choose a new output directory.

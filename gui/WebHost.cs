@@ -75,6 +75,9 @@ public partial class MainWindow : Window {
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
                     if(!_smoke){StartUpdateChecks();await OpenStartupPath();}
+                    if(_smoke&&_args[0]=="--smoke-mod-key"){await VerifyModKey();return;}
+                    if(_smoke&&_args[0]=="--smoke-ui-messages"){await VerifyUiMessages();return;}
+                    if(_smoke&&_args[0]=="--smoke-audio"){await VerifyAudioPage();return;}
                     if(_smoke&&_args[0]=="--smoke-ai"){await VerifyAiTranslation();return;}
                     if(_smoke&&_args[0]=="--smoke-maintenance"){await VerifyTranslationMaintenance();return;}
                     if(_smoke&&_args[0]=="--smoke-paths"){await VerifyPathWorkflow();return;}

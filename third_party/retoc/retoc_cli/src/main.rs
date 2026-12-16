@@ -1,5 +1,6 @@
 mod workbench;
 mod workbench_project;
+mod workbench_audio;
 use anyhow::{Context, Result, bail};
 use cityhasher::HashSet;
 use clap::Parser;
@@ -238,6 +239,10 @@ struct ActionAssetRegistry {
 
 #[derive(Parser, Debug)]
 enum Action {
+    WorkbenchProtect(workbench_audio::Protect),
+    WorkbenchAudioIndex(workbench_audio::Index),
+    WorkbenchAudioRead(workbench_audio::ReadAudio),
+    WorkbenchAudioExtract(workbench_audio::Extract),
     WorkbenchZenPack(workbench_project::ZenPack),
     WorkbenchRebuild(workbench_project::Rebuild),
     WorkbenchPack(workbench_project::Pack),
@@ -311,6 +316,10 @@ fn main() -> Result<()> {
     let config = Arc::new(config);
 
     match args.action {
+        Action::WorkbenchProtect(a)=>workbench_audio::protect(a,config),
+        Action::WorkbenchAudioIndex(a)=>workbench_audio::index(a,config),
+        Action::WorkbenchAudioRead(a)=>workbench_audio::read_audio(a,config),
+        Action::WorkbenchAudioExtract(a)=>workbench_audio::extract(a,config),
         Action::WorkbenchZenPack(a)=>workbench_project::zen_pack(a,config),
         Action::WorkbenchRebuild(a)=>workbench_project::rebuild(a,config),
         Action::WorkbenchPack(a)=>workbench_project::pack(a,config),

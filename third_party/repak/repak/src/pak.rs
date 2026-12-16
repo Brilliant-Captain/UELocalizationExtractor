@@ -275,6 +275,14 @@ impl<W: Write + Seek> PakWriter<W> {
         }
     }
 
+    #[cfg(feature = "encryption")]
+    pub fn with_encryption(mut self, guid: u128) -> Result<Self, super::Error> {
+        if self.pak.version < Version::V5 || self.pak.version > Version::V11 || self.pak.version < Version::V7 && guid!=0 || !matches!(self.key,super::Key::Some(_)) {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput,"Encrypted output requires PAK V5-V11 and an AES key; nonzero GUID needs V7 or later").into());
+        }
+        self.pak.encrypted_index=true;self.pak.encryption_guid=Some(guid);Ok(self)
+    }
+
     pub fn into_writer(self) -> W {
         self.writer
     }
@@ -285,6 +293,18 @@ impl<W: Write + Seek> PakWriter<W> {
         allow_compress: bool,
         data: impl AsRef<[u8]>,
     ) -> Result<(), super::Error> {
+        #[cfg(feature = "encryption")]
+        if self.pak.encrypted_index {
+            let bytes=data.as_ref();
+            let partial=build_partial_entry(&[],bytes)?;
+            let mut entry=partial.build_entry(self.pak.version,&mut self.pak.compression,self.writer.stream_position()?)?;
+            entry.flags|=1;
+            entry.write(&mut self.writer,self.pak.version,crate::entry::EntryLocation::Data)?;
+            let mut encrypted=bytes.to_vec();encrypted.resize((encrypted.len()+15)&!15,0);
+            if let super::Key::Some(key)=&self.key {encrypt(key.clone(),&mut encrypted);}
+            self.writer.write_all(&encrypted)?;
+            self.pak.index.add_entry(path.to_owned(),entry);return Ok(());
+        }
         self.pak.index.add_entry(
             path.to_string(),
             Entry::write_file(
@@ -601,7 +621,7 @@ impl Pak {
                 size
             };
 
-            let path_hash_index_offset = index_offset + bytes_before_phi;
+            let path_hash_index_offset = index_offset + if self.encrypted_index {(bytes_before_phi+15)&!15}else{bytes_before_phi};
 
             let mut phi_buf = vec![];
             let mut phi_writer = io::Cursor::new(&mut phi_buf);
@@ -612,11 +632,13 @@ impl Pak {
                 &offsets,
             )?;
 
+            if self.encrypted_index {phi_buf.resize((phi_buf.len()+15)&!15,0);}
             let full_directory_index_offset = path_hash_index_offset + phi_buf.len() as u64;
 
             let mut fdi_buf = vec![];
             let mut fdi_writer = io::Cursor::new(&mut fdi_buf);
             generate_full_directory_index(&mut fdi_writer, &self.index.entries, &offsets, self.version)?;
+            if self.encrypted_index {fdi_buf.resize((fdi_buf.len()+15)&!15,0);}
 
             index_writer.write_u32::<LE>(1)?; // we have path hash index
             index_writer.write_u64::<LE>(path_hash_index_offset)?;
@@ -636,18 +658,23 @@ impl Pak {
             Some((phi_buf, fdi_buf))
         };
 
+        if self.encrypted_index {index_buf.resize((index_buf.len()+15)&!15,0);}
         let index_hash = hash(&index_buf);
+        #[cfg(feature="encryption")]
+        if self.encrypted_index {if let super::Key::Some(key)=_key {encrypt(key.clone(),&mut index_buf);}}
 
         writer.write_all(&index_buf)?;
 
-        if let Some((phi_buf, fdi_buf)) = secondary_index {
+        if let Some((mut phi_buf, mut fdi_buf)) = secondary_index {
+            #[cfg(feature="encryption")]
+            if self.encrypted_index {if let super::Key::Some(key)=_key {encrypt(key.clone(),&mut phi_buf);encrypt(key.clone(),&mut fdi_buf);}}
             writer.write_all(&phi_buf[..])?;
             writer.write_all(&fdi_buf[..])?;
         }
 
         let footer = super::footer::Footer {
-            encryption_uuid: None,
-            encrypted: false,
+            encryption_uuid: self.encryption_guid,
+            encrypted: self.encrypted_index,
             magic: super::MAGIC,
             version: self.version,
             version_major: self.version.version_major(),

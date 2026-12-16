@@ -140,6 +140,10 @@ impl ChunkInfo<'_> {
     pub fn read(&self) -> Result<Vec<u8>> {
         self.container.read(self.id)
     }
+    pub fn read_prefix(&self,limit:usize)->Result<Vec<u8>>{
+        let mut reader=crate::file_pool::PartitionedReader::new(&self.container.cas,self.container.toc.partition_size);
+        self.container.toc.read_prefix(&mut reader,self.toc_index(),limit)
+    }
 }
 impl std::cmp::Eq for ChunkInfo<'_> {}
 impl std::cmp::PartialEq for ChunkInfo<'_> {

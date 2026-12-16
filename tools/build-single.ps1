@@ -69,6 +69,15 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw 'Workflow regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_translation_formats.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'Translation format regression tests failed.' }
+    & python (Join-Path $repoRoot 'qa/test_ui_messages.py') --exe $exe --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'UI language checks failed.' }
+
+    & python (Join-Path $repoRoot 'qa/test_mod_encryption_profile.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'Client encryption profile checks failed.' }
+
+    & python (Join-Path $repoRoot 'qa/test_audio_native.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'Audio and native protection checks failed.' }
+
     & python (Join-Path $repoRoot 'qa/test_mod_patch.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'MOD packaging regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_text_import.py') --exe $exe --artifacts (Join-Path $workspaceRoot 'artifacts/verification')

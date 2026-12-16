@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace ExtractorGui;
 
-public record ModPatchConfig(string Fonts="",string Locres="",string Output="",string Package="pak",string Version="",string Name="LocalizationFonts_P",string GameRoot="",string Culture="en",string LocresName="Game.locres",string Assets="");
+public record ModPatchConfig(string Fonts="",string Locres="",string Output="",string Package="pak",string Version="",string Name="LocalizationFonts_P",string GameRoot="",string Culture="en",string LocresName="Game.locres",string Assets="",string Encryption="none",string EncryptionKey="",string KeyGuid="00000000000000000000000000000000",string Packages="",string KeyMode="manual",string KeyExe="",string KeyReference="",string KeyExeHash="",string KeyReferenceHash="");
 public record ModPatchFile(string Source,string Path,string Kind,long Bytes,string Sha256);
 public sealed class ModPatchPreview {
     public string FontRoot {get;set;}="";
@@ -45,11 +45,13 @@ internal static class ModPatch {
         return(root,"");
     }
     internal static ModPatchPreview Inspect(ModPatchConfig config,Action<string> log,CancellationToken token) {
+        if(config.Packages.Length>0)return PreparedMod.Inspect(config,token);
         var result=new ModPatchPreview{Package=config.Package,Version=config.Version};
         if(config.Package is not ("pak" or "iostore"))result.Errors.Add(L("请选择单 PAK 或 IoStore。","Choose single PAK or IoStore."));
         if(!Regex.IsMatch(config.Name,@"^[A-Za-z0-9_-]+_P$",RegexOptions.CultureInvariant))result.Errors.Add(L("补丁名称需以 _P 结尾，仅使用字母、数字、下划线和横线。","Patch name must end in _P and contain letters, digits, underscores or hyphens."));
         if((config.Package=="iostore"||config.Version.Length>0)&&!Regex.IsMatch(config.Version,@"^(UE4_(25|26|27)|UE5_[0-8])$"))result.Errors.Add(L("请选择游戏对应的引擎版本。","Choose the game's engine version."));
         try {
+            NativeProtection.Validate(config.Encryption,config.EncryptionKey,config.KeyGuid);
             token.ThrowIfCancellationRequested();
             var (root,prefix)=string.IsNullOrWhiteSpace(config.Fonts)?("",""):FontRoot(config.Fonts,config.GameRoot);result.FontRoot=root;
             var seen=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -104,6 +106,7 @@ internal static class ModPatch {
         return result;
     }
     internal static async Task<object> Build(ModPatchConfig config,Action<string> log,CancellationToken token) {
+        if(config.Packages.Length>0)return await PreparedMod.Build(config,log,token);
         var output=ProjectFiles.NewOutput(config.Output,config.Fonts,config.Locres,config.Assets);
         var preview=Inspect(config,log,token);
         if(!preview.Ready)throw new IOException(string.Join("\n",preview.Errors));
@@ -139,10 +142,11 @@ internal static class ModPatch {
                 await ContainerUnpacker.Backend(["verify",utoc],"",log,token);
                 if(!File.Exists(utoc)||!File.Exists(Path.ChangeExtension(utoc,".ucas")))throw new IOException("IoStore companion files are missing");
             }
+            await NativeProtection.Apply(packageDirectory,config.Encryption,config.EncryptionKey,config.KeyGuid,config.Version is "UE4_25" or "UE4_26"?"V8B":"V11",log,token);
             if(plain!=files)Directory.Delete(plain,true);
             foreach(var file in preview.Files){token.ThrowIfCancellationRequested();if(ProjectFiles.Hash(file.Source)!=file.Sha256)throw new IOException(L("输入文件在打包时发生变化：","Input changed during packaging: ")+file.Path);}
             var packages=Directory.GetFiles(packageDirectory).Order(StringComparer.OrdinalIgnoreCase).Select(path=>new{name=Path.GetFileName(path),path=Path.Combine(output,"mod",Path.GetFileName(path)),bytes=new FileInfo(path).Length,sha256=ProjectFiles.Hash(path)}).ToArray();
-            var result=new{status="complete",output,packageDirectory=Path.Combine(output,"mod"),package=config.Package,version=config.Version,gameRoot=preview.GameRoot,locresTarget=preview.LocresTarget,fontCount=preview.FontCount,assetCount=preview.AssetCount,fileCount=preview.Files.Count,packages,readbackVerified=true,originalsUnchanged=true,files=preview.Files};
+            var result=new{status="complete",output,packageDirectory=Path.Combine(output,"mod"),package=config.Package,encryption=config.Encryption,keyGuid=config.Encryption=="none"?"":config.KeyGuid.Replace("-","").ToUpperInvariant(),version=config.Version,gameRoot=preview.GameRoot,locresTarget=preview.LocresTarget,fontCount=preview.FontCount,assetCount=preview.AssetCount,fileCount=preview.Files.Count,packages,readbackVerified=true,originalsUnchanged=true,files=preview.Files};
             await ProjectFiles.Save(Path.Combine(staging,"patch.json"),result,token);
             string installPath=preview.GameRoot+"/Content/Paks/~mods";
             string install="安装说明 / Installation\n\n"+
@@ -153,7 +157,7 @@ internal static class ModPatch {
                 :"配套文件：IoStore 的同名 .pak、.utoc 和 .ucas 必须一起使用；译文 locres 和字体 ufont 保存在配套 PAK 中。\nFiles: keep the same-name IoStore .pak, .utoc and .ucas together; locres translations and ufont data are in the companion PAK.\n\n";
             install+="卸载：仅移除本补丁的同名文件。\nUninstall: remove only this patch's same-name files.\n\n"+
                 "加载条件：游戏需要支持 MOD，并且本地化路径应与游戏实际使用的路径一致。\nLoading requirements: the game must support mods, and the localization paths must match those used by the game.\n";
-            await File.WriteAllTextAsync(Path.Combine(staging,"INSTALL.txt"),install,token);
+            await File.WriteAllTextAsync(Path.Combine(staging,"INSTALL.txt"),install+NativeProtection.Notice(config.Encryption,config.KeyGuid),token);
             token.ThrowIfCancellationRequested();Directory.Move(staging,output);return result;
         }finally{if(Directory.Exists(staging))Directory.Delete(staging,true);}
     }
