@@ -786,5 +786,6 @@
   "正在打包补丁资源…": "Packaging patch resources…",
   "正在加载图片预览": "Loading image preview",
   "预览最长边为 1600 像素，导出的 PNG 保持原图分辨率。": "Previews are limited to 1600 pixels on the longest edge. Exported PNGs retain the original resolution.",
-  "目录中出现相同资源路径，请选择单个解包目录。": "Duplicate mounted asset paths. Choose a single unpacked directory."
+  "目录中出现相同资源路径，请选择单个解包目录。": "Duplicate mounted asset paths. Choose a single unpacked directory.",
+  "导入全部文本": "Import all text"
 }

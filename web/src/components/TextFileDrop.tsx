@@ -22,6 +22,13 @@ export function TextFileDrop({busy}:{busy:boolean}){
    if(direct instanceof HTMLElement&&direct.dataset.pathDrop&&root.contains(direct))return direct;
    const name=event.dataTransfer?.files[0]?.name??"";
    let preferred=/\.locres$/i.test(name)?'[data-path-drop="ai.input"],[data-path-drop="font.textFile"],[data-path-drop="mod.locres"],[data-path-drop="translation.reference"]':/\.csv$/i.test(name)?'[data-path-drop="ai.input"],[data-path-drop="font.textFile"],[data-path-drop="batch.csv"]':/\.(ttf|otf|ufont)$/i.test(name)?'[data-path-drop="font.replacement"]':"";
+   if(/\.(csv|txt|json)$/i.test(name)&&!activeDialog()){
+    const importer=document.querySelector<HTMLElement>('[data-path-drop="text.importAll"]');
+    if(importer&&visible(importer))return importer;
+   }
+   if(name.toLowerCase()==="project.db"){
+    const opener=Array.from(root.querySelectorAll<HTMLElement>('[data-path-drop="ai.open"]')).find(visible);if(opener)return opener;
+   }
    const match=preferred?Array.from(root.querySelectorAll<HTMLElement>(preferred)).find(visible):null;
    if(match)return match;
    if(/\.(locres|uasset|umap)$/i.test(name))return null;

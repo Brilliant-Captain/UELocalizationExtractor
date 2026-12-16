@@ -153,6 +153,11 @@ public partial class MainWindow {
                 foreach(string tab in new[]{"task","terms","rules","memory","models","logs"}) {
                     await Click("#ai-tab-"+tab);
                     if(tab=="task")await CheckProgressLayout();
+                    if(tab=="logs") {
+                        var usage=AiUsage.Summarize(_aiProject!.Logs);
+                        string expectedTokens=usage.TotalTokens.ToString(System.Globalization.CultureInfo.InvariantCulture),expectedCost=usage.TotalCost.ToString("F6",System.Globalization.CultureInfo.InvariantCulture);
+                        if(await Browser.ExecuteScriptAsync("document.querySelector('#ai-total-tokens').textContent.replace(/[^0-9]/g,'')==="+JsonSerializer.Serialize(expectedTokens)+"&&document.querySelector('#ai-total-cost').textContent==="+JsonSerializer.Serialize(expectedCost))!="true")throw new IOException("Usage summary differs from stored history.");
+                    }
                     if(await Browser.ExecuteScriptAsync("document.querySelector('.sidebar').scrollHeight<=document.querySelector('.sidebar').clientHeight+2")!="true")throw new IOException("Sidebar overflow at "+height+" / "+zoom);
                     if(await Browser.ExecuteScriptAsync("(()=>{const n=document.querySelector('.sidebar-footer strong'),r=document.createRange();r.selectNodeContents(n);const a=r.getBoundingClientRect(),b=n.getBoundingClientRect();return Math.abs((a.left+a.right)-(b.left+b.right))<3})()")!="true")throw new IOException("Footer version is not centered.");
                     if(language=="zh-CN"&&tab=="task"&&await Browser.ExecuteScriptAsync("document.querySelector('#ai-run-state').textContent==='已完成'")!="true")throw new IOException("Run state not localized.");

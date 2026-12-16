@@ -71,6 +71,9 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw 'Translation format regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_mod_patch.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'MOD packaging regression tests failed.' }
+    & python (Join-Path $repoRoot 'qa/test_text_import.py') --exe $exe --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
+    if ($LASTEXITCODE -ne 0) { throw 'Text interchange checks failed.' }
+
     & python (Join-Path $repoRoot 'qa/test_text_workbench.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')
     if ($LASTEXITCODE -ne 0) { throw 'Text workbench regression tests failed.' }
     & python (Join-Path $repoRoot 'qa/test_locres_synthesis.py') --exe $exe --gui --artifacts (Join-Path $workspaceRoot 'artifacts/verification')

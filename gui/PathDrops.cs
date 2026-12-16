@@ -40,6 +40,7 @@ internal static class PathDrops {
                 return project;
             case "text.open":return FileOf(".locres",".uasset",".umap");
             case "text.import":return FileOf(".csv");
+            case "text.importAll":return FileOf(".csv",".txt",".json");
             case "ai.project":return Folder();
             case "ai.reuse":return FileOf(".locres",".csv");
             case "ai.terms":return FileOf(".json",".csv",".md",".txt");
@@ -88,7 +89,7 @@ public partial class MainWindow {
             } else if(request.Target.StartsWith("unpack.")){string field=request.Target[7..];_directoryHistory.RememberUnpack(path,field=="output");Send(new{type="unpackPicked",field,path});}
             else if(request.Target=="aes.program"){_directoryHistory.RememberAes(path);Send(new{type="aesPicked",path});}
             else if(request.Target.StartsWith("ai."))await AcceptAiPath(request.Target[3..],path);
-            else if(request.Target is "text.open" or "text.import")await HandleTextWorkbench(JsonSerializer.SerializeToElement(new{op=request.Target[5..]}),path);
+            else if(request.Target is "text.open" or "text.import" or "text.importAll")await HandleTextWorkbench(JsonSerializer.SerializeToElement(new{op=request.Target[5..]}),path);
             else if(request.Target.StartsWith("translation."))Send(new{type="translationPicked",field=request.Target[12..],path});
             else if(request.Target=="text.reference"){_textMerge=path;_textPlan=null;Send(new{type="textMergeFile",path});}
             else if(request.Target=="text.filter"){_textFilter=path;_textPlan=null;Send(new{type="textFilterFile",path});}

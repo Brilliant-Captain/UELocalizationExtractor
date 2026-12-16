@@ -34,9 +34,10 @@ internal static class Program {
     [DllImport("kernel32.dll")]private static extern bool FreeConsole();
     [DllImport("kernel32.dll")]private static extern uint GetConsoleProcessList([Out] uint[] list,uint count);
     [STAThread]public static int Main(string[] args) {
-        bool gui=args.Length==0||args[0]=="--gui"||args[0].StartsWith("--smoke-",StringComparison.Ordinal);
+        bool gui=WorkbenchCli.IsGuiPath(args)||args.Length==0||args[0]=="--gui"||args[0].StartsWith("--smoke-",StringComparison.Ordinal);
         try {
             if(gui){var ids=new uint[2];if(GetConsoleProcessList(ids,2)==1)FreeConsole();}
+            if(!gui&&WorkbenchCli.Handles(args[0]))return WorkbenchCli.Run(args);
             if(!gui&&args[0]=="--ai-settings")return AiAppSettings.Cli(args);
             if(!gui&&args[0]=="--ai-translation")return AiActions.Cli(args);
             if(!gui&&args[0]=="--text-workbench")return TextWorkbench.Cli(args);

@@ -151,3 +151,22 @@ The JSON export preserves entry identities and hashes. Text workbench also suppo
 ```
 
 `-raw-text-signatures` expands scanning of identity-bearing layouts; `--all-strings` adds ordinary string candidates. These are distinct operations; see [signatures](../RAW_TEXT_SIGNATURES.md). Project operations generally write results to stdout and progress/errors to stderr. Check the exit code before consuming generated output.
+
+## Direct import, export and usage queries
+
+```powershell
+./UELocalizationExtractor.exe --help
+./UELocalizationExtractor.exe --text-import "D:/Localization/Source.locres" "D:/Localization/Translations.csv" "D:/Localization/Translated.locres" --dry-run
+./UELocalizationExtractor.exe --text-import "D:/Localization/Source.locres" "D:/Localization/Translations.csv" "D:/Localization/Translated.locres"
+./UELocalizationExtractor.exe --text-export "D:/Localization/Source.locres" "D:/Localization/Texts.txt" --format txtNames
+./UELocalizationExtractor.exe --ai-usage "D:/Localization/AIProject"
+./UELocalizationExtractor.exe --gui "D:/Localization/Source.locres"
+```
+
+`--text-import` accepts CSV, plain TXT, named TXT and workbench JSON. `--dry-run` returns counts without writing output. Legacy CSV skips blank translations unless `--clear-empty` is supplied. Standard CSV, TXT and JSON apply empty text. Export formats are `csv`, `txt`, `txtNames` and `json`.
+
+`--text-workbench` accepts `"importText": "D:/Localization/Translations.txt"` and optional `"clearEmpty": true`, while preserving `importCsv`. Its `commands` array also accepts `{"op":"importAll","path":"D:/Localization/Translations.csv"}`, alongside undo and redo.
+
+`--ai-usage PROJECT` accepts a directory or `project.db` and returns complete-history `usage` and current `runUsage`; use `--run RUN_ID` to select a run. `--ai-translation` JSON output includes both totals as well.
+
+Drop a Locres, Uasset, Umap or AI project onto the EXE, or use `--gui PATH`, to open it. `--cli --help` retains the native extractor's help.

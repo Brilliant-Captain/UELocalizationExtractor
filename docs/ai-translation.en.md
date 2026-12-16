@@ -99,3 +99,11 @@ Export, workbench application and translation reuse follow the same setting. Tur
 The glossary separates file management, AI candidates, shared terms and bulk editing, with expandable help. In Translation memory, select an existing translation file and then click “Match & reuse”. Selecting a file does not immediately change translations.
 
 When extraction pauses or stops with unfinished entries, “Extract candidates” becomes “Continue extraction” and shows the remaining count. It continues from saved progress. If extraction rules, the model or applicable terminology have changed, use “Re-extract”; the existing progress and terms are preserved until that action.
+
+## Usage totals
+
+**Request usage & task history** shows complete-project total tokens, input/output tokens and total estimated cost, plus current-run tokens and cost. The table displays the latest 100 records; totals include translation, review, terminology extraction, retries and estimated requests.
+
+Cached input and reasoning tokens are already included in input or output and are not added twice. Cost sums each request's stored amount, without repricing history when the model or prices change. Use one currency throughout. Estimated request counts indicate missing API usage; consult your provider for final billing.
+
+`UELocalizationExtractor.exe --ai-usage "D:/Localization/AIProject"` returns the same totals as JSON without changing the project's task state.

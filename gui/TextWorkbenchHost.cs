@@ -106,11 +106,15 @@ public partial class MainWindow {
                         if (changes > 0 && ConfirmText($"本次操作将影响 {changes} 条记录（命名空间哈希同步作用于整个命名空间）。继续？", $"This affects {changes} entries; namespace hash updates apply to the whole namespace. Continue?"))
                             await Task.Run(() => doc.Merge(_textMerge, Str("mode"), true));
                         Send(new { type = "textNotice", text = changes == 0 ? "没有匹配的修改" : "合并检查完成" }); break;
-                    case "import":
-                        var csv = droppedPath ?? PickTextFile("CSV (*.csv)|*.csv"); if (csv == null) break;
-                        int imported = await Task.Run(() => doc.ImportCsv(csv, false));
-                        if (imported > 0 && ConfirmText($"导入 {imported} 条文本修改？空译文也会作为修改导入。", $"Import {imported} text changes? Empty translations are imported too."))
-                            await Task.Run(() => doc.ImportCsv(csv, true)); break;
+                    case "import": case "importAll":
+                        if(_textDraftDirty)throw new IOException(UiLanguage.Pick("当前编辑尚未应用，请先应用或还原。","Apply or discard the current draft first."));
+                        var importPath = droppedPath ?? (_smoke&&Str("path").Length>0?Str("path"):PickTextFile(op=="import"?"CSV (*.csv)|*.csv":"Text (*.csv;*.txt;*.json)|*.csv;*.txt;*.json|CSV (*.csv)|*.csv|TXT (*.txt)|*.txt|JSON (*.json)|*.json"));
+                        if(importPath==null)break;
+                        var importPlan=await Task.Run(()=>doc.PlanImport(importPath));
+                        if(importPlan.Changed==0){Send(new{type="textNotice",text=UiLanguage.Pick("没有匹配的修改","No matching changes")});break;}
+                        if(ConfirmText($"导入 {importPlan.Changed} 条文本修改？旧版 CSV 空译文跳过；标准 CSV、TXT 和 JSON 中的空文本按空值导入。",$"Import {importPlan.Changed} text changes? Legacy CSV skips blank translations; standard CSV, TXT and JSON apply empty values.")) {
+                            doc.ApplyPlan(importPlan);Send(new{type="textNotice",text=UiLanguage.Pick($"已导入 {importPlan.Changed} 条文本修改，可撤销。",$"Imported {importPlan.Changed} text changes. Undo is available.")});
+                        }break;
                     case "export":
                         string format = Str("format"); if (format.Length == 0) format = "csv";
                         string extension = TextWorkbench.ExportExtension(format);

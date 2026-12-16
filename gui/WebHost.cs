@@ -74,7 +74,7 @@ public partial class MainWindow : Window {
                 case "applicationUpdate": await HandleApplicationUpdate(message); break;
                 case "ready":
                     if(_ready)return;_ready=true;Loading.Visibility=Visibility.Collapsed;Send(new{type="language",language=UiLanguage.Current});
-                    if(!_smoke)StartUpdateChecks();
+                    if(!_smoke){StartUpdateChecks();await OpenStartupPath();}
                     if(_smoke&&_args[0]=="--smoke-ai"){await VerifyAiTranslation();return;}
                     if(_smoke&&_args[0]=="--smoke-maintenance"){await VerifyTranslationMaintenance();return;}
                     if(_smoke&&_args[0]=="--smoke-paths"){await VerifyPathWorkflow();return;}

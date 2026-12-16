@@ -204,24 +204,7 @@ internal sealed partial class TextWorkbench {
         writer.WriteLine("id,namespace,key,source,translation,source_hash");
         foreach (var e in Entries) writer.WriteLine(string.Join(",", e.Id, Cell(e.Namespace), Cell(e.Key), Cell(e.Original), Cell(e.Text), e.SourceHash));
     }
-    internal int ImportCsv(string path, bool apply) {
-        var records = CsvRecords.Read(path).ToList(); if (records.Count == 0) throw new IOException("CSV is empty.");
-        var header = records[0]; int Col(string key) { int n = Array.FindIndex(header, c => c.Equals(key, StringComparison.OrdinalIgnoreCase)); if (n < 0) throw new IOException("Missing CSV column: " + key); return n; }
-        int ns = Col("namespace"), key = Col("key"), source = Col("source"), value = Col("translation"), id = IsLocres ? -1 : Col("id");
-        var lookup = IsLocres ? Entries.ToDictionary(e => (e.Namespace, e.Key)) : null;
-        var changes = new Dictionary<int, string>();
-        foreach (var cells in records.Skip(1)) {
-            if (cells.Length != header.Length) throw new IOException("CSV column count mismatch.");
-            TextEntry entry = IsLocres ? lookup!.GetValueOrDefault((cells[ns], cells[key])) ?? throw new IOException("Unknown CSV identity.")
-                : Entries.Single(e => e.Id == int.Parse(cells[id]));
-            if (entry.Original != cells[source] || entry.Key != cells[key]) throw new IOException("CSV source mismatch.");
-            if (!entry.Editable && cells[value] != entry.Text) throw new IOException("CSV changes a read-only field.");
-            if (!changes.TryAdd(entry.Id, cells[value])) throw new IOException("Duplicate CSV identity.");
-        }
-        int count = Entries.Count(e => changes.TryGetValue(e.Id, out var v) && e.Text != v);
-        if (apply) Commit(Entries.Select(e => changes.TryGetValue(e.Id, out var v) && e.Text != v ? e with { Text = v, Mark = "text" } : e).ToList());
-        return count;
-    }
+    internal int ImportCsv(string path, bool apply) => ImportText(path,apply);
     internal string Save(string output) {
         if (!CanSave) throw new IOException("Partially parsed assets are read-only.");
         Validate(Entries); output = Path.GetFullPath(output);
@@ -258,10 +241,12 @@ internal sealed partial class TextWorkbench {
         }
     }
     internal static int Cli(string[] args) {
+        if(args.Length!=2)throw new ArgumentException("Usage: --text-workbench SETTINGS.json");
         using var json = JsonDocument.Parse(File.ReadAllText(args[1])); var root = json.RootElement;
         var doc = Open(root.GetProperty("input").GetString()!);
         if (root.TryGetProperty("edits", out var edits)) foreach (var edit in edits.EnumerateArray()) doc.Edit(doc.Entries.Single(e => e.Id == edit.GetProperty("id").GetInt32()) with { Text = edit.GetProperty("text").GetString()! });
         if (root.TryGetProperty("merge", out var merge)) doc.Merge(merge.GetProperty("path").GetString()!, merge.GetProperty("mode").GetString()!, true);
+        if (root.TryGetProperty("importText", out var text)) doc.ImportText(text.GetString()!,true,root.TryGetProperty("clearEmpty",out var clearEmpty)&&clearEmpty.GetBoolean());
         if (root.TryGetProperty("importCsv", out var csv)) doc.ImportCsv(csv.GetString()!, true);
         if (root.TryGetProperty("exportCsv", out csv)) doc.ExportCsv(csv.GetString()!);
         if (root.TryGetProperty("export", out var export)) doc.Export(export.GetProperty("path").GetString()!, export.GetProperty("format").GetString()!);
@@ -270,6 +255,7 @@ internal sealed partial class TextWorkbench {
             string op = command.GetProperty("op").GetString()!;
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             switch(op) {
+                case "import": case "importAll": doc.ImportText(command.GetProperty("path").GetString()!,true,command.TryGetProperty("clearEmpty",out var clear)&&clear.GetBoolean()); break;
                 case "undo": doc.Undo(); break;
                 case "redo": doc.Undo(true); break;
                 case "add": doc.Add(command.GetProperty("namespace").GetString()!, command.GetProperty("key").GetString()!, command.GetProperty("text").GetString()!); break;

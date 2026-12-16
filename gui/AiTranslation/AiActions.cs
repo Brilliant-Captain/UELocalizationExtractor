@@ -107,6 +107,7 @@ internal static class AiActions {
     private static string GlobalPath()=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"UE4TextWorkbench","ai","global-terms.json");
     private static void Accept(AiProject p,AiRow r) {if(r.Locked)return;if(r.ReviewPending)throw new IOException("AI review is still pending.");r.Issues=AiQuality.Check(p,r,r.Candidate);if(r.Issues.Count>0){r.Status="review";return;}r.Translation=r.Candidate;r.Status="accepted";}
     internal static int Cli(string[] args) {
+        if(args.Length!=2)throw new ArgumentException("Usage: --ai-translation SETTINGS.json");
         using var doc=JsonDocument.Parse(File.ReadAllText(args[1]));var m=doc.RootElement;string folder=S(m,"project");
         var p=File.Exists(Path.Combine(folder,"project.db"))?AiProject.Load(folder):AiProject.Create(folder,S(m,"input"),S(m,"background"),S(m,"rules"));
         var results=new List<object>();if(m.TryGetProperty("commands",out var commands))foreach(var cmd in commands.EnumerateArray()) {
@@ -116,6 +117,6 @@ internal static class AiActions {
             else if(op=="extractTerms"){using var runner=new AiRunner(p);results.Add(runner.ExtractTerms(default,B(cmd,"restart"),B(cmd,"resume")).GetAwaiter().GetResult());}
             else if(op=="preview"){var ids=cmd.TryGetProperty("ids",out var selection)?selection.EnumerateArray().Select(x=>x.GetInt32()).ToHashSet():null;using var runner=new AiRunner(p);results.Add(runner.Preview(ids==null?p.Rows.Take(3).ToList():p.Rows.Where(r=>ids.Contains(r.Entry.Id)).ToList()));}else results.Add(Apply(p,cmd));
         }
-        Console.WriteLine(JsonSerializer.Serialize(new{project=p,results},AiProject.Json));return 0;
+        Console.WriteLine(JsonSerializer.Serialize(new{project=p,results,usage=AiUsage.Summarize(p.Logs),runUsage=AiUsage.Summarize(p.Logs.Where(l=>l.Run==p.Run))},AiProject.Json));return 0;
     }
 }

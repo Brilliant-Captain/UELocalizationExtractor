@@ -28,7 +28,7 @@ public partial class MainWindow {
         var p=_aiProject;string search=_aiSearch,filter=_aiFilter;int requestedPage=_aiPage;var rows=AiActions.FilterRows(p,search,filter).ToList();int page=Math.Clamp(requestedPage,0,Math.Max(0,(rows.Count-1)/100));
         var extractedTerms=p.TermsExtracted.ToHashSet();int termsRemaining=p.Rows.Count(r=>!extractedTerms.Contains(r.Entry.Id));
         var view=new {termsCanResume=p.TermsExtractionSnapshot.Length>0&&termsRemaining>0,termsRemaining,directory=p.Directory,p.Schema,p.Name,p.SourceLanguage,p.TargetLanguage,p.Input,p.Background,p.Rules,p.Prompt,p.ReviewPrompt,p.TranslationTemplateId,p.ReviewTemplateId,p.Spacing,p.Review,p.ValidateTerminology,p.Noise,p.Whitelist,p.Providers,p.ProviderId,p.Terms,p.TermExtraction,p.Run,p.RunState,p.Snapshot,p.Revision,p.AdaptiveBatchSize,p.LastMessage,p.WorkbenchInput,p.WorkbenchRevision,queueCount=p.Queue.Count,rows=rows.Skip(page*100).Take(100),logs=p.Logs.TakeLast(100).Reverse()};
-        SendAiState(new {type="aiState",project=view,busy=_aiActive,total=p.Rows.Count,matched=rows.Count,page,search,filter,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),hasKey=AiCredentials.Has(p.Provider),cost=p.Logs.Sum(l=>l.Cost)});
+        SendAiState(new {type="aiState",project=view,busy=_aiActive,total=p.Rows.Count,matched=rows.Count,page,search,filter,counts=p.Rows.GroupBy(r=>r.Status).ToDictionary(g=>g.Key,g=>g.Count()),hasKey=AiCredentials.Has(p.Provider),cost=p.Logs.Sum(l=>l.Cost),usage=AiUsage.Summarize(p.Logs),runUsage=AiUsage.Summarize(p.Logs.Where(l=>l.Run==p.Run))});
     }
     private async Task AcceptAiPath(string field,string path) {
         if(_aiActive||_aiWorker)throw new IOException("Pause the AI task before changing project data.");

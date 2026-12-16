@@ -2,6 +2,26 @@
 
 [中文目录](index.zh-CN.md) · [English index](index.en.md)
 
+## 2.2.2
+
+### 简体中文
+
+- 增加“导入全部文本”，支持旧版三列 CSV、纯 TXT、含名称 TXT 和工作台 JSON；兼容缺少 namespace 的词表。
+- AI 请求记录增加工程累计与本轮 Token（词元）、金额总计。
+- 补齐文本导入拖放、AI 工程文件识别和拖到 EXE 打开。
+- 增加 CLI 帮助、直接文本导入/导出与 AI 用量查询。
+- Windows x64 单 EXE，GUI 与 CLI 共用。
+
+### English
+
+- Add Import all text for legacy three-column CSV, plain/named TXT and workbench JSON, including tables without namespace.
+- Show complete-project and current-run token and estimated cost totals.
+- Extend drag and drop for text imports, AI project files and opening inputs with the EXE.
+- Add CLI help, direct text import/export and AI usage queries.
+- One Windows x64 executable for both GUI and CLI.
+
+
+
 ## 2.2.1 — 2026-12-14
 
 支持带预处理字形几何数据的 UFONT，替换字体时处理旧几何缓存；旧字体工程自动重新识别格式，错误信息列出具体文件。补齐双语操作与打包维护说明。

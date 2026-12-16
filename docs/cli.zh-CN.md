@@ -151,3 +151,22 @@ IoStore 输入默认处理同级完整容器目录，保持基础内容、global
 ```
 
 `-raw-text-signatures` 扩大带身份布局的扫描范围，`--all-strings` 增加普通字符串候选，两者不是同一种提取。详情见 [签名说明](../RAW_TEXT_SIGNATURES.md)。结构化项目操作通常将结果写到标准输出，将进度或错误写到标准错误；脚本应检查退出码后读取对应输出文件。
+
+## 直接导入、导出与用量查询
+
+```powershell
+./UELocalizationExtractor.exe --help
+./UELocalizationExtractor.exe --text-import "D:/Localization/Source.locres" "D:/Localization/Translations.csv" "D:/Localization/Translated.locres" --dry-run
+./UELocalizationExtractor.exe --text-import "D:/Localization/Source.locres" "D:/Localization/Translations.csv" "D:/Localization/Translated.locres"
+./UELocalizationExtractor.exe --text-export "D:/Localization/Source.locres" "D:/Localization/Texts.txt" --format txtNames
+./UELocalizationExtractor.exe --ai-usage "D:/Localization/AIProject"
+./UELocalizationExtractor.exe --gui "D:/Localization/Source.locres"
+```
+
+`--text-import` 支持 CSV、TXT、含名称 TXT、工作台 JSON。`--dry-run` 仅返回数量，不写出文件；旧版 CSV 空译文默认跳过，追加 `--clear-empty` 可明确清空。标准 CSV、TXT、JSON 的空文本按空值导入。`--text-export` 可选 `csv`、`txt`、`txtNames`、`json`。
+
+`--text-workbench` JSON 增加 `"importText": "D:/Localization/Translations.txt"` 和可选 `"clearEmpty": true`，原有 `importCsv` 继续可用。`commands` 数组可使用 `{"op":"importAll","path":"D:/Localization/Translations.csv"}`，并与撤销、重做组合。
+
+`--ai-usage PROJECT` 接受工程目录或 `project.db`，返回 `usage`（全部历史）和 `runUsage`（本轮）；可用 `--run RUN_ID` 指定轮次。`--ai-translation` 的 JSON 输出也包含这两个字段。
+
+Locres、Uasset、Umap 或 AI 工程可以拖到 EXE 打开；`--gui PATH` 也可打开同一输入。`--cli --help` 保留原生提取器帮助。

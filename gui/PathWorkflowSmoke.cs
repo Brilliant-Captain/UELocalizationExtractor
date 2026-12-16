@@ -54,14 +54,25 @@ public partial class MainWindow {
             await Page("text");await Drop("",_args[1]);await Wait("document.querySelectorAll('#text-entry-table tbody tr').length===3&&!document.querySelector('#text-open').disabled");
             await Browser.ExecuteScriptAsync("document.querySelector('#text-merge-file').closest('details').open=true");await CheckPath("#text-merge-file",_args[1],_args[1]);
             await Set("#text-select-ranges","1-2");await Browser.ExecuteScriptAsync("document.querySelector('#text-select-range').click()");await Wait("!document.querySelector('#text-delete-selected').disabled");
-            async Task ConfirmDelete(bool accept) {
+            async Task ConfirmDelete(bool accept,Func<Task>? trigger=null) {
                 bool handled=false;var timer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(75)};var owner=new WindowInteropHelper(this).Handle;
                 timer.Tick+=(_,_)=>{var popup=PathSmokeNative.GetWindow(owner,6);var title=new StringBuilder(64);PathSmokeNative.GetClassName(popup,title,64);PathSmokeNative.GetWindowThreadProcessId(popup,out uint process);if(popup!=owner&&title.ToString()=="#32770"&&process==Environment.ProcessId){handled=true;timer.Stop();PathSmokeNative.SendMessage(popup,0x111,accept?6:7,0);}};
-                timer.Start();try{await Browser.ExecuteScriptAsync("document.querySelector('#text-delete-selected').click()");for(int i=0;i<100&&!handled;i++)await Task.Delay(50);if(!handled)throw new IOException("Delete confirmation was not shown.");await Wait("!document.querySelector('#text-open').disabled");}finally{timer.Stop();}
+                timer.Start();try{if(trigger!=null)await trigger();else await Browser.ExecuteScriptAsync("document.querySelector('#text-delete-selected').click()");for(int i=0;i<100&&!handled;i++)await Task.Delay(50);if(!handled)throw new IOException("Delete confirmation was not shown.");await Wait("!document.querySelector('#text-open').disabled");}finally{timer.Stop();}
             }
             await ConfirmDelete(false);if(_workbench!.Entries.Count!=3)throw new IOException("Cancelled delete changed rows.");
             await ConfirmDelete(true);await Wait("document.querySelectorAll('#text-entry-table tbody tr').length===1&&document.querySelector('#text-delete-selected').disabled");
             await Browser.ExecuteScriptAsync("document.querySelector('#text-undo').click()");await Wait("document.querySelectorAll('#text-entry-table tbody tr').length===3");
+            string importText=Path.Combine(root,"import.txt");
+            var importLines=original.Entries.Select(e=>e.Text.Replace("\r\n","<cf>").Replace("\r","<cr>").Replace("\n","<lf>")).ToArray();importLines[0]="Imported by drop";
+            await File.WriteAllLinesAsync(importText,importLines,new UTF8Encoding(false));
+            await ConfirmDelete(false,()=>Drop("#text-import-all",importText));
+            if(_workbench!.Entries[0].Text!=original.Entries[0].Text)throw new IOException("Cancelled import changed text.");
+            await ConfirmDelete(true,()=>Drop("#text-import-all",importText));
+            if(_workbench!.Entries[0].Text!="Imported by drop")throw new IOException("Text import drop did not apply.");
+            await Browser.ExecuteScriptAsync("document.querySelector('#text-undo').click()");await Wait("!document.querySelector('#text-open').disabled");
+            await ConfirmDelete(true,()=>Drop("#text-entry-table",importText));
+            if(_workbench!.Entries[0].Text!="Imported by drop")throw new IOException("Workbench import routing did not apply.");
+            await Browser.ExecuteScriptAsync("document.querySelector('#text-undo').click()");await Wait("!document.querySelector('#text-open').disabled");
             int layouts=0;await Page("translation");
             foreach(double width in new[]{980d,1260d})foreach(double zoom in new[]{1d,1.25d})foreach(string language in new[]{"zh-CN","en"}) {
                 Width=width;Height=850;Browser.ZoomFactor=zoom;await Set("#language-select",language,"HTMLSelectElement");await Task.Delay(150);

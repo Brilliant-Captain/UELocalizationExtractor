@@ -10,7 +10,7 @@ internal sealed record CsvTable(string[] Headers,List<string[]> Rows,char Delimi
         if(!File.Exists(path)||new FileInfo(path).Length>256L*1024*1024)throw new IOException("Choose a CSV file up to 256 MiB.");
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         var encodings=new Encoding[]{new UTF8Encoding(false,true),Encoding.GetEncoding("gb18030",EncoderFallback.ExceptionFallback,DecoderFallback.ExceptionFallback),new UnicodeEncoding(false,false,true),new UnicodeEncoding(true,false,true)};
-        string[] known=["key","name","namespace","source","translation","text","value","text value","名称","文本值","原文","译文"];
+        string[] known=["id","key","name","namespace","source","sourcestring","translation","translationstring","target","text","value","text value","名称","文本值","命名空间","原文","译文"];
         foreach(var encoding in encodings)foreach(char delimiter in new[]{',',';','\t'})foreach(char quote in new[]{'"','\''}) {
             token.ThrowIfCancellationRequested();
             try {

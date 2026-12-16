@@ -54,3 +54,15 @@
 偏移回填词表应留在批量回填流程，不当作带身份的 PO 词表。格式转换本身不翻译文字。
 
 [AI 翻译](ai-translation.zh-CN.md) · [补丁打包](packaging.zh-CN.md) · [CLI](cli.zh-CN.md)
+
+## 导入全部文本
+
+打开原始 Locres / Uasset / Umap 后，点击“导入全部文本”，或把 CSV、TXT、JSON 拖到该按钮或文本工作台。
+
+- 旧版 `key,source,Translation` CSV 无需新增 `namespace`。按名称与原文匹配，支持 `Namespace::Key`；空译文默认跳过。
+- 标准 CSV 支持 `namespace,key,source,translation`；资源重复键可使用导出表中的 `id`。空译文会清空对应文本。
+- 纯 TXT 必须与整个文件的条目数、原始顺序一致，不受界面排序、筛选或分页影响。
+- 含名称 TXT 以 `[~NAMES-INCLUDED~]` 开头，按名称匹配，支持重新排序；`<cf>`、`<cr>`、`<lf>` 表示换行。
+- 工作台 JSON 按身份导入 `text`，保留当前文件的命名空间、键与哈希。
+
+先显示修改数量再应用，支持撤销。名称有歧义、原文不符、重复条目或修改只读字段时，整次导入保持原状。导入后使用“另存结果”。同名键可补充命名空间、完整名称或标准 CSV 的 ID。
