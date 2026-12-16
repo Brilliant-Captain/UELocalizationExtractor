@@ -19,6 +19,8 @@
 | 运行时字体与离线字库的选择 | [字体工作流](fonts.zh-CN.md) |
 | 字符范围、图集分页和像素预算 | [离线字库](offline-fonts.zh-CN.md) |
 | PNG 编辑、透明度和资源回填 | [图片汉化](images.zh-CN.md) |
+| 原声扫描、试听、WAV 匹配与音频 MOD | [音频库与替换](audio.zh-CN.md) |
+| 客户端密钥识别、GUID 与原生加密 | [MOD 原生加密](protection.zh-CN.md) |
 | 自动化命令与 JSON 参数 | [命令行参考](cli.zh-CN.md) |
 | 容器版本、压缩、分卷与加密 | [容器支持范围](container-support.md) |
 | 扩展静态文本扫描 | [资产签名扫描](../RAW_TEXT_SIGNATURES.md) |
@@ -28,5 +30,3 @@
 [更新记录](CHANGELOG.md) · [源码构建](build.md) · [贡献指南](../CONTRIBUTING.md) · [许可范围](LICENSE-NOTES.md) · [第三方组件](../THIRD_PARTY.md)
 
 示例使用 `SampleProject` 作为项目顶层名。实际使用时保留目标资源的名称、路径、语言目录与引擎版本。
-
-[音频替换汉化](audio.zh-CN.md) · [MOD 原生加密](protection.zh-CN.md)

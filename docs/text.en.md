@@ -19,9 +19,25 @@ Drop Locres, Uasset or Umap files to open them directly. Other path fields accep
 | Named TXT | Matching text by identity | Uses `[~NAMES-INCLUDED~]` and name fields |
 | JSON | Metadata and exact text | Retains version, namespaces, keys, hashes and original line breaks |
 
+### Import all text
+
+Open the original Locres / Uasset / Umap, then choose **Import all text**, or drop CSV, TXT or JSON onto that button or the text workbench.
+
+- Legacy `key,source,Translation` CSV needs no namespace column. Entries match by name and source, including `Namespace::Key`; empty translations are skipped.
+- Standard CSV supports `namespace,key,source,translation`. Asset entries with duplicate keys can use the exported `id`. Empty translations clear the corresponding text.
+- Plain TXT must match the full document's entry count and original order, independently of sorting, filtering and pagination.
+- Named TXT starts with `[~NAMES-INCLUDED~]` and matches by name, allowing reordered rows. `<cf>`, `<cr>` and `<lf>` encode line breaks.
+- Workbench JSON imports `text` by identity and retains the current document's namespaces, keys and hashes.
+
+The application previews the change count before applying, with undo available. Ambiguous names, source mismatches, duplicate entries or changes to read-only fields leave the whole import unapplied. Use **Save as** afterwards. Disambiguate repeated keys with a namespace, full name or exported ID.
+
+### Export all
+
 Export all includes the complete document and current edits, independent of pagination or filters. TXT represents newlines with `<cf>`, `<cr>` and `<lf>`; prefer JSON when those markers are literal text.
 
-Workbench CSV import matches identity and source; an empty `translation` clears the entry's text. Offset worksheets skip empty translations, while AI projects distinguish untranslated entries from intentional blanks. Keep these meanings separate.
+### Empty translations
+
+Legacy CSV without namespaces skips empty translations by default. Standard workbench CSV, TXT and JSON apply empty text. Batch offset worksheets skip empty translations, while AI projects distinguish pending entries from intentional blanks. Follow the semantics of the selected workflow.
 
 ## Merge, overwrite and update versions
 
@@ -54,15 +70,3 @@ Select old and new CSVs and a new output directory. The default matches keys exa
 Offset worksheets belong to the batch rebuilding workflow, not identity-based PO conversion. Format conversion does not translate text.
 
 [AI translation](ai-translation.en.md) · [Patch packaging](packaging.en.md) · [CLI](cli.en.md)
-
-## Import all text
-
-Open the original Locres / Uasset / Umap, then choose **Import all text**, or drop CSV, TXT or JSON onto that button or the text workbench.
-
-- Legacy `key,source,Translation` CSV needs no namespace column. Entries match by name and source, including `Namespace::Key`; empty translations are skipped.
-- Standard CSV supports `namespace,key,source,translation`. Asset entries with duplicate keys can use the exported `id`. Empty translations clear the corresponding text.
-- Plain TXT must match the full document's entry count and original order, independently of sorting, filtering and pagination.
-- Named TXT starts with `[~NAMES-INCLUDED~]` and matches by name, allowing reordered rows. `<cf>`, `<cr>` and `<lf>` encode line breaks.
-- Workbench JSON imports `text` by identity and retains the current document's namespaces, keys and hashes.
-
-The application previews the change count before applying, with undo available. Ambiguous names, source mismatches, duplicate entries or changes to read-only fields leave the whole import unapplied. Use **Save as** afterwards. Disambiguate repeated keys with a namespace, full name or exported ID.

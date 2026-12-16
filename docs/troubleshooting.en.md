@@ -19,6 +19,9 @@ Record the application version, input type, engine version and exact message bef
 | Source-change error during text rebuild | Extract a new worksheet from current assets; preserve original hashes and avoid stale offsets |
 | Truncated or incomplete AI output | Reduce batches or adjust output allowance within model capacity; check reasoning-token usage |
 | Authentication, rate-limit or parameter errors | Inspect the service configuration and specific error; select supported output and reasoning settings |
+| Audio is listed without playback or replacement | Check the entry's support status. Playback and rebuilding are separate capabilities; see [audio format scope](audio.en.md#formats-and-processing-scope). |
+| Encryption fields are not filled automatically | Choose the actual client and an original encrypted container. Candidates need independent validation; select explicitly when several profiles pass. See [key detection](protection.en.md). |
+| An encrypted MOD does not load or causes resource errors | Restore the complete original set, then check the client's key, GUID and container support. Do not keep conflicting plain and encrypted versions together. |
 
 ## Translations do not load
 

@@ -4,7 +4,7 @@
 
 AI Translation creates local projects for source Locres, game background, translation rules, terminology, candidates and resumable jobs. The desktop application sends selected text and context to the provider you configure.
 
-## Setup
+## Set up a project
 
 1. Open **Model & connection settings** and enter an OpenAI-compatible endpoint, model and API key. Save the settings. These settings persist across projects and application restarts.
 2. Create an AI project with a source-language `.locres` and a new project directory. Import or paste the game background and translation rules.
@@ -12,9 +12,9 @@ AI Translation creates local projects for source Locres, game background, transl
 4. Preview a sample prompt and try 20 entries. Inspect candidates before translating the remaining entries.
 5. Accept candidates that pass validation, resolve review items and export the result.
 
-Saved keys are shown in the local input field by default and can be hidden temporarily. At rest they are protected for the current Windows user and bound to the provider profile and endpoint. Project exports and request logs exclude authorization headers. Re-enter credentials when moving to a different Windows account or endpoint.
+## Model profiles and output protocols
 
-## Global profiles and prompt templates
+The application uses OpenAI-compatible Chat Completions. Model catalogs, structured-output support and usage reporting vary by provider. Model names can be entered manually, and new profiles default to automatic output detection. Native-provider transports, Crowdin account synchronization and local model downloads are outside this workflow.
 
 Endpoint/model profiles save connection settings, model choices, limits and protected credentials globally. **New API profile** starts as an unsaved draft in automatic output mode. Switching away discards an untouched draft; edited drafts must be saved or discarded. **Delete profile** removes its saved credentials and prevents old projects from reimporting it. **Duplicate profile** copies settings and the credential bound to the same endpoint. Projects remember their selected profile; new projects use the last saved default.
 
@@ -22,9 +22,11 @@ Translation and review prompts have separate global libraries. Select a template
 
 The built-in Hy-MT English-to-Simplified-Chinese prompt is a translation template, independent of the output protocol. Automatic output is the default for new API profiles. It sends up to three logged, budgeted probe requests, trying JSON Schema, JSON Object and prompt-only output. A valid mapping is cached for seven days per endpoint, model and reasoning configuration. Changing credentials clears detection; Test connection probes again. Explicit format rejection or invalid probe output permits fallback; authentication, network and unrelated parameter errors do not. A successful probe does not guarantee schema enforcement or translation quality. Invalid automatic batches are split while strict local validation remains enabled. Existing manual selections are preserved. JSON Object and JSON Schema require endpoint support; JSON Schema also requires a compatible model. This is a general structured-output capability, not a Hy-MT-specific switch. Structured-output support depends on the service version, configuration and selected model. Schema overhead is included in input budgeting, and local validation remains enabled.
 
-For short local translation batches, edit the model defaults in LM Studio: disable **Automatic Optimize Based on Hardware**, set **Context Length** to **8192** and **Max Concurrent Predictions** to **1**, then reload. Save each quantized model file separately. Context caches and concurrency consume memory beyond model weights; request budgets and model-load context are different settings.
+Saved keys are shown in the local input field by default and can be hidden temporarily. At rest they are protected for the current Windows user and bound to the provider profile and endpoint. Project exports and request logs exclude authorization headers. Re-enter credentials when moving to a different Windows account or endpoint.
 
-## States and bulk editing
+Background and rules are sent in full, with applicable terminology selected for each entry. Prompt previews use a small sample; request details show the actual request without authorization headers. These records are stored under `requests/`.
+
+## Translation states and bulk editing
 
 Pending, candidate, accepted, review, failed, intentional blank and keep-source are distinct states. Manual edits and explicit blank/keep actions lock entries. A pending-review state preserves an initial translation while optional AI review is unfinished.
 
@@ -42,11 +44,39 @@ To approve a batch, choose **Select AI candidates**, set the selected status to 
 
 Previous Locres translations match namespace, key and source hash. CSV also checks source text. Locked translations are preserved. **Update source** keeps project settings and carries forward unchanged identities/text/hashes; changed source entries become pending with the previous translation retained as reference.
 
-## Requests, reasoning and cost
+The glossary separates file management, AI candidates, shared terms and bulk editing, with expandable help. In Translation memory, select an existing translation file and then click “Match & reuse”. Selecting a file does not immediately change translations.
+
+When extraction pauses or stops with unfinished entries, “Extract candidates” becomes “Continue extraction” and shows the remaining count. It continues from saved progress. If extraction rules, the model or applicable terminology have changed, use “Re-extract”; the existing progress and terms are preserved until that action.
+
+## Validation and acceptance
+
+The translation task is organized into Run translation, Review translations, and Accept & export. “Validate translations against glossary” remains available in the bottom acceptance section after the import preview closes. It defaults to on and saves automatically to the current project.
+
+To accept existing translations held for terminology differences, turn this option off, then click “Accept validated translations”. This rechecks candidates and eligible review entries throughout the project. The glossary and translations are preserved, and terms still guide AI requests. Numbers, tags, placeholders and line breaks remain checked. Locked entries and unfinished AI reviews keep their current states.
+
+Export, workbench application and translation reuse follow the same setting. Turning it back on also restores glossary checks during export.
+
+Validation checks original tags, placeholders, numbers and line breaks. Semantic accuracy and tone still need review.
+
+## Batch and context budgets
 
 Batch size is a configurable ceiling from 1 to 10000. Input/output budgets, remaining entries and truncation recovery can reduce the actual count. Logs show requested/actual counts, the limiting factor, duration, usage and cache hits when the API supplies them.
 
-Prices and task budgets support five decimal places. Use one currency consistently for uncached input, cached input, output and budget. Leave cached input price empty to use the ordinary input price conservatively. Estimates are based on configured prices; the provider's bill is authoritative. A zero task budget disables the cost limit.
+New profiles default to automatic budgets; existing profiles retain their manual values. In Batch & cost, choose Automatic and save, or refresh model limits explicitly. Batch, input and output values can be locked separately.
+
+LM Studio v1/v0 and Ollama adapters read loaded context windows, not advertised training maxima. Compatible model catalogs supply context and separate input/output caps, including OpenRouter top-provider metadata. Missing metadata falls back to a dated official-host/model-ID catalog or an explicitly labeled conservative 8192-token estimate. Current official snapshots cover specific GPT-4.1/GPT-4o IDs and selected DeepSeek IDs; third-party aliases are not treated as official endpoints. Optional manual context/output overrides remain bounded by smaller reported limits.
+
+Local metadata is refreshed after five seconds during active work; cloud metadata is cached for 24 hours. Endpoint/model/reasoning changes invalidate it. Discovery uses metadata reads, not large generation probes.
+
+Output allowance follows the expected batch translation length plus reasoning/format reserves. Input is bounded by context minus output and margin. Generic token estimates include all prompt/context/schema content and are conservatively calibrated using reported usage; exact tokenization is not standardized across these interfaces. Automatic batches start at no more than eight entries and grow after successful batches. The default automatic batch ceiling is 100 and is adjustable.
+
+Software protection caps default to 1000000 input and 65536 output tokens, with engineering ceilings of 4000000 and 1000000 respectively. These are software controls, not model capability claims. Locked input values are preserved while the effective request input cap reflects the actual window; excessive locked output values require adjustment.
+
+### LM Studio memory settings
+
+For short local translation batches, edit the model defaults in LM Studio: disable **Automatic Optimize Based on Hardware**, set **Context Length** to **8192** and **Max Concurrent Predictions** to **1**, then reload. Save each quantized model file separately. Context caches and concurrency consume memory beyond model weights; request budgets and model-load context are different settings.
+
+## Reasoning controls
 
 Reasoning controls use protocol-specific parameters:
 
@@ -62,19 +92,21 @@ For ordinary UI strings, try disabled or low reasoning first. Use higher effort 
 
 Prompts keep stable rules/background prefixes and use compact JSON without empty fields or opaque hash keys. Cache availability is controlled by the provider. Batch results are applied after complete JSON parsing and validation, so display timing differs from a streaming chat interface.
 
-## Automatic parameter budgets
+## Cost and usage totals
 
-New profiles default to automatic budgets; existing profiles retain their manual values. In Batch & cost, choose Automatic and save, or refresh model limits explicitly. Batch, input and output values can be locked separately.
+Prices and task budgets support five decimal places. Use one currency consistently for uncached input, cached input, output and budget. Leave cached input price empty to use the ordinary input price conservatively. Estimates are based on configured prices; the provider's bill is authoritative. A zero task budget disables the cost limit.
 
-LM Studio v1/v0 and Ollama adapters read loaded context windows, not advertised training maxima. Compatible model catalogs supply context and separate input/output caps, including OpenRouter top-provider metadata. Missing metadata falls back to a dated official-host/model-ID catalog or an explicitly labeled conservative 8192-token estimate. Current official snapshots cover specific GPT-4.1/GPT-4o IDs and selected DeepSeek IDs; third-party aliases are not treated as official endpoints. Optional manual context/output overrides remain bounded by smaller reported limits.
+Zero or unset prices contribute zero to the estimate; this does not imply that the provider is free. Enable a cost budget only after setting input and output prices. The budget reserves an allowance for requests in flight.
 
-Local metadata is refreshed after five seconds during active work; cloud metadata is cached for 24 hours. Endpoint/model/reasoning changes invalidate it. Discovery uses metadata reads, not large generation probes.
+### Project history and current-run totals
 
-Output allowance follows the expected batch translation length plus reasoning/format reserves. Input is bounded by context minus output and margin. Generic token estimates include all prompt/context/schema content and are conservatively calibrated using reported usage; exact tokenization is not standardized across these interfaces. Automatic batches start at no more than eight entries and grow after successful batches. The default automatic batch ceiling is 100 and is adjustable.
+**Request usage & task history** shows complete-project total tokens, input/output tokens and total estimated cost, plus current-run tokens and cost. The table displays the latest 100 records; totals include translation, review, terminology extraction, retries and estimated requests.
 
-Software protection caps default to 1000000 input and 65536 output tokens, with engineering ceilings of 4000000 and 1000000 respectively. These are software controls, not model capability claims. Locked input values are preserved while the effective request input cap reflects the actual window; excessive locked output values require adjustment.
+Cached input and reasoning tokens are already included in input or output and are not added twice. Cost sums each request's stored amount, without repricing history when the model or prices change. Use one currency throughout. Estimated request counts indicate missing API usage; consult your provider for final billing.
 
-## Pause, resume and export
+`UELocalizationExtractor.exe --ai-usage "D:/Localization/AIProject"` returns the same totals as JSON without changing the project's task state.
+
+## Pause and resume
 
 Jobs save completed batches in SQLite. Pause cancels in-flight work and preserves committed results. Source/rule/term/model changes require a new task; batch sizes, output limits, retry counts and monetary budgets may be changed before resuming.
 
@@ -82,28 +114,10 @@ Translation acceptance, bulk glossary changes, imports, undo and exports run in 
 
 Truncated batches split automatically. If a single entry still truncates, the task pauses with its identity and output limit; increase the limit within the model's supported range, save and continue. Network timeouts or cancellation may occur after the provider has started billing; logs mark uncertain outcomes.
 
-Validation checks original tags, placeholders, numbers and line breaks. Semantic accuracy and tone still need review. Complete export requires final states for all entries; draft exports retain source text for unresolved entries and are labeled as drafts.
+## Export and project storage
+
+Complete export requires final states for all entries; draft exports retain source text for unresolved entries and are labeled as drafts.
 
 Exports include verified Locres, bilingual CSV, glossary Markdown/JSON and reports. Source identities and hashes are preserved. The text workbench can send selected or filtered entries into an AI project and apply accepted translations back as one undoable change, provided its source revision still matches.
 
 Keep the project directory together, including `project.db`, SQLite journal files, `runs/`, `requests/`, `versions/` and `exports/`. Close active jobs before copying the directory.
-
-## Glossary validation and bulk acceptance
-
-The translation task is organized into Run translation, Review translations, and Accept & export. “Validate translations against glossary” remains available in the bottom acceptance section after the import preview closes. It defaults to on and saves automatically to the current project.
-
-To accept existing translations held for terminology differences, turn this option off, then click “Accept validated translations”. This rechecks candidates and eligible review entries throughout the project. The glossary and translations are preserved, and terms still guide AI requests. Numbers, tags, placeholders and line breaks remain checked. Locked entries and unfinished AI reviews keep their current states.
-
-Export, workbench application and translation reuse follow the same setting. Turning it back on also restores glossary checks during export.
-
-The glossary separates file management, AI candidates, shared terms and bulk editing, with expandable help. In Translation memory, select an existing translation file and then click “Match & reuse”. Selecting a file does not immediately change translations.
-
-When extraction pauses or stops with unfinished entries, “Extract candidates” becomes “Continue extraction” and shows the remaining count. It continues from saved progress. If extraction rules, the model or applicable terminology have changed, use “Re-extract”; the existing progress and terms are preserved until that action.
-
-## Usage totals
-
-**Request usage & task history** shows complete-project total tokens, input/output tokens and total estimated cost, plus current-run tokens and cost. The table displays the latest 100 records; totals include translation, review, terminology extraction, retries and estimated requests.
-
-Cached input and reasoning tokens are already included in input or output and are not added twice. Cost sums each request's stored amount, without repricing history when the model or prices change. Use one currency throughout. Estimated request counts indicate missing API usage; consult your provider for final billing.
-
-`UELocalizationExtractor.exe --ai-usage "D:/Localization/AIProject"` returns the same totals as JSON without changing the project's task state.

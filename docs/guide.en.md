@@ -54,18 +54,23 @@ Output includes original snapshots, rebuilt assets, the submitted worksheet, pro
 
 For structural worksheets and display mappings, preserve context and target scope as described in [structured assets](structured-assets.en.md).
 
-## 6. Add fonts and images
+## 6. Process fonts, images and audio
 
 - Runtime UFONT: open the `.fonts` workspace, choose replacement glyph data and generate a new `files` directory.
 - Offline fonts: choose character coverage and atlas layout, then rebuild Font assets and atlases.
 - Images: export PNGs, edit them and rebuild replacement assets.
+- Audio: scan an unpacked folder or original containers, listen in the library, assign or batch-match WAVs, and build an audio mod.
 
 The two font workflows are independent. See [choosing fonts](fonts.en.md), [offline atlas budgets](offline-fonts.en.md) and [image localization](images.en.md).
+
+[Audio library and replacement](audio.en.md) covers playback formats, rebuilding scope and source-container association.
 
 ## 7. Package and maintain
 
 Use Patch packaging to combine translations, runtime fonts and additional resources into a separate installation set. Select PAK or IoStore according to the target's loading behavior. When IoStore is needed, install each matching PAK, UTOC and UCAS together.
 
-Offline fonts, images, blueprint/interface assets, and translation/runtime fonts may be built separately so routine changes affect only the relevant component. Close the target before replacing a complete set, restart to inspect its display, and retain one complete rollback set.
+Offline fonts, images, audio, blueprint/interface assets, and translation/runtime fonts may be built separately so routine changes affect only the relevant component. Close the target before replacing a complete set, restart to inspect its display, and retain one complete rollback set.
+
+Use Existing MOD on the packaging page for audio output or existing packages; encryption is configured there. For native AES, select the game executable for automatic client-key detection and original-container/GUID validation. See [native encryption](protection.en.md).
 
 Continue with [packaging and maintenance](packaging.en.md), [CLI reference](cli.en.md) or [troubleshooting](troubleshooting.en.md).
